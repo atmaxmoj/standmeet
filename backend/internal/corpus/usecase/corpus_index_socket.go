@@ -22,7 +22,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
 	"github.com/atmaxmoj/standmeet/internal/infra/hostop"
@@ -165,9 +164,7 @@ func readWire(
 		Path: entry.Path, Slug: entry.Slug, Title: entry.Title, CSSClasses: entry.CSSClasses,
 		ShowAsSource: entry.ShowAsSource,
 		Lang:         view.Lang, Languages: view.Languages,
-	}
-	if !entry.UpdatedAt.IsZero() {
-		wire.LastUpdated = entry.UpdatedAt.UTC().Format(time.DateOnly)
+		LastUpdated: dayOf(entry.UpdatedAt),
 	}
 	if ar, ok := l.(assetReader); ok {
 		wire.Assets, wire.AssetURLs = ar.NoteMedia(ctx, req.OwnerID, entry.ID)

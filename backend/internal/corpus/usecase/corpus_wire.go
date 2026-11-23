@@ -4,7 +4,10 @@
 
 package usecase
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 func errJSON(msg string) string {
 	out, err := json.Marshal(map[string]string{"error": msg})
@@ -61,4 +64,12 @@ func marshalReadResult(r *readResultWire) string {
 		return errJSON("marshal failed")
 	}
 	return string(out)
+}
+
+// dayOf —— the UTC day of t, or "" for the zero time (the source has no date).
+func dayOf(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.DateOnly)
 }
