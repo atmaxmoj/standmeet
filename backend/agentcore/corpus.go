@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
 	corpus "github.com/atmaxmoj/standmeet/internal/corpus/facade"
@@ -39,6 +40,7 @@ type CorpusHit struct {
 
 // CorpusDoc —— a full corpus entry from the Driver (read result).
 type CorpusDoc struct {
+	UpdatedAt time.Time
 	ID        string
 	Path      string
 	Title     string
@@ -118,7 +120,7 @@ func (l driverCorpusLister) Get(
 	}
 	return corpus.Entry{
 		ID: doc.ID, Path: doc.Path, Title: doc.Title, Genre: doc.Genre, Body: doc.Body,
-		Published: doc.Published,
+		Published: doc.Published, UpdatedAt: doc.UpdatedAt,
 	}, nil
 }
 

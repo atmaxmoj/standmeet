@@ -3,6 +3,7 @@ uri: wiki://profile/looking-next
 title: What I'm looking for next
 kind: wiki
 tags: [profile, job-search, goals]
+updated: 2024-03-02
 ---
 
 I'm a mid-level backend engineer looking for the next step. Not a moonshot title

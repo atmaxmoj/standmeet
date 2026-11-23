@@ -175,7 +175,7 @@ func (d *EvalDriver) GetCorpus(_ context.Context, path string) (agentcore.Corpus
 		if e.Path == path {
 			return agentcore.CorpusDoc{
 				ID: e.Genre + "://" + e.Path, Path: e.Path, Title: e.Title,
-				Genre: e.Genre, Body: e.Body,
+				Genre: e.Genre, Body: e.Body, UpdatedAt: e.UpdatedAt,
 			}, nil
 		}
 	}

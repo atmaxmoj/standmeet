@@ -95,7 +95,7 @@ func (p toolPageOf) after() *paging.Cursor {
 func entry(p *Post) usecase.Entry {
 	return usecase.Entry{
 		ID: p.ID, Path: PathPrefix + p.ID, Title: title(p), Genre: Genre, Body: p.Body,
-		ShowAsSource: true, Published: p.Visibility == VisibilityPublic,
+		ShowAsSource: true, Published: p.Visibility == VisibilityPublic, UpdatedAt: p.UpdatedAt,
 	}
 }
 

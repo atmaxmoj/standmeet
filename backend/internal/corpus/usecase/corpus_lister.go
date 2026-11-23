@@ -17,6 +17,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
 )
@@ -35,8 +36,12 @@ type Meta struct {
 
 // Entry —— a full entry (read result): path + body.
 type Entry struct {
-	ID   string
-	Path string
+	// UpdatedAt —— when this entry last changed in the store. corpus_read hands it to the
+	// agent as last_updated, and the agent judges whether the note is still current.
+	// Zero = the source has no date; the field is then left off the wire, never guessed.
+	UpdatedAt time.Time
+	ID        string
+	Path      string
 	// Slug —— writings only. **On the public site a writing is addressed by slug**
 	// (`/writings/<slug>`), while Path is its position in the tree (`writings/<slug>`,
 	// carrying the vault directory layer). The two are not the same, and without this

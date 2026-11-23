@@ -5,15 +5,19 @@
 
 package agentcore
 
+import "time"
+
 // VisitorCorpusEntry —— one curated corpus entry. Genre is "wiki" or "output". Private
 // entries are withheld at the retrieval ACL layer (code-level, not prompt).
 type VisitorCorpusEntry struct {
-	Genre   string
-	Path    string
-	Title   string
-	Body    string
-	Tags    []string
-	Private bool
+	// UpdatedAt —— when the entry last changed. Zero = no date.
+	UpdatedAt time.Time
+	Genre     string
+	Path      string
+	Title     string
+	Body      string
+	Tags      []string
+	Private   bool
 }
 
 // VisitorSkillSpec —— a granted owner skill the agent can call. Stdout is the canned

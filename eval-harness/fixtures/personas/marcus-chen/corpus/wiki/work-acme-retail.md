@@ -3,6 +3,7 @@ uri: wiki://work/acme-retail
 title: ACME Retail — Backend Engineer (2019–2021)
 kind: wiki
 tags: [work-experience, ecommerce, java, spring, mysql, first-job]
+updated: 2023-06-10
 ---
 
 My first real job. ACME Retail is a mid-size online retailer — think a few

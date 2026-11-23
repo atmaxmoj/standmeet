@@ -59,6 +59,19 @@ test.describe('corpus reparent → derived path cascades to node + descendants',
     await request.dispose();
   });
 
+  // The agent judges whether a note is still current, so the read must carry the note's date.
+  test('a wiki read carries the day the note last changed', async ({ playwright }) => {
+    const request = await playwright.request.newContext();
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await request.post(
+      `${BACKEND}/api/v1/sessions/${sess.conversation_id}/tools/corpus_read`,
+      { headers: { Authorization: `Bearer ${sess.session_token}` }, data: { path: 'alpha/bravo' } },
+    );
+    const body = await res.json() as { result?: { last_updated?: string } };
+    expect(body.result?.last_updated, 'created in this run').toBe(today);
+    await request.dispose();
+  });
+
   test('after moving Bravo under Charlie: new paths resolve, old paths are gone (descendant cascades)',
     async ({ playwright }) => {
       const request = await playwright.request.newContext();

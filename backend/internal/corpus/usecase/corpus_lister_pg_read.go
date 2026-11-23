@@ -93,7 +93,7 @@ func (l *pgCorpusLister) findWiki(
 	}
 	return Entry{
 		ID: w.ID(), Path: path, Title: w.Title(), Genre: "wiki", Body: w.Body(),
-		ShowAsSource: w.ShowAsSource(), Published: w.Published(),
+		ShowAsSource: w.ShowAsSource(), Published: w.Published(), UpdatedAt: w.UpdatedAt(),
 	}, true
 }
 
@@ -110,7 +110,7 @@ func (l *pgCorpusLister) findOutput(
 	}
 	return Entry{
 		ID: o.ID(), Path: path, Title: o.Title(), Genre: "output", Body: o.Body(),
-		ShowAsSource: o.ShowAsSource(), Published: o.Published(),
+		ShowAsSource: o.ShowAsSource(), Published: o.Published(), UpdatedAt: o.UpdatedAt(),
 	}, true
 }
 
@@ -126,6 +126,6 @@ func (l *pgCorpusLister) findWriting(
 	// (a code whose role grants it reads it through its globs).
 	return Entry{
 		ID: w.ID(), Path: path, Slug: w.Slug(), Title: w.Title(), Genre: "writing",
-		Body: writingBodyText(&w), Published: w.OpenToPublic(),
+		Body: writingBodyText(&w), Published: w.OpenToPublic(), UpdatedAt: w.UpdatedAt(),
 	}, true
 }

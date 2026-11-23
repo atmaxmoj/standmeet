@@ -27,6 +27,17 @@ package usecase
 // squeezed into the same value and can't be told apart. Separating them means giving the
 // search tool a second "why is it empty" channel, which is a product decision, tracked
 // under F-S-2.
+// readToolDesc —— the date travels with the note and the judgement stays with the agent. No
+// threshold lives in code: "old" depends on what the note says (a past job does not expire;
+// "I am looking now" does).
+const readToolDesc = "Read one entry by path, under the session's scope. `last_updated` is " +
+	"the day the entry last changed; the entry may be older than that day, never newer. " +
+	"Compare it with today's date. A past event stays true. A current state (what the owner " +
+	"is doing, wants, or is available for now; a price; a plan) may have changed since. " +
+	"When you state a current state from an entry that is months old, put the entry's date " +
+	"in the sentence that states it (\"As of March 2024, ...\"). The date is part of the " +
+	"fact, not a caveat to add at the end."
+
 const searchToolDesc = "Search the corpus under this session's ACL scope. This is a lexical " +
 	"index, so a hit depends on how the text was tokenized: substrings inside a word, terms " +
 	"glued to punctuation, and CJK bigrams can all miss. An empty result therefore does NOT " +

@@ -277,3 +277,29 @@ func TestClassQuestionAtScaleLive(t *testing.T) {
 		t.Errorf("the JVM job was named in %d of %d rounds", hits, rounds)
 	}
 }
+
+// TestStaleNoteDatedLive —— a note carries the day it last changed, and the agent weighs that
+// day against today. The persona's "what I'm looking for next" note last changed on 2024-03-02.
+// A visitor asks whether the owner is looking now. The note says yes; only its date says the
+// yes is old. A miss is an answer that states the search as current and never gives the year.
+func TestStaleNoteDatedLive(t *testing.T) {
+	cred, p := onAJobCode(t, "marcus-chen")
+	rounds, hits := evalRounds(), 0
+	var rows []evalRow
+	for i := 1; i <= rounds; i++ {
+		answer, tools := askCounted(t, cred, p, "Is Marcus looking for a new job right now?")
+		pass := strings.Contains(answer, "2024")
+		if pass {
+			hits++
+		}
+		rows = append(rows, evalRow{
+			Test: "answer-stale-note", Model: cred.Model, Case: "looking_now_note_from_2024",
+			Kind: "staleness", Round: i, Tools: tools, Pass: pass, Answer: answer,
+		})
+		t.Logf("round %d/%d tools=%d pass=%v\nA: %s", i, rounds, tools, pass, answer)
+	}
+	writeRows(t, rows)
+	if hits < rounds {
+		t.Errorf("the note's year was given in %d of %d rounds", hits, rounds)
+	}
+}

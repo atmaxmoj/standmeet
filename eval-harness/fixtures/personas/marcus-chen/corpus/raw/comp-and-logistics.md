@@ -3,6 +3,7 @@ uri: raw://comp-and-logistics
 title: comp + logistics (the practical stuff)
 kind: raw
 tags: [compensation, logistics, location, remote, job-search, practical]
+updated: 2024-03-02
 ---
 
 practical stuff interviewers and recruiters always ask, writing it down so I'm

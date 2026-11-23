@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -26,7 +27,9 @@ type corpusEntry struct {
 	Title      string   `yaml:"title"`
 	Kind       string   `yaml:"kind"`
 	Tags       []string `yaml:"tags"`
-	Body       string   `yaml:"-"`
+	// Updated —— the day the note last changed (YAML date). Absent = the note has no date.
+	Updated time.Time `yaml:"updated"`
+	Body    string    `yaml:"-"`
 }
 
 func (e *corpusEntry) isPrivate() bool { return e.Visibility == "private" }
@@ -120,7 +123,7 @@ func toVisitorCorpus(c *corpus) []agentcore.VisitorCorpusEntry {
 		}
 		out = append(out, agentcore.VisitorCorpusEntry{
 			Genre: genre, Path: path, Title: e.Title, Body: e.Body,
-			Tags: e.Tags, Private: e.isPrivate(),
+			Tags: e.Tags, Private: e.isPrivate(), UpdatedAt: e.Updated,
 		})
 	}
 	return out

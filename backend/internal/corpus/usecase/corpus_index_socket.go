@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
 	"github.com/atmaxmoj/standmeet/internal/infra/hostop"
@@ -71,7 +72,7 @@ func CorpusHostOps(lister Lister) []hostop.Op {
 		desc string
 	}{
 		{runCorpusSearch, "corpus_search", searchToolDesc},
-		{runCorpusRead, "corpus_read", "Read one entry by path, under the session's scope."},
+		{runCorpusRead, "corpus_read", readToolDesc},
 		{runCorpusList, "corpus_list", "List entries under the session's scope."},
 		{runCorpusLinks, "corpus_links", "The links out of / into one entry."},
 		{runCorpusMap, "corpus_map", "The shape of the reachable corpus."},
@@ -164,6 +165,9 @@ func readWire(
 		Path: entry.Path, Slug: entry.Slug, Title: entry.Title, CSSClasses: entry.CSSClasses,
 		ShowAsSource: entry.ShowAsSource,
 		Lang:         view.Lang, Languages: view.Languages,
+	}
+	if !entry.UpdatedAt.IsZero() {
+		wire.LastUpdated = entry.UpdatedAt.UTC().Format(time.DateOnly)
 	}
 	if ar, ok := l.(assetReader); ok {
 		wire.Assets, wire.AssetURLs = ar.NoteMedia(ctx, req.OwnerID, entry.ID)

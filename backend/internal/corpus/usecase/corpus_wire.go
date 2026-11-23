@@ -38,6 +38,9 @@ type readResultWire struct {
 	// Without it, a caller can only build the URL from Path, and that build 404s.
 	Slug  string `json:"slug,omitempty"`
 	Title string `json:"title"`
+	// LastUpdated — the day (UTC, YYYY-MM-DD) this entry last changed. The agent weighs it
+	// against today's date; nothing here decides "stale". Left off when the source has no date.
+	LastUpdated string `json:"last_updated,omitempty"`
 	// Lang / Languages — which language this body is in, and which other languages this
 	// note can be read in. Languages must always be sent: otherwise the agent has no way
 	// to know other languages exist, let alone choose one itself.

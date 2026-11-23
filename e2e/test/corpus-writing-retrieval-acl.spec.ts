@@ -74,6 +74,8 @@ test.describe('writing is retrievable + ACL-gated by writing:// glob', () => {
       expect(read.error, 'writing read is allowed under writing://**').toBeUndefined();
       expect(read.body ?? '', 'read returns the writing body').toContain(KEY);
       expect(read.genre, 'resolves as a writing').toBe('writing');
+      expect(read.last_updated, 'the read carries the day the writing last changed')
+        .toBe(new Date().toISOString().slice(0, 10));
 
       const hits = await search(request, sess, KEY);
       expect(hits.some((h) => h.path === PATH), 'writing surfaces in corpus_search').toBe(true);
@@ -91,7 +93,7 @@ test.describe('writing is retrievable + ACL-gated by writing:// glob', () => {
   });
 });
 
-interface ReadResult { body?: string; genre?: string; error?: string }
+interface ReadResult { body?: string; genre?: string; error?: string; last_updated?: string }
 
 async function corpusRead(
   request: APIRequestContext, s: VisitorSession, path: string,
