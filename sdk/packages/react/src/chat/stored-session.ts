@@ -94,10 +94,17 @@ export function persistSession(sess: PublicSessionResponse, byoai: boolean): voi
   window.localStorage.setItem(VISITOR_SESSION_STORAGE_KEY, JSON.stringify(data));
 }
 
+// loadStoredSession —— no storage reads as no session. A frame sandboxed without allow-same-origin
+// (the admin's page preview) throws on the localStorage getter itself; the agent reads this at
+// mount, so letting it throw blanked the whole page.
 export function loadStoredSession(): StoredVisitorSession | null {
   if (typeof window === 'undefined') return null;
-  const raw = window.localStorage.getItem(VISITOR_SESSION_STORAGE_KEY);
-  return raw ? safeJsonString(raw, StoredVisitorSessionSchema) : null;
+  try {
+    const raw = window.localStorage.getItem(VISITOR_SESSION_STORAGE_KEY);
+    return raw ? safeJsonString(raw, StoredVisitorSessionSchema) : null;
+  } catch {
+    return null;
+  }
 }
 
 // clearStoredSession —— removes the chat auth credentials (session_token +
@@ -106,5 +113,5 @@ export function loadStoredSession(): StoredVisitorSession | null {
 // backend.
 export function clearStoredSession(): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(VISITOR_SESSION_STORAGE_KEY);
+  try { window.localStorage.removeItem(VISITOR_SESSION_STORAGE_KEY); } catch { /* no storage: nothing stored */ }
 }

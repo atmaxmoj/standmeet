@@ -95,7 +95,26 @@ test.describe('microsites · preview before publish', () => {
     await openReader(page, `/p/${SLUG}`);
     await expect(page.getByRole('heading', { name: MARKER })).toBeVisible({ timeout: 20_000 });
   });
+
+  // Owner, 2026-11-30: a page with the chat agent stayed blank in the preview. The preview frame is
+  // sandboxed without allow-same-origin, so reading localStorage throws; the agent read its stored
+  // session unguarded at mount and took the whole page down. The page above has no agent, so it
+  // never touched storage.
+  test('a page with the chat agent renders in the preview too', async ({ adminPage: page }) => {
+    test.setTimeout(300_000);
+    await buildPreview(page, 'with-agent', AGENT_APP);
+    await expect(
+      page.frameLocator('[data-testid="microsite-staging-frame"]').getByRole('heading', { name: AGENT_MARKER }),
+      'the page renders around its agent',
+    ).toBeVisible({ timeout: 30_000 });
+  });
 });
+
+const AGENT_MARKER = 'PAGE_WITH_AGENT_MARKER';
+const AGENT_APP = `import { AgentWidget } from '@standmeet/sdk';
+export default function App() {
+  return <main><h1>${AGENT_MARKER}</h1><AgentWidget /></main>;
+}`;
 
 // buildPreview — fill the panel; typing AUTO-COMPILES (no button), so just wait for the build
 // to reach a terminal state. Only waits for terminal: asserting "still building" holds for any

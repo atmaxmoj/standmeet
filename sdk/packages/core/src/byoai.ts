@@ -98,15 +98,16 @@ export async function wrapBYOAIKey(plainKey: string, sessionToken: string): Prom
   return b64encode(out);
 }
 
+// readEnvelope —— no storage (a sandboxed frame throws on the getter) or a bad value reads as no key.
 function readEnvelope(): StoredEnvelope | null {
   if (typeof window === 'undefined') return null;
-  // v1 lacked endpoint/model and had no prod users: cleared, not migrated.
-  if (window.localStorage.getItem(LS_KEY_LEGACY_V1) !== null) {
-    window.localStorage.removeItem(LS_KEY_LEGACY_V1);
-  }
-  const raw = window.localStorage.getItem(LS_KEY);
-  if (raw === null) return null;
   try {
+    // v1 lacked endpoint/model and had no prod users: cleared, not migrated.
+    if (window.localStorage.getItem(LS_KEY_LEGACY_V1) !== null) {
+      window.localStorage.removeItem(LS_KEY_LEGACY_V1);
+    }
+    const raw = window.localStorage.getItem(LS_KEY);
+    if (raw === null) return null;
     const v: unknown = JSON.parse(raw);
     return isEnvelope(v) ? v : null;
   } catch {
