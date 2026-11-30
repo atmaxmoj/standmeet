@@ -86,11 +86,8 @@
     "byoaiBannerMode": "byoai 模式",
     "byoaiBannerModel": "模型 · 訪客自帶",
     "byoaiBannerScope": "公開範圍",
-    "byoaiWelcome": "你好。你正用自己的 API 密鑰執行——推理你付費，僅限公開部分。私密話題會返回「需要存取碼」的回應。",
     "selectCode": "從左側選擇一個存取碼",
     "codedBannerCode": "存取碼 · {code}",
-    "previewGreeting": "你好",
-    "suggestedByYou": "你建議的",
     "kicker": "存取 · 外部檢視"
   },
   "microsites": {

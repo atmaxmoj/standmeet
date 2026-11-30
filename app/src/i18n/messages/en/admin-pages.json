@@ -86,11 +86,8 @@
     "byoaiBannerMode": "their own key",
     "byoaiBannerModel": "they pay for the AI",
     "byoaiBannerScope": "no code",
-    "byoaiWelcome": "Hi. You're using your own key, so you pay for the answers. I answer only from what everyone can read; for anything else I'll tell you it needs a code.",
     "selectCode": "select a code from the left",
     "codedBannerCode": "code · {code}",
-    "previewGreeting": "Hi",
-    "suggestedByYou": "suggested by you",
     "kicker": "who gets in"
   },
   "microsites": {

@@ -86,11 +86,8 @@
     "byoaiBannerMode": "mode byoai",
     "byoaiBannerModel": "modèle · fourni par visiteur",
     "byoaiBannerScope": "portée publique",
-    "byoaiWelcome": "Salut. Vous fonctionnez sur votre propre clé API — payez pour l'inférence, portée publique uniquement. Les sujets privés renvoient une réponse « besoin d'un code ».",
     "selectCode": "sélectionnez un code à gauche",
     "codedBannerCode": "code · {code}",
-    "previewGreeting": "Salut",
-    "suggestedByYou": "suggéré par vous",
     "kicker": "accès · vue externe"
   },
   "microsites": {

@@ -71,31 +71,25 @@ test.describe('admin preview', () => {
         .not.toContainText(/[0-9a-f]{8}…/);
     });
 
+  // Owner, 2026-11-30: the frame "doesn't look like see it as a visitor" — it was sentences about
+  // the visitor. Now it is the visitor's first screen: for a code, the room drawn by its own pieces,
+  // its real input carrying the code's first suggested question as the hint. Look only: inert.
+  test('a code shows the room the visitor lands in: its input, with the code’s suggestion as the hint',
+    ({ adminPage }) => codedRoomPreview(adminPage));
+
   test('BYOAI card → click → public scope banner',
     async ({ adminPage }) => {
       await openPreview(adminPage);
       await adminPage.getByTestId('code-picker').getByRole('button', { name: /Their own key/i }).click();
       await expect(adminPage.getByTestId('preview-frame'))
         .toContainText(/only what everyone can read/i, { timeout: 5_000 });
+      // A codeless visitor with their own key starts on the real /gate (the key panel).
+      await expect(adminPage.getByTestId('preview-frame').getByTestId('preview-page'))
+        .toHaveAttribute('src', '/gate');
     });
 
   // The no-code face reads the instance's public_chat (stubbed per state), like Today's reach line.
-  test('the no-code view follows public_chat: open, spent, closed', async ({ adminPage: page }) => {
-    let chat = 'true';
-    await page.route('**/api/v1/instance', async (route) => {
-      const res = await route.fetch();
-      await route.fulfill({ response: res, json: { ...(await res.json() as object), public_chat: chat } });
-    });
-    await openPreview(page);
-    await page.getByRole('button', { name: /^No code/ }).click();
-    await expect(page.getByTestId('preview-frame'), 'chat is open').toContainText('can ask now');
-    for (const [value, words] of [['spent', 'free questions are used up'], ['false', 'only with their own key']]) {
-      chat = value as string;
-      await page.reload(); // the instance is read again on load
-      await page.getByRole('button', { name: /^No code/ }).click();
-      await expect(page.getByTestId('preview-frame')).toContainText(words as string);
-    }
-  });
+  test('the no-code view follows public_chat: open, spent, closed', ({ adminPage }) => noCodeView(adminPage));
 
   // Owner, 2026-11-30 (a phone, an instance with dozens of application codes): "这个应该自己scroll".
   // The codes stacked in one column, so the picker ran several screens and pushed the preview and
@@ -112,10 +106,43 @@ test.describe('admin preview', () => {
     const { client, scroll } = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
     expect(client, 'the list box is bounded (at most 60% of the window)').toBeLessThanOrEqual(844 * 0.6);
     expect(scroll, 'the codes overflow the box, so it scrolls').toBeGreaterThan(client);
+    // Bounding the box must not squeeze the rows (flex items shrink by default: each row was pressed
+    // shorter than its two lines, which spilled over the next row). Every row holds its own content.
+    const squeezed = await list.evaluate((el) => [...el.querySelectorAll(':scope > button')]
+      .filter((b) => b.scrollHeight > b.clientHeight + 1).length);
+    expect(squeezed, 'no row is squeezed shorter than its content').toBe(0);
     await expect(page.getByRole('button', { name: /^Their own key/ }), 'the option after the list')
       .toBeAttached();
   });
 });
+
+async function noCodeView(page: Page): Promise<void> {
+  let chat = 'true';
+  await page.route('**/api/v1/instance', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json() as object), public_chat: chat } });
+  });
+  await openPreview(page);
+  await page.getByRole('button', { name: /^No code/ }).click();
+  await expect(page.getByTestId('preview-frame').getByTestId('preview-page'), 'no code: the real home page')
+    .toHaveAttribute('src', '/');
+  await expect(page.getByTestId('preview-frame'), 'chat is open').toContainText('can ask now');
+  for (const [value, words] of [['spent', 'free questions are used up'], ['false', 'only with their own key']]) {
+    chat = value as string;
+    await page.reload(); // the instance is read again on load
+    await page.getByRole('button', { name: /^No code/ }).click();
+    await expect(page.getByTestId('preview-frame')).toContainText(words as string);
+  }
+}
+
+async function codedRoomPreview(page: Page): Promise<void> {
+  await openPreview(page);
+  await page.getByTestId('code-picker').getByRole('button', { name: 'Preview Test' }).click();
+  const room = page.getByTestId('preview-frame').getByTestId('preview-room');
+  await expect(room.getByTestId('chat-input-field'), 'the room’s own input').toBeVisible({ timeout: 5_000 });
+  await expect(room, 'the code’s first suggestion is the hint, as the visitor gets it').toContainText(STARTERS[0]!);
+  await expect(room, 'a preview: nothing can be typed or sent').toHaveAttribute('inert', '');
+}
 
 async function seedManyCodes(playwright: Playwright, n: number): Promise<void> {
   const request = await playwright.request.newContext();

@@ -540,6 +540,9 @@ input[type=search]::-webkit-search-cancel-button:hover { background: var(--color
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+/* In a flex column, a bounded box squeezes its items (flex-shrink: 1) until each row is shorter than
+   its own lines and spills over the next one; the rows keep their height and the box scrolls instead. */
+.sm-scroll-box > * { flex-shrink: 0; }
 .sm-scroll-box::after {
   content: "";
   position: sticky;
@@ -551,6 +554,17 @@ input[type=search]::-webkit-search-cancel-button:hover { background: var(--color
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--color-paper));
 }
+/* "See it as a visitor" (PreviewSection): a window holding what that visitor's screen shows first —
+   a framed public page, or the room drawn by its own pieces. One hairline box, the page's paper. */
+.sm-visitor-window {
+  margin-top: 1rem;
+  border: 1px solid var(--color-rule);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--color-paper);
+}
+.sm-visitor-window iframe { display: block; width: 100%; height: min(45rem, 70svh); border: 0; }
+.sm-visitor-room { padding: 0 1.5rem 1.5rem; }
 /* The same mark on a one-word toggle whose pressed look was only a colour (the dark-mode switch). */
 .sm-pressed-mark[aria-pressed="true"] { font-weight: 500; }
 .sm-pressed-mark[aria-pressed="true"]::before { content: "•\00a0"; content: "•\00a0" / ""; }

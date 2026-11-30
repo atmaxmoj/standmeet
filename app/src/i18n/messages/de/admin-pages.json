@@ -86,11 +86,8 @@
     "byoaiBannerMode": "byoai-modus",
     "byoaiBannerModel": "modell · besucher-versorgung",
     "byoaiBannerScope": "öffentlicher bereich",
-    "byoaiWelcome": "Hallo. Du läufst auf Deinem eigenen API-Schlüssel — zahle für Inferenz, nur öffentliche Scheibe. Private Themen geben eine 'benötigt einen Code'-Antwort.",
     "selectCode": "wählen Sie einen code von links",
     "codedBannerCode": "code · {code}",
-    "previewGreeting": "Hallo",
-    "suggestedByYou": "von Ihnen vorgeschlagen",
     "kicker": "zugang · externe ansicht"
   },
   "microsites": {

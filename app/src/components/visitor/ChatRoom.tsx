@@ -10,15 +10,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ChatProgress, ChatTranscript, Composer, tryVisible, useChatController, useChatRoomDerived,
-  usePinToBottom, type ChatRoomDerived, type SessionMode,
+  usePinToBottom, type SessionMode,
 } from '@standmeet/sdk';
 
 import { ConsentBanner } from '@/components/monitor/ConsentBanner';
 import { SiteNav } from '@/components/page/SiteTopBar';
-import { ownerFirstName } from '@/components/visitor/owner-name';
+import { RoomWelcome, firstName, useStarters } from '@/components/visitor/RoomWelcome';
 import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { VisitorNamePicker } from '@/components/visitor/VisitorNamePicker';
-import { presetLabel } from '@/lib/inference/preset-label';
 import { useConsumeQuestionFromURL } from '@/lib/page/consume-question-url';
 import { useCanBook } from '@/lib/visitor/use-can-book';
 import { useDocumentTitle } from '@/lib/use-document-title';
@@ -102,8 +101,9 @@ export function ChatRoom({ owner, mode }: Props) {
             {/* The welcome copy and the input area read the **same** showTry:
                 the "way in" line refers to whether TRY renders below it.
                 Computing them separately would eventually go out of sync. */}
-            <ChatWelcome
-              owner={owner} d={derived}
+            <RoomWelcome
+              owner={owner} mode={derived.mode} visitor={derived.visitor} code={derived.code}
+              provider={derived.provider}
               hasDialogs={ci.chat.dialogs.length > 0}
               showTry={tryVisible(ci.chat.dialogs.length === 0, ci.ghost)}
             />
@@ -160,16 +160,6 @@ function BookTimeButton({ who, onAsk }: { who: string; onAsk: (q: string) => voi
   ) : null;
 }
 
-// displayName / firstName —— one naming rule on the visitor side: the full name in headings
-// ("Nora Newcomer"), the first name in sentences and buttons ("Nora"). The handle is for addresses.
-function displayName(owner: PublicOwnerView): string {
-  return owner.full_name || owner.handle;
-}
-
-function firstName(owner: PublicOwnerView): string {
-  return ownerFirstName(owner.full_name, owner.handle);
-}
-
 // sm-strip-brand / sm-strip-trailing: hooks for the phone layout (sm-mobile.css), which puts the
 // brand on its own row, the site nav under it where home has it, and LEAVE + FULL PAGE on the code row.
 function BrandMark({ handle }: { handle: string }) {
@@ -198,131 +188,7 @@ function FullPageLink() {
   );
 }
 
-// ── welcome ────────────────────────────────────────────────
-
-// An empty session doesn't draw the rule below the welcome copy. With a
-// transcript it's a "welcome copy ends here" divider; without one, it would
-// pair with the rule at the top of the input area to frame the space in
-// between as a **bordered empty box** — which reads not as "no content
-// here yet" but as "something failed to load" (UX-72).
-function ChatWelcome({ owner, d, hasDialogs, showTry }: {
-  owner: PublicOwnerView; d: ReturnType<typeof useChatRoomDerived>;
-  hasDialogs: boolean; showTry: boolean;
-}) {
-  const t = useTranslations('visitor.chatRoom');
-  const handle = firstName(owner);
-  // One welcome per mode. The code sentence renders only in coded mode, where a code exists.
-  const welcomes: Record<ChatRoomDerived['mode'], React.ReactNode> = {
-    coded: <CodedWelcome handle={handle} visitor={d.visitor} code={d.code} showTry={showTry} />,
-    byoai: <ByoaiWelcome handle={handle} provider={presetLabel(d.provider)} />,
-    public: <PublicWelcome handle={handle} />,
-  };
-  return (
-    <article
-      className={`pt-12 pb-12 ${hasDialogs ? 'border-b border-(--color-rule)' : ''}`}
-      data-testid="chat-welcome"
-    >
-      {/* The room's one h1 names it; it keeps the kicker's look. */}
-      <h1 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-3">
-        {t('ready', { handle: displayName(owner) })}
-      </h1>
-      <div className="font-serif text-body text-(--color-ink) max-w-[54ch]">
-        {welcomes[d.mode]}
-      </div>
-    </article>
-  );
-}
-
-function PublicWelcome({ handle }: { handle: string }) {
-  const t = useTranslations('visitor.chatRoom');
-  return (
-    <>
-      <p data-testid="welcome-public">{t('publicWelcome', { handle })}</p>
-      <p className="mt-4">{t('publicScope', { handle })}</p>
-    </>
-  );
-}
-
-const accentTag = (c: React.ReactNode) => <span className="text-(--color-ink)">{c}</span>;
-
-// CodedWelcome —— the closing sentence must describe **something that's
-// actually on screen**.
-//
-// It used to say unconditionally "Starters below if you need a way in.",
-// while the row of TRY chips collapses whenever a ghost is present (UX-35:
-// two sets of suggestions on the same screen leave the visitor unable to
-// tell which one relates to the last turn). So in the most common case —
-// the code itself carries a suggested question → there's a ghost on the
-// first turn — the welcome copy pointed at something that didn't exist,
-// while the real suggestion sat right there in the input, with no text
-// saying it could be taken with Tab (which is exactly what UX-34 records).
-// The welcome names the person (the greeting) and the code (NORA-001) apart, and says to keep the
-// code: it is how the visitor comes back.
-function CodedWelcome({ handle, visitor, code, showTry }: {
-  handle: string; visitor: string | null; code: string; showTry: boolean;
-}) {
-  const t = useTranslations('visitor.chatRoom');
-  const greeting = visitor ? t('greetingNamed', { name: firstWord(visitor) }) : t('greeting');
-  return (
-    <>
-      <p>{t.rich('codedWelcome', { greeting, handle, code, codeLabel: code, accent: accentTag })}</p>
-      <p className="mt-4 font-serif text-small text-(--color-muted)" data-testid="welcome-keep-code">
-        {t.rich('codedKeep', { code, accent: accentTag })}
-      </p>
-      <p className="mt-4">{t('codedRedaction', { handle })}</p>
-      <p className="mt-4" data-testid="welcome-way-in">
-        {showTry ? t('codedStarters') : <GhostHint />}
-      </p>
-    </>
-  );
-}
-
-function firstWord(name: string): string {
-  return name.split(' ')[0] ?? name;
-}
-
-// GhostHint —— a phone keyboard has no Tab (the composer hides its Tab hint below 640px too), so
-// the phone line does not name it. Only one line is displayed, and read, at a time.
-function GhostHint() {
-  const t = useTranslations('visitor.chatRoom');
-  return (
-    <>
-      <span className="max-sm:hidden">{t('codedGhostHint')}</span>
-      <span className="sm:hidden">{t('codedGhostHintPhone')}</span>
-    </>
-  );
-}
-
-function ByoaiWelcome({ handle, provider }: { handle: string; provider: string }) {
-  const t = useTranslations('visitor.chatRoom');
-  return (
-    <>
-      <p>{t.rich('byoaiWelcome', { handle, provider, accent: accentTag })}</p>
-      <p className="mt-4">{t('byoaiScope')}</p>
-    </>
-  );
-}
-
-
-// ── composer ───────────────────────────────────────────────
-// The input itself is the SDK's one Composer (every chat surface renders it); the room supplies
-// only its cold-start starters.
-
-type StarterKey =
-  | 'starterCoded1' | 'starterCoded2' | 'starterCoded3' | 'starterByoai1' | 'starterByoai2'
-  | 'starterPublic1' | 'starterPublic2';
-
-const STARTERS: Record<ChatRoomDerived['mode'], readonly StarterKey[]> = {
-  coded: ['starterCoded1', 'starterCoded2', 'starterCoded3'],
-  byoai: ['starterByoai1', 'starterByoai2'],
-  public: ['starterPublic1', 'starterPublic2'],
-};
-
-// useStarters —— the cold-start questions in the page's language (visitor.chatRoom.starter*).
-function useStarters(mode: ChatRoomDerived['mode']): string[] {
-  const t = useTranslations('visitor.chatRoom');
-  return STARTERS[mode].map((k) => t(k));
-}
+// The welcome and the cold-start starters are RoomWelcome's (shared with the admin's visitor preview).
 
 // ── footnote ───────────────────────────────────────────────
 // Docked under the composer from 640px up. On a phone it cost the transcript ~100px of an 844px

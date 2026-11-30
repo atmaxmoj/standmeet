@@ -1,8 +1,6 @@
-// PreviewSection —— /admin/preview. Design source: admin.js PreviewSection
-// (1154-1219). Left sidebar = code picker (one card per code + BYOAI); right panel
-// = a simulated visitor view (banner + welcome prose + suggested questions).
-// What a real visitor sees is the / surface + SessionStrip; this simulates that
-// experience inline so the owner can preview a scoped view without a real session.
+// PreviewSection —— /admin/preview, "see it as a visitor". Left: who you are (no code, each code,
+// their own key). Right: what that visitor's screen shows first — the real page or the real room
+// (PreviewFrame below), without opening a session.
 
 'use client';
 
@@ -11,8 +9,10 @@ import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
+import { Composer, tryVisible } from '@standmeet/sdk';
+
 import { SectionHeader } from '@/components/admin/SectionHeader';
-import { ownerFirstName } from '@/components/visitor/owner-name';
+import { RoomWelcome, useStarters, type RoomOwner } from '@/components/visitor/RoomWelcome';
 import { useAdminSession, type AdminSessionState } from '@/lib/admin/use-admin-session';
 import { CodeSearchField } from '@/components/admin/CodeSearchField';
 import { LoadMore } from '@/components/admin/LoadMore';
@@ -152,7 +152,14 @@ function PlainOption({ title, line, active, onClick }: {
   );
 }
 
-// The frame shows the face of whoever was picked; each of the three has its own.
+// The frame shows **what that visitor's screen shows first**, not a description of it (owner,
+// 2026-11-30: "这里看起来也不像是 see it as a visitor"):
+//   · no code       → the real home page, in a frame
+//   · their own key → the real /gate (where a codeless visitor brings a key), in a frame
+//   · a code        → the real room's first screen (RoomWelcome + the SDK Composer), from the code,
+//                     because opening /?code= would redeem it (a member slot, a use, a session)
+// Each window is inert: the owner looks, nothing is asked or spent. Under it, one owner-facing line
+// says what that visitor can read (and, with no code, whether they can ask).
 function PreviewFrame({ selected }: { selected: Target }) {
   const t = useTranslations('adminPages.seeAs');
   return (
@@ -173,8 +180,19 @@ function frameFace(selected: Target): ReactNode {
   return typeof selected === 'string' ? WORD_FACE[selected] : <CodedPreview code={selected} />;
 }
 
-// NoCodePreview —— someone who found the page with no code. Whether they can ask is the instance's
-// public_chat, read the way Today reads it, with Today's words for each state.
+// VisitorPage —— a public page as a visitor's browser renders it, inert. The owner's browser may hold
+// a visitor session of its own (from trying a code), which the framed page would then show.
+function VisitorPage({ src }: { src: string }) {
+  const t = useTranslations('adminPages.seeAs');
+  return (
+    <div className="sm-visitor-window" inert>
+      <iframe src={src} title={t('frameTitle')} data-testid="preview-page" loading="lazy" />
+    </div>
+  );
+}
+
+// NoCodePreview —— someone who found the page with no code: they land on the home page. Whether
+// they can ask is the instance's public_chat, read the way Today reads it, with Today's words.
 function NoCodePreview() {
   const t = useTranslations('adminPages.seeAs');
   const { stats } = useAdminDashboard();
@@ -183,6 +201,7 @@ function NoCodePreview() {
       <PreviewBanner>
         <span className="text-(--color-muted)">{t('noCodeBanner')}</span>
       </PreviewBanner>
+      <VisitorPage src="/" />
       {stats === null ? null : <NoCodeReach stats={stats} />}
     </>
   );
@@ -203,6 +222,7 @@ function NoCodeReach({ stats }: { stats: DashboardStats }) {
   );
 }
 
+// ByoaiPreview —— a codeless visitor who brings their own key starts on /gate, the key panel.
 function ByoaiPreview() {
   const t = useTranslations('adminPages.preview');
   const ts = useTranslations('adminPages.seeAs');
@@ -215,9 +235,7 @@ function ByoaiPreview() {
         <BannerDot />
         <span>{t('byoaiBannerScope')}</span>
       </PreviewBanner>
-      <p className="font-serif text-lead text-(--color-ink) mt-4">
-        {t('byoaiWelcome')}
-      </p>
+      <VisitorPage src="/gate" />
       <CanRead scope={ts('scopeOwnKey')} />
     </>
   );
@@ -229,24 +247,17 @@ function CanRead({ scope }: { scope: string }) {
   return <p className="font-serif text-body text-(--color-ink) mt-4">{t('canRead', { scope })}</p>;
 }
 
-// CodedPreview —— this panel is labeled "PREVIEW · VISITOR VIEW", so it must render **the
-// visitor's actual copy**.
-//
-// The previous version assembled it itself from adminPages.preview.codedWelcome*, and printed
-// the first 8 chars of assumed_role_id in the sentence — a visitor never sees the internal id,
-// and the owner would then never see what this code actually presents (F-C-9).
-// It now reads visitor.codedWelcome: the same copy the visitor gets, with a real handle and code label.
-// ownerName —— the name the visitor copy says, the same way VisitorPreviewModal says it: the owner's
-// first name, the handle only when no name is set.
-function ownerName(s: AdminSessionState): string {
-  return s.kind === 'ready' ? ownerFirstName(s.session.full_name, s.session.handle) : '';
+// CodedPreview —— the room a visitor with this code lands in, drawn by the room's own pieces: its
+// welcome (RoomWelcome: the visitor's words, the owner's name, the code) and the SDK Composer with
+// the code's first suggested question as the hint in the input, as the visitor gets it. No visitor
+// has picked a name yet, so the greeting is the room's plain "Hi". Inert: nothing is sent.
+function ownerOf(s: AdminSessionState): RoomOwner {
+  return s.kind === 'ready' ? { full_name: s.session.full_name, handle: s.session.handle } : { full_name: '', handle: '' };
 }
 
 function CodedPreview({ code }: { code: CodeView | null }) {
   const t = useTranslations('adminPages.preview');
-  const tv = useTranslations('visitor.chatRoom');
   const ts = useTranslations('adminPages.seeAs');
-  const handle = ownerName(useAdminSession());
   return code === null ? (
     <p className="mono text-meta text-(--color-faint)">{t('selectCode')}</p>
   ) : (
@@ -256,46 +267,31 @@ function CodedPreview({ code }: { code: CodeView | null }) {
         <BannerDot />
         <span>{t('codedBannerCode', { code: code.code })}</span>
       </PreviewBanner>
-      <p className="font-serif text-lead text-(--color-ink) mt-4">
-        {tv.rich('codedWelcome', {
-          // greeting —— on the visitor side it's "Hi, {name}"; there's no one in the preview yet,
-          // so this puts a neutral phrase in the role's greeting slot, the rest of the sentence
-          // follows the visitor copy as-is.
-          greeting: t('previewGreeting'),
-          handle,
-          code: code.code,
-          codeLabel: code.code, // the other locales still say {codeLabel} until translation
-
-          accent: (chunks) => <span className="text-(--color-ink)">{chunks}</span>,
-        })}
-      </p>
-      {/* The visitor reads three parts: welcome + this redaction note + a lead-in. What the owner
-          most needs to see in preview is the second part — whether this code actually tells the
-          visitor "some things aren't shown to you". */}
-      <p className="font-serif text-body text-(--color-muted) mt-2">
-        {tv('codedRedaction', { handle })}
-      </p>
+      <CodedRoom code={code} />
       <CanRead scope={ts('scopeCode', { role: roleLabel(code) })} />
-      <SuggestedBlock questions={code.ghosts} />
     </>
   );
 }
 
-function SuggestedBlock({ questions }: { questions?: string[] }) {
-  const t = useTranslations('adminPages.preview');
-  return questions && questions.length > 0 ? (
-    <div className="mt-5">
-      <div className="sm-smallcaps mb-2">{t('suggestedByYou')}</div>
-      <ul className="flex flex-col gap-1 list-none p-0 m-0">
-        {questions.slice(0, 4).map((q, i) => (
-          <li key={i} className="font-serif italic text-body text-(--color-muted)">
-            &ldquo;{q}&rdquo;
-          </li>
-        ))}
-      </ul>
+function CodedRoom({ code }: { code: CodeView }) {
+  const owner = ownerOf(useAdminSession());
+  const starters = useStarters('coded');
+  const ghost = code.ghosts?.[0] ?? null;
+  return (
+    <div className="sm-visitor-window sm-visitor-room" inert data-testid="preview-room">
+      <RoomWelcome
+        owner={owner} mode="coded" visitor={null} code={code.code} provider=""
+        hasDialogs={false} showTry={tryVisible(true, ghost)}
+      />
+      <Composer
+        input="" setInput={noop} onSubmit={noop} pending={false} exhausted={false}
+        showStarters starters={starters} ghost={ghost} onAcceptGhost={noop} handle={owner.handle}
+      />
     </div>
-  ) : null;
+  );
 }
+
+function noop(): void {}
 
 function PreviewBanner({ children }: { children: ReactNode }) {
   return (

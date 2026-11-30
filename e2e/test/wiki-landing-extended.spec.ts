@@ -66,15 +66,16 @@ function registerAboutCardTests(): void {
       ).toHaveCount(0);
     });
 
-  test('有码会话:卡片才说「在下面接着问」,而那个下面确实在', async ({ request, page }) => {
+  test('有码会话:卡片才说「在聊天框里接着问」,而那个聊天框确实在', async ({ request, page }) => {
     await seedIndexedWiki(request);
     const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
     await createCode(request, csrf, { code: 'ABOUT-PASS', label: 'About access' });
     await enterCodeSession(page, 'ABOUT-PASS', 'Robin');
     await openReader(page, '/wiki/wiki-extended');
-    // "below" is the reader chat's input, which a coded visitor can type into.
+    // "the chat" is the reader chat's input (the right rail on a wide screen, the bar at the bottom on
+    // a narrow one), which a coded visitor can type into.
     await expect(page.getByTestId('reader-chat').getByTestId('chat-input-field')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByTestId('reader-about')).toContainText('below');
+    await expect(page.getByTestId('reader-about')).toContainText('in the chat');
   });
 
   // This instance never stores the owner's gender at all. The card used to literally say

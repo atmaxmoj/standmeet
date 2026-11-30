@@ -86,11 +86,8 @@
     "byoaiBannerMode": "byoai 模式",
     "byoaiBannerModel": "模型 · 访客自带",
     "byoaiBannerScope": "公开范围",
-    "byoaiWelcome": "你好。你正用自己的 API 密钥运行——推理你付费，仅限公开部分。私密话题会返回「需要访问码」的回应。",
     "selectCode": "从左侧选择一个访问码",
     "codedBannerCode": "访问码 · {code}",
-    "previewGreeting": "你好",
-    "suggestedByYou": "你建议的",
     "kicker": "访问 · 外部视图"
   },
   "microsites": {

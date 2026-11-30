@@ -86,11 +86,8 @@
     "byoaiBannerMode": "modo byoai",
     "byoaiBannerModel": "modelo · suministrado por visitante",
     "byoaiBannerScope": "alcance público",
-    "byoaiWelcome": "Hola. Se está ejecutando en su propia clave de API — pague por inferencia, solo segmento público. Los temas privados devuelven una respuesta de 'necesita un código'.",
     "selectCode": "seleccione un código de la izquierda",
     "codedBannerCode": "código · {code}",
-    "previewGreeting": "Hola",
-    "suggestedByYou": "sugerido por usted",
     "kicker": "acceso · vista externa"
   },
   "microsites": {

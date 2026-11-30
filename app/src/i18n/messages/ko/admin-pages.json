@@ -86,11 +86,8 @@
     "byoaiBannerMode": "byoai mode",
     "byoaiBannerModel": "model · visitor-supplied",
     "byoaiBannerScope": "public scope",
-    "byoaiWelcome": "Hi. You're running on your own API key — pay for inference, public slice only. Private topics return a “need a code” response.",
     "selectCode": "select a code from the left",
     "codedBannerCode": "code · {code}",
-    "previewGreeting": "Hi",
-    "suggestedByYou": "suggested by you",
     "kicker": "접근 · 외부 보기"
   },
   "microsites": {
