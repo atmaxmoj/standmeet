@@ -1,14 +1,15 @@
-// WritingTreeAside —— the reader's left-side 240px writing tree nav. Reuses
-// the generic LazyTree, wired to the writing data source
-// (fetchWritingTree) + writing label (Link to /writings/<slug>, current
-// entry highlighted, private entries shown italic and locked). Proves
-// LazyTree is genuinely reused: it's the same component as WikiTreeAside,
-// only the loader/label swapped.
+// WritingTreeAside —— the essay tree in the reader shell's left rail. Reuses the generic LazyTree,
+// wired to the writing data source (fetchWritingTree) + writing label (Link to /writings/<slug>,
+// current entry highlighted, private entries shown italic and locked).
+//
+// The current essay comes from the URL, like the wiki tree's: the tree is mounted once in the
+// /writings layout, so a prop from the page would make the layout change with every essay.
 
 'use client';
 
 import { useCallback } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { useCorpusHref } from '@/lib/corpus/use-corpus-href';
@@ -18,8 +19,9 @@ import { fetchWritingTree } from '@/lib/api/public';
 
 import styles from '@/components/writings/WritingTreeAside.module.css';
 
-export function WritingTreeAside({ activeSlug }: { activeSlug: string }) {
+export function WritingTreeAside() {
   const t = useTranslations('writings.tree');
+  const activeSlug = decodeURIComponent(usePathname() ?? '').replace(/^\/writings\/?/, '');
   const renderLabel = useCallback(
     (node: TreeNode) => <WritingLabel node={node} active={node.path === activeSlug} />,
     [activeSlug],

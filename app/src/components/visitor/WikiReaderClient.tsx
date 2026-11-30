@@ -74,7 +74,7 @@ export function WikiReaderClient({
         wiki={wiki} handle={said} ownerName={ownerName} slug={slug} ctx={ctx}
       />
     )
-    : <RestrictedDoc genre="wiki" slug={slug} handle={said} chrome={false} />;
+    : <RestrictedDoc genre="wiki" slug={slug} handle={said} />;
 }
 
 // useScopedLanding —— pairs the SSR copy (anonymous view) with a

@@ -49,8 +49,7 @@ function hasCodeParam(sp: SearchParams): boolean {
   return typeof c === 'string' && c !== '';
 }
 
-// hasQuestionParam — is there a non-empty ?q= in the URL (a reader's AskAboutThis / suggested-
-// question hand-off). Read on the SERVER so VisitorRoot decides from its first paint to open the
+// hasQuestionParam — is there a non-empty ?q= in the URL (a suggested-question hand-off). Read on the SERVER so VisitorRoot decides from its first paint to open the
 // public chat on it — no hydration flash, same reason as hasCodeParam. A codeless visitor only
 // reaches this component with a ?q= (the middleware serves the home microsite for a bare `/`).
 function hasQuestionParam(sp: SearchParams): boolean {

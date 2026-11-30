@@ -1,12 +1,9 @@
 // integration-writing-chat-flow.spec.ts -- writings → chat integration:
-// owner publishes writing -> visitor sees it -> AskAboutThis -> ChatRoom auto-asks the
-// carried question on the owner's public model -> the answer lands.
+// owner publishes writing -> visitor opens it -> asks in the reader chat beside it (the reader
+// shell's right rail, the same chat a wiki note has) -> the owner's public model answers there.
 //
-// User story:
-//   owner posts a writing -> visitor opens the article -> clicks the AskAboutThis
-//   starter -> /?q=... -> root consumes it (no session) and, since dc8df6b70, answers it on
-//   the owner's public model in the home page's chat (the /gate hand-off with a code is the
-//   fallback only when that model can't serve; the coded chain is coded-ask-continues).
+// Until 2026-11-30 an essay ended in a follow-up form that handed the question to the home page
+// (/?q=); every reading page now wears the wiki's shell, so the visitor asks in place.
 
 import { test, expect } from '@/fixtures/test';
 import type { APIRequestContext, Playwright } from '@playwright/test';
@@ -15,10 +12,12 @@ import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { createCode } from '@/fixtures/codes';
 import { createRole } from '@/fixtures/roles';
 import { seedPublicWiki } from '@/fixtures/corpus';
-import { resetInstance, findSetupToken } from '@/fixtures/instance';
+import { resetInstance, findSetupToken, execSQL } from '@/fixtures/instance';
 import { callTool, initMCP } from '@/fixtures/mcp';
 import { openReader } from '@/fixtures/navigate';
+import { createProvider } from '@/fixtures/providers';
 
+const MOCK = 'http://llm-gateway:9300';
 const OWNER = {
   email: 'writingchat@example.com',
   password: 'correct-horse-battery-staple',
@@ -33,47 +32,21 @@ test.describe('writing → chat flow integration', () => {
     await initOwner(playwright);
   });
 
-  // Since dc8df6b70 a codeless visitor's ?q= is answered on the owner's public model right on the
-  // home page; the /gate hand-off (and a code) is only the fallback when that model cannot serve.
-  test('visitor reads writing → AskAboutThis → 首页 auto-ask on the public model → answer',
+  // A codeless visitor asks right beside the essay; the owner's public model answers in place.
+  test('visitor reads writing → asks in the reader chat → the public model answers there',
     async ({ page }) => {
       await openReader(page, '/writings/writing-chat-test');
       await expect(page.getByTestId('writing-article-title'))
         .toHaveText('Writing Chat Test');
 
-      // Click AskAboutThis starter
-      const starter = page.locator('a[href^="/?q="]').first();
-      await expect(starter).toBeVisible({ timeout: 5_000 });
-      const href = await starter.getAttribute('href');
-      const question = new URL(href!, 'http://x').searchParams.get('q')!;
-      await starter.click();
-
-      // A no-session visitor: root consumes ?q= and ChatRoom auto-asks it in public mode.
-      await expect(page).toHaveURL((u) => u.pathname === '/', { timeout: 5_000 });
-      const room = page.getByTestId('chatroom');
-      await expect(room).toContainText(question, { timeout: 10_000 });
-      await expect(room.getByTestId('answer-body')).toBeVisible({ timeout: 20_000 });
-    });
-
-  // owner 2026-10-30: on the empty follow-up box, Tab fills the first suggested question; with
-  // text typed, Tab keeps its default (move focus) and must not overwrite what the visitor wrote.
-  test('AskAboutThis: Tab fills the first starter only while the box is empty',
-    async ({ page }) => {
-      await openReader(page, '/writings/writing-chat-test');
-      const input = page.locator('[data-testid="article-ask-form"] input[name="q"]');
-      const firstStarter = page.locator('a[href^="/?q="]').first();
-      const href = await firstStarter.getAttribute('href');
-      const expected = decodeURIComponent(new URL(href!, 'http://x').searchParams.get('q')!);
-
-      // empty box + Tab → fills the first starter
-      await input.focus();
-      await page.keyboard.press('Tab');
-      await expect(input).toHaveValue(expected);
-
-      // typed text + Tab → default (focus moves), the typed text is left intact
-      await input.fill('my own question');
-      await page.keyboard.press('Tab');
-      await expect(input).toHaveValue('my own question');
+      const chat = page.getByTestId('reader-chat');
+      const input = chat.getByTestId('chat-input-field');
+      await expect(input).toBeVisible({ timeout: 10_000 });
+      await input.fill('what is this essay about?');
+      await input.press('Enter');
+      await expect(chat).toContainText('what is this essay about?', { timeout: 10_000 });
+      await expect(chat.getByTestId('answer-body')).toBeVisible({ timeout: 20_000 });
+      await expect(page, 'the visitor stays on the essay').toHaveURL(/\/writings\/writing-chat-test/);
     });
 });
 
@@ -90,6 +63,12 @@ async function initOwner(playwright: Playwright): Promise<void> {
 
 async function seedContent(request: APIRequestContext): Promise<void> {
   const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
+  // The public tier: a codeless visitor's questions run on the owner's public model. Without it the
+  // reader chat shows the bring-your-own-key panel instead of an input.
+  const pub = await createProvider(request, csrf, {
+    label: 'public-free', provider: 'deepseek', endpoint: MOCK, model: 'model-public', key: 'sk-public',
+  });
+  execSQL(`UPDATE roles SET provider_id='${pub.id}' WHERE name='public'`);
   // The gate code carries a role that can read the corpus, so the answer after
   // entering can cite the wiki.
   const role = await createRole(request, csrf, {

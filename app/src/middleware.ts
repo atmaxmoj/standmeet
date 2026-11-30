@@ -59,7 +59,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   //     that visitor gets the coded-visitor strategy (page.tsx → VisitorRoot): absorb the code,
   //     name picker / built-in chat / attached microsite. The session lives in localStorage
   //     (invisible to the server); SESSION_COOKIE is the presence flag the store mirrors for this.
-  //   - the request carries a question (?q=), e.g. a reader's AskAboutThis hand-off — VisitorRoot
+  //   - the request carries a question (?q=), e.g. a suggested-question link — VisitorRoot
   //     forwards a codeless question on to /gate?q=. Routing `/?q=` to the homepage would swallow it.
   const coded = req.nextUrl.searchParams.has('code') || req.cookies.has(SESSION_COOKIE)
     || req.nextUrl.searchParams.has('q');

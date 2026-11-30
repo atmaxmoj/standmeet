@@ -1,20 +1,11 @@
-// The /writings shell —— the site's one top bar (the same one home, gate and notes wear) above the
-// index and every essay. Mounted once here, like /wiki's, so moving between essays keeps it still.
+// The /writings shell —— the one reader shell (components/visitor/ReaderShell), with the essay tree,
+// over the index and every essay. Mounted once here, so moving between essays keeps it still.
 
 import type { ReactNode } from 'react';
 
-import { ConsentBanner } from '@/components/monitor/ConsentBanner';
-import { SiteTopBar } from '@/components/page/SiteTopBar';
-import { fetchInstance } from '@/lib/api/instance';
+import { ReaderShell } from '@/components/visitor/ReaderShell';
+import { WritingTreeAside } from '@/components/writings/WritingTreeAside';
 
-export default async function WritingsLayout({ children }: { children: ReactNode }) {
-  const instance = await fetchInstance();
-  return (
-    <>
-      <SiteTopBar handle={instance.handle} section="essays" />
-      {children}
-      {/* Consent last: window-wide, stuck to the window's bottom, never inside the reading column. */}
-      <ConsentBanner />
-    </>
-  );
+export default function WritingsLayout({ children }: { children: ReactNode }) {
+  return <ReaderShell section="essays" tree={<WritingTreeAside />}>{children}</ReaderShell>;
 }

@@ -3,7 +3,7 @@
 //
 // **What it says must be something this visitor can actually do.** The
 // card used to unconditionally say "ask follow-ups below", while the
-// chat entry point (FloatingChatDock) doesn't render at all for a visitor
+// chat entry point didn't render at all for a visitor
 // with no session — an anonymous reader would read a promise that this
 // very page had already falsified (UX-86).
 //

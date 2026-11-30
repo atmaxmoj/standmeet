@@ -12,21 +12,6 @@
     "pickModel": "wählen Sie ein modell…",
     "type": "typ"
   },
-  "askAboutThis": {
-    "header": "fragen Sie die KI über diesen {label}",
-    "essay": "essay",
-    "entry": "eintrag",
-    "piece": "stück",
-    "context": "kontext: \"{title}\"",
-    "ask": "fragen",
-    "starterTakeaway": "What's the practical takeaway from “{title}”?",
-    "starterShowsUp": "Where does this show up in {owner}'s current work?",
-    "starterChanged": "Has {owner} changed their mind on any of this?",
-    "starterRelates": "How does this relate to {owner}'s current work?",
-    "codeToAsk": "enter a code to ask",
-    "placeholder": "follow-up question about “{title}”…",
-    "inputLabel": "a follow-up question about “{title}”"
-  },
   "chatRoom": {
     "brand": "standmeet",
     "live": "live",

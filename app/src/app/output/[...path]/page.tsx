@@ -12,18 +12,15 @@ import type { OutputLandingView } from '@standmeet/sdk-core';
 
 import { stampWith } from '@/lib/ui/format-time';
 
-import { ChatMarkdown, FloatingChatDock } from '@standmeet/sdk';
+import { ChatMarkdown } from '@standmeet/sdk';
 import { CorpusContent } from '@/components/page/CorpusContent';
 import { Attachments, CoverImage } from '@/components/visitor/CorpusMedia';
 import { coverURL, expandBody } from '@/lib/corpus/media';
-import { AskAboutThis } from '@/components/visitor/AskAboutThis';
 import { ownerFirstName } from '@/components/visitor/owner-name';
 import { ReaderAboutCard } from '@/components/visitor/ReaderAboutCard';
 import { RestrictedDoc } from '@/components/visitor/RestrictedDoc';
-import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { fetchInstance } from '@/lib/api/instance';
 import { fetchOutputLanding } from '@/lib/api/public';
-import { instanceAskTier, type AskTier } from '@/lib/visitor/ask-tier';
 
 import styles from '@/app/output/[...path]/output-hero.module.css';
 
@@ -55,20 +52,18 @@ export default async function OutputLandingPage({ params }: { params: Promise<Pa
   // Every use of the owner on this page is a sentence ("a finished piece by Nora"): the first name.
   const handle = ownerFirstName(instance.name, instance.handle);
   return out
-    ? <OutputLandingContent out={out} handle={handle} slug={path.join('/')} askTier={instanceAskTier(instance.public_chat)} />
+    ? <OutputLandingContent out={out} handle={handle} slug={path.join('/')} />
     : <RestrictedDoc genre="output" slug={path.join('/')} handle={handle} />;
 }
 
-function OutputLandingContent({ out, handle, slug, askTier }: {
+// The session strip, the chat and the page's one <main> are the reader shell's (/output layout).
+function OutputLandingContent({ out, handle, slug }: {
   out: OutputLandingView;
   handle: string;
   slug: string;
-  askTier: AskTier;
 }) {
   return (
-    <>
-      <SessionStrip />
-      <main className="pb-24">
+    <div className="pb-24">
         <OutputCoverHero
           title={out.title} handle={handle} updatedAt={out.updated_at}
           coverURL={coverURL(out.cover_image_asset_id, out.asset_urls)}
@@ -83,10 +78,7 @@ function OutputLandingContent({ out, handle, slug, askTier }: {
           <Attachments assets={out.assets} testid="output-attachments" />
           <ReaderAboutCard genre="output" handle={handle} />
         </article>
-        <AskAboutThis title={out.title} kind="output" owner={handle} tier={askTier} />
-      </main>
-      <FloatingChatDock docContext={{ title: out.title, path: slug, genre: 'output' }} />
-    </>
+    </div>
   );
 }
 

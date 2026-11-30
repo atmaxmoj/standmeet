@@ -96,7 +96,35 @@ test.describe('admin preview', () => {
       await expect(page.getByTestId('preview-frame')).toContainText(words as string);
     }
   });
+
+  // Owner, 2026-11-30 (a phone, an instance with dozens of application codes): "这个应该自己scroll".
+  // The codes stacked in one column, so the picker ran several screens and pushed the preview and
+  // "with your own key" far below. The codes scroll in their own box; the options around stay put.
+  // Runs last: the extra codes would push PREV-001 off the picker's first page for the tests above.
+  test('many codes: the code list scrolls in its own box, the page does not', async ({ adminPage: page, playwright }) => {
+    test.setTimeout(90_000);
+    await seedManyCodes(playwright, 24);
+    // Reach the page on a wide window (on a phone the section list is a drawer), then narrow it.
+    await openPreview(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const list = page.getByTestId('code-picker-list');
+    await expect(list.getByRole('button').first()).toBeVisible({ timeout: 10_000 });
+    const { client, scroll } = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
+    expect(client, 'the list box is bounded (at most 60% of the window)').toBeLessThanOrEqual(844 * 0.6);
+    expect(scroll, 'the codes overflow the box, so it scrolls').toBeGreaterThan(client);
+    await expect(page.getByRole('button', { name: /^Their own key/ }), 'the option after the list')
+      .toBeAttached();
+  });
 });
+
+async function seedManyCodes(playwright: Playwright, n: number): Promise<void> {
+  const request = await playwright.request.newContext();
+  const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
+  for (let i = 0; i < n; i++) {
+    await createCode(request, csrf, { code: `MANY-${String(i).padStart(3, '0')}`, label: `Application ${i}` });
+  }
+  await request.dispose();
+}
 
 async function initOwner(playwright: Playwright): Promise<void> {
   resetInstance();

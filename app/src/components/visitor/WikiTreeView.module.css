@@ -2,7 +2,7 @@
    WIKI_TREE_CSS. Header (mono) / node (serif, wraps instead of truncating) /
    dotted indent guide / accent on current item / gated items in italic with
    a red dot / stats footer (mono). The aside itself only handles padding —
-   border-right and scroll live on ReaderLayout's <aside>. */
+   width and scroll live on the reader shell's rail (ReaderShell.module.css). */
 
 .aside {
   padding: 32px 20px 32px 24px;

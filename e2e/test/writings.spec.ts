@@ -111,7 +111,8 @@ test.describe('writings: editor flow + rich render + XSS', () => {
         cover_hue: 'amber', tags: ['markdown', 'gfm'],
       });
       await openReader(page, '/writings');
-      await page.locator('a[href="/writings/rich-markdown-essay"]').first().click();
+      // The index's own entry (the tree in the left rail links it too, and is hidden at this width).
+      await page.getByTestId('wiki-scroll').locator('a[href="/writings/rich-markdown-essay"]').first().click();
       await expect(page.getByTestId('writing-article-title')).toHaveText('Rich markdown essay');
       await assertGFMRendering(page);
     });

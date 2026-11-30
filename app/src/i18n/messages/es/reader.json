@@ -7,7 +7,7 @@
     "writings": "escrituras",
     "breadcrumbCurrent": "{title}",
     "aboutHeading": "sobre esta pieza",
-    "aboutBody": "Una pieza terminada que {handle} escribió a partir de sus propias notas. La IA de aquí lee las mismas notas, así que una pregunta de seguimiento abajo cita esta pieza y las notas que hay detrás.",
+    "aboutBody": "Una pieza terminada que {handle} escribió a partir de sus propias notas. La IA de aquí lee las mismas notas, así que una pregunta de seguimiento en el chat cita esta pieza y las notas que hay detrás.",
     "aboutBodyGated": "Una pieza terminada que {handle} escribió a partir de sus propias notas. La IA de este sitio lee las mismas notas y las cita, y cada respuesta le cuesta dinero a {handle}, así que espera detrás de un código:"
   },
   "wiki": {
@@ -17,7 +17,7 @@
     "subEntries": "subentradas",
     "attachments": "adjuntos",
     "aboutHeading": "sobre esta entrada",
-    "aboutBody": "Una de las entradas de wiki de {handle}. La IA en este sitio está anclada en el mismo corpus, por lo que puede hacer preguntas de seguimiento a continuación y obtener respuestas en la voz de {handle}, con citas que vuelven a entradas como esta.",
+    "aboutBody": "Una de las entradas de wiki de {handle}. La IA en este sitio está anclada en el mismo corpus, por lo que puede hacer preguntas de seguimiento en el chat y obtener respuestas en la voz de {handle}, con citas que vuelven a entradas como esta.",
     "aboutBodyGated": "Una de las entradas de wiki de {handle}. La IA en este sitio está anclada en el mismo corpus y responde en la voz de {handle}, con citas que vuelven a entradas como esta — responder le cuesta dinero a {handle}, así que espera detrás de un código:",
     "indexKicker": "wiki",
     "indexHeading": "El corpus, por entrada",

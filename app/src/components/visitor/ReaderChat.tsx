@@ -27,8 +27,8 @@
 // page, which is what the owner kept seeing. A CSS media query is honored at SSR, so the ask bar is
 // at the bottom from the first paint, no JS round-trip, no top-flash.
 //
-// docContext —— the article the reader is on, so "this entry" is grounded (the old floating dock
-// carried it; the SDK can't read it from meta here because a reader page isn't microsite-served).
+// docContext —— the note, essay or finished piece the reader is on, so "this entry" is grounded (the
+// SDK can't read it from meta here because a reader page isn't microsite-served).
 // Derived from the URL + og:title and memoized, so moving between articles re-threads the chat.
 
 'use client';
@@ -56,10 +56,10 @@ export function ReaderChat() {
   );
 }
 
-// useReaderDocContext —— {title, path, genre:'wiki'} for the current /wiki/<path> entry (title from
-// the page's og:title, path from the URL). Held in state and recomputed only when the path changes,
+// useReaderDocContext —— {title, path, genre} for the entry the reader is on (title from the page's
+// og:title, path and genre from the URL). Held in state and recomputed only when the path changes,
 // so the reference stays stable across renders — <Agent> re-threads only on a real article change,
-// not every render. The wiki index (no /<path>) has no doc context: a general chat, not "this entry".
+// not every render. An index (/wiki, /writings: no /<path>) has no doc context: a general chat.
 function useReaderDocContext(): DocCtx | undefined {
   const pathname = usePathname();
   const [doc, setDoc] = useState<DocCtx | undefined>(undefined);
@@ -67,15 +67,18 @@ function useReaderDocContext(): DocCtx | undefined {
   return doc;
 }
 
-function readerDocContext(pathname: string): DocCtx | undefined {
-  const path = pathname.replace(/^\/wiki\//, '');
-  return isEntryPath(path, pathname) ? { title: entryTitle(path), path, genre: 'wiki' } : undefined;
-}
+// GENRE_OF —— each reading section's URL prefix and the genre its entries are.
+const GENRE_OF: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/wiki\/(.+)$/, 'wiki'],
+  [/^\/writings\/(.+)$/, 'writing'],
+  [/^\/output\/(.+)$/, 'output'],
+];
 
-// isEntryPath —— a real /wiki/<path> entry, not the bare /wiki index (where the replace is a no-op,
-// leaving path === pathname) and not an empty path.
-function isEntryPath(path: string, pathname: string): boolean {
-  return path !== '' && path !== pathname;
+function readerDocContext(pathname: string): DocCtx | undefined {
+  return GENRE_OF.flatMap(([re, genre]) => {
+    const path = re.exec(pathname)?.[1];
+    return path === undefined ? [] : [{ title: entryTitle(path), path, genre }];
+  })[0];
 }
 
 function entryTitle(path: string): string {

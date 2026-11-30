@@ -7,7 +7,7 @@
     "writings": "essays",
     "breadcrumbCurrent": "{title}",
     "aboutHeading": "about this piece",
-    "aboutBody": "A finished piece {handle} wrote from {handle}’s own notes. The AI here reads the same notes, so a follow-up below quotes this piece and the notes behind it.",
+    "aboutBody": "A finished piece {handle} wrote from {handle}’s own notes. The AI here reads the same notes, so a follow-up in the chat quotes this piece and the notes behind it.",
     "aboutBodyGated": "A finished piece {handle} wrote from {handle}’s own notes. The AI on this site reads the same notes and quotes them, and each answer costs {handle} money, so it waits behind a code:"
   },
   "wiki": {
@@ -19,7 +19,7 @@
     "citedBy": "cited by",
     "attachments": "attachments",
     "aboutHeading": "about this note",
-    "aboutBody": "One of {handle}'s notes. The AI on this site answers from the same notes, in {handle}'s words, and shows which notes it used — ask a follow-up below.",
+    "aboutBody": "One of {handle}'s notes. The AI on this site answers from the same notes, in {handle}'s words, and shows which notes it used — ask a follow-up in the chat.",
     "aboutBodyGated": "One of {handle}'s notes. The AI on this site answers from the same notes, in {handle}'s words — each answer costs {handle} money, so asking needs a code:",
     "indexKicker": "notes",
     "indexHeading": "Notes, one idea each"

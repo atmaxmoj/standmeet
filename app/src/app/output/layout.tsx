@@ -1,20 +1,10 @@
-// The /output shell —— the site's one top bar above every finished piece, the same as /writings'.
-// No index lists finished pieces (/writings lists essays), so the bar names no section: home.
+// The /output shell —— the one reader shell (components/visitor/ReaderShell). No index lists finished
+// pieces (/writings lists essays), so it has no tree and the top bar names no section: home.
 
 import type { ReactNode } from 'react';
 
-import { ConsentBanner } from '@/components/monitor/ConsentBanner';
-import { SiteTopBar } from '@/components/page/SiteTopBar';
-import { fetchInstance } from '@/lib/api/instance';
+import { ReaderShell } from '@/components/visitor/ReaderShell';
 
-export default async function OutputLayout({ children }: { children: ReactNode }) {
-  const instance = await fetchInstance();
-  return (
-    <>
-      <SiteTopBar handle={instance.handle} section="home" />
-      {children}
-      {/* Consent last: window-wide, stuck to the window's bottom, never inside the reading column. */}
-      <ConsentBanner />
-    </>
-  );
+export default function OutputLayout({ children }: { children: ReactNode }) {
+  return <ReaderShell section="home">{children}</ReaderShell>;
 }

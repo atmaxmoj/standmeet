@@ -113,12 +113,10 @@ dialog.sm-visitor-name-card::backdrop {
    height instead of pinned 0.45rem off its bottom, and the field's text stops short of it. */
 .sm-secret > .sm-secret-eye { bottom: auto; top: 50%; transform: translateY(-50%); }
 @media (pointer: coarse) { .sm-secret > input { padding-right: 48px; } }
-/* The reader's follow-up row (AskAboutThis): ruled above and below; focus thickens the bottom. */
-.sm-ask-row:focus-within { box-shadow: 0 1px 0 0 var(--color-ink); }
-/* Forced colours drop box-shadow: the three rings above would vanish. An outline in the system ink
+/* Forced colours drop box-shadow: the rings above would vanish. An outline in the system ink
    stands in (same selectors, so it outranks their `outline: none`). */
 @media (forced-colors: active) {
-  .sm-underline-field:focus-visible, .sm-underline-wrap:focus-within, .sm-ask-row:focus-within {
+  .sm-underline-field:focus-visible, .sm-underline-wrap:focus-within {
     outline: 2px solid CanvasText; outline-offset: 2px;
   }
 }

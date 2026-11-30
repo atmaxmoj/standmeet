@@ -1,29 +1,11 @@
-/* WritingTreeAside.module.css —— the 240px sticky reader left column. Shares the wiki
-   tree's visual language (mono heading + serif truncated links + active accent), plus
-   italic "locked" styling for private nodes. */
+/* WritingTreeAside.module.css —— the essay tree in the reader shell's left rail. Shares the wiki
+   tree's visual language (mono heading + serif truncated links + active accent), plus italic
+   "locked" styling for private nodes. The rail (ReaderShell.module.css) owns width and scrolling;
+   the padding is the wiki tree's (WikiTreeView.module.css .aside), so both trees start on one line. */
 
 .aside {
-  position: sticky;
-  /* Pins under the session strip, at the same line as the article page's rail (ReaderLayout
-     STICKY_TOP, 30px). */
-  top: 30px;
-  /* The tree's rows open with a 14px toggle slot and a 6px gap. Pulling the column left by those
-     20px hangs the slot in the page margin, so the titles start on column 1; the heading is pushed
-     back by the same 20 (below). Width: the three columns of its wrapper plus that overhang. */
-  width: calc(100% + 20px);
-  margin-left: -20px;
-  flex: none;
-  align-self: flex-start;
-  max-height: calc(100vh - 110px);
-  overflow-y: auto;
+  padding: 32px 20px 32px 24px;
 }
-
-/* On an article the tree sits in ReaderLayout's <aside> rail, which starts at the top rule; on the
-   index it sits under a pt-12 wrapper. Measured: index list at y≈158, article at y≈118. This pad
-   puts the article's list on the index's line, so the list does not jump between the two pages.
-   On the spacing scale: 48px (the measured gap was 40, off the scale).
-   ponytail: an offset on the scale; the clean fix is one shared top offset for both pages. */
-aside .aside { padding-top: 48px; }
 
 .head {
   font-family: var(--font-mono);
@@ -32,7 +14,6 @@ aside .aside { padding-top: 48px; }
   text-transform: uppercase;
   color: var(--color-faint);
   margin-bottom: 12px;
-  margin-left: 20px;
 }
 
 .link {

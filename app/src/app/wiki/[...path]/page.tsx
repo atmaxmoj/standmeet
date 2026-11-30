@@ -7,7 +7,7 @@
 // Layout follows design wiki.js: OG cover (21:9 hue hero) -> breadcrumb (<- writing) ->
 // metadata strip (date · by + serif h1 + italic excerpt) -> article-body
 // (editorial-grade reading typography, via ChatMarkdown variant="article") -> about box.
-// The ask composer (AskAboutThis + FloatingChatDock) stays **as-is** per owner's request.
+// The ask-the-AI chat is the reader shell's right rail (wiki/layout.tsx → ReaderShell).
 
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';

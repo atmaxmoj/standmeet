@@ -15,8 +15,6 @@ import { useCorpusHref } from '@/lib/corpus/use-corpus-href';
 import type { WritingView } from '@/lib/api/public';
 import { WritingsScrollLoader } from '@/components/writings/WritingsScrollLoader';
 import { WritingCardLead, WritingRow } from '@/components/writings/WritingCards';
-import { FloatingChatDock } from '@standmeet/sdk';
-import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { useWritingsFeed } from '@/lib/writings/use-writings-feed';
 
 interface Props {
@@ -35,9 +33,9 @@ export function WritingsIndex({ initialWritings, initialCursor, handle }: Props)
   const filtered = filterByTag(feed.writings, activeTag);
   const pickTag = (t: string | null) => navigateTag(router, t);
   return (
-    <div className="min-h-screen bg-(--color-paper) text-(--color-ink) font-serif">
-      <SessionStrip />
-      <main className="w-full pt-12 pb-24">
+    // The session strip, the chat and the page's one <main> are the reader shell's (/writings layout).
+    <div className="bg-(--color-paper) text-(--color-ink) font-serif">
+      <div className="w-full pt-12 pb-24">
         <WritingsIndexHeader
           writings={feed.writings}
           activeTag={activeTag}
@@ -48,8 +46,7 @@ export function WritingsIndex({ initialWritings, initialCursor, handle }: Props)
         <WritingsScrollLoader done={feed.done} loading={feed.loading} onHit={feed.loadMore} />
         <AskCorpusCTA hasWritings={feed.writings.length > 0} handle={handle} />
         <RecommendedRail writings={feed.writings} />
-      </main>
-      <FloatingChatDock />
+      </div>
     </div>
   );
 }

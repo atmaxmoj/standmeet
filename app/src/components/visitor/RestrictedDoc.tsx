@@ -14,43 +14,25 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { ChatMarkdown, FloatingChatDock } from '@standmeet/sdk';
+import { ChatMarkdown } from '@standmeet/sdk';
 import { CorpusContent } from '@/components/page/CorpusContent';
-import { SessionStrip } from '@/components/visitor/SessionStrip';
 import type { VisitorDoc } from '@/lib/api/public';
 import { useSessionScopedDoc } from '@/lib/visitor/use-session-doc';
 
-// chrome —— whether to render the session strip + chat dock. The output page has no layout, so it
-// needs its own (default true). The wiki reader sits inside wiki/layout.tsx, which already provides
-// both (the strip and ReaderChat), so it passes chrome={false} — otherwise a gated wiki entry would
-// show two strips and two chat entries.
-export function RestrictedDoc({ genre, slug, handle, chrome = true }: {
-  genre: 'wiki' | 'output'; slug: string; handle: string; chrome?: boolean;
+// The session strip, the chat and the page's one <main> are the reader shell's (the /wiki and
+// /output layouts), so this renders only the document or its lock.
+export function RestrictedDoc({ genre, slug, handle }: {
+  genre: 'wiki' | 'output'; slug: string; handle: string;
 }) {
   const { loading, doc, hasSession } = useSessionScopedDoc(slug);
   const t = useTranslations('visitor.restrictedDoc');
   return (
-    <>
-      <Chrome show={chrome}><SessionStrip /></Chrome>
-      <Region main={chrome}>
-        {loading
-          ? <Centered>{t('opening')}</Centered>
-          : <Resolved genre={genre} handle={handle} doc={doc} hasSession={hasSession} />}
-      </Region>
-      <Chrome show={chrome}><FloatingChatDock /></Chrome>
-    </>
+    <div className="pb-24">
+      {loading
+        ? <Centered>{t('opening')}</Centered>
+        : <Resolved genre={genre} handle={handle} doc={doc} hasSession={hasSession} />}
+    </div>
   );
-}
-
-// Chrome —— renders the shared chrome (strip / dock) only when the host doesn't already provide it.
-function Chrome({ show, children }: { show: boolean; children: React.ReactNode }) {
-  return show ? <>{children}</> : null;
-}
-
-// Region —— the page's <main> when this is the page (output); a <div> inside a host that already
-// has one (wiki/layout.tsx), so a page keeps exactly one main.
-function Region({ main, children }: { main: boolean; children: React.ReactNode }) {
-  return main ? <main className="pb-24">{children}</main> : <div className="pb-24">{children}</div>;
 }
 
 function Resolved({ genre, handle, doc, hasSession }: {

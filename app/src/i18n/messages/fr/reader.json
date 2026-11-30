@@ -7,7 +7,7 @@
     "writings": "textes",
     "breadcrumbCurrent": "{title}",
     "aboutHeading": "à propos de cette pièce",
-    "aboutBody": "Une pièce achevée que {handle} a écrite à partir de ses propres notes. L'IA ici lit les mêmes notes, donc une question de suivi ci-dessous cite cette pièce et les notes qui la portent.",
+    "aboutBody": "Une pièce achevée que {handle} a écrite à partir de ses propres notes. L'IA ici lit les mêmes notes, donc une question de suivi dans le chat cite cette pièce et les notes qui la portent.",
     "aboutBodyGated": "Une pièce achevée que {handle} a écrite à partir de ses propres notes. L'IA de ce site lit les mêmes notes et les cite, et chaque réponse coûte de l'argent à {handle}, donc elle attend derrière un code :"
   },
   "wiki": {
@@ -17,7 +17,7 @@
     "subEntries": "sous-entrées",
     "attachments": "pièces jointes",
     "aboutHeading": "à propos de cette entrée",
-    "aboutBody": "L'une des entrées de wiki de {handle}. L'IA sur ce site est fondée sur le même corpus, donc vous pouvez poser des suites ci-dessous et obtenir des réponses à la voix de {handle}, avec citations revenant à des entrées comme celle-ci.",
+    "aboutBody": "L'une des entrées de wiki de {handle}. L'IA sur ce site est fondée sur le même corpus, donc vous pouvez poser des suites dans le chat et obtenir des réponses à la voix de {handle}, avec citations revenant à des entrées comme celle-ci.",
     "aboutBodyGated": "L'une des entrées de wiki de {handle}. L'IA sur ce site est fondée sur le même corpus et répond à la voix de {handle}, avec citations revenant à des entrées comme celle-ci — répondre coûte argent à {handle}, donc cela attend derrière un code :",
     "indexKicker": "wiki",
     "indexHeading": "Le corpus, par entrée",

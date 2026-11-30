@@ -7,7 +7,7 @@
     "writings": "schriften",
     "breadcrumbCurrent": "{title}",
     "aboutHeading": "über dieses stück",
-    "aboutBody": "Ein fertiges Stück, das {handle} aus den eigenen Notizen geschrieben hat. Die KI hier liest dieselben Notizen, also zitiert eine Rückfrage unten dieses Stück und die Notizen dahinter.",
+    "aboutBody": "Ein fertiges Stück, das {handle} aus den eigenen Notizen geschrieben hat. Die KI hier liest dieselben Notizen, also zitiert eine Rückfrage im Chat dieses Stück und die Notizen dahinter.",
     "aboutBodyGated": "Ein fertiges Stück, das {handle} aus den eigenen Notizen geschrieben hat. Die KI auf dieser Seite liest dieselben Notizen und zitiert sie, und jede Antwort kostet {handle} Geld, daher wartet sie hinter einem Code:"
   },
   "wiki": {
@@ -17,7 +17,7 @@
     "subEntries": "untereintrag",
     "attachments": "anhänge",
     "aboutHeading": "über diesen eintrag",
-    "aboutBody": "Einer von {handle}'s Wiki-Einträgen. Die KI auf dieser Site ist im selben Corpus verankert, daher können Sie unten nachfragen und Antworten in {handle}'s Stimme erhalten, mit Zitaten zurück auf Einträge wie diesen.",
+    "aboutBody": "Einer von {handle}'s Wiki-Einträgen. Die KI auf dieser Site ist im selben Corpus verankert, daher können Sie im Chat nachfragen und Antworten in {handle}'s Stimme erhalten, mit Zitaten zurück auf Einträge wie diesen.",
     "aboutBodyGated": "Einer von {handle}'s Wiki-Einträgen. Die KI auf dieser Site ist im selben Corpus verankert und antwortet in {handle}'s Stimme mit Zitaten zurück auf Einträge wie diesen — das Beantworten kostet {handle} Geld, daher wartet sie hinter einem Code:",
     "indexKicker": "wiki",
     "indexHeading": "Das Corpus, nach Eintrag",

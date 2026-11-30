@@ -26,42 +26,38 @@ import { Cover } from '@/components/writings/Cover';
 import { usePublished } from '@/components/writings/WritingCards';
 import { CorpusContent } from '@/components/page/CorpusContent';
 import { markdownComponents, markdownStyles } from '@/components/writings/WritingArticleMarkdown';
-import { AskAboutThis } from '@/components/visitor/AskAboutThis';
 import {
-  CORPUS_REMARK_PLUGINS, FloatingChatDock, escapeCurrencyDollars, promoteDisplayMath,
+  CORPUS_REMARK_PLUGINS, escapeCurrencyDollars, promoteDisplayMath,
 } from '@standmeet/sdk';
 import { contentLang, LanguageSwitch } from '@/components/visitor/LanguageSwitch';
-import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { expandBody } from '@/lib/corpus/media';
-import type { AskTier } from '@/lib/visitor/ask-tier';
 
 interface Props {
   writing: WritingView;
   // handle —— the owner's name, for "{handle} shares this essay…" on the locked page.
   handle: string;
-  // askTier —— who can ask with no code (lib/visitor/ask-tier.ts), for the follow-up row.
-  askTier: AskTier;
 }
 
-export function WritingArticle({ writing, handle, askTier }: Props) {
+// The session strip and the ask-the-AI chat are the reader shell's (the /writings layout), not the
+// article's: an essay ends at its backlinks, like a wiki note.
+export function WritingArticle({ writing, handle }: Props) {
   return isLocked(writing)
     ? <LockedView writing={writing} handle={handle} />
-    : <UnlockedView writing={writing} handle={handle} askTier={askTier} />;
+    : <UnlockedView writing={writing} />;
 }
 
 function isLocked(writing: WritingView): boolean {
   return writing.visibility === 'private' && writing.body_md.trim() === '';
 }
 
-function UnlockedView({ writing, handle, askTier }: { writing: WritingView; handle: string; askTier: AskTier }) {
+function UnlockedView({ writing }: { writing: WritingView }) {
   const t = useTranslations('writings.article');
   const assetURLs = writing.asset_urls ?? {};
   const date = usePublished(writing.published_at);
   return (
-    <div className="min-h-screen bg-(--color-paper) text-(--color-ink) font-serif">
-      <SessionStrip />
+    <div className="bg-(--color-paper) text-(--color-ink) font-serif">
       {/* The way back is the page's breadcrumb ("← essays"); a second back link here said it twice. */}
-      {/* A <div>, not <main>: ReaderLayout's <main> already holds this article (one main per page). */}
+      {/* A <div>, not <main>: the reader shell's <main> already holds this article (one main per page). */}
       <div className="pb-24">
         <div className="sm-span-10 mt-6 mb-12">
           <Cover
@@ -73,9 +69,7 @@ function UnlockedView({ writing, handle, askTier }: { writing: WritingView; hand
         <ArticleHeader writing={writing} />
         <Body bodyMD={writing.body_md} assetURLs={assetURLs} lang={writing.lang} />
         <Backlinks refs={writing.backlinks ?? []} />
-        <AskAboutThis title={writing.title} kind="essay" owner={handle} tier={askTier} />
       </div>
-      <FloatingChatDock docContext={{ title: writing.title, path: writing.slug, genre: 'writing' }} />
     </div>
   );
 }

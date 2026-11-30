@@ -12,21 +12,6 @@
     "pickModel": "選擇一個模型…",
     "type": "類型"
   },
-  "askAboutThis": {
-    "header": "就這{label}向 AI 提問",
-    "essay": "篇文章",
-    "entry": "條條目",
-    "piece": "篇",
-    "context": "上下文：“{title}”",
-    "ask": "提問",
-    "starterTakeaway": "What's the practical takeaway from “{title}”?",
-    "starterShowsUp": "Where does this show up in {owner}'s current work?",
-    "starterChanged": "Has {owner} changed their mind on any of this?",
-    "starterRelates": "How does this relate to {owner}'s current work?",
-    "codeToAsk": "enter a code to ask",
-    "placeholder": "follow-up question about “{title}”…",
-    "inputLabel": "a follow-up question about “{title}”"
-  },
   "chatRoom": {
     "brand": "standmeet",
     "live": "在線",

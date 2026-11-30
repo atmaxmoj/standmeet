@@ -86,10 +86,14 @@ function CodePicker({ picker, selected, onPick }: {
       <div className="sm-smallcaps mb-2">{t('chooseWho')}</div>
       <PlainOption title={t('noCode')} line={t('noCodeLine')} active={pickedID === 'nocode'} onClick={() => onPick('nocode')} />
       <CodeSearchField value={picker.query} onChange={picker.setQuery} testid="preview-code-search" />
-      {picker.page.items.map((c) => (
-        <CodePickerCard key={c.id} code={c} active={pickedID === c.id} onClick={() => onPick(c)} />
-      ))}
-      <LoadMore page={picker.page} testid="preview-codes-load-more" />
+      {/* The codes scroll in their own box (an instance can hold dozens); "No code", the search and
+          "their own key" stay in place around it. */}
+      <div className="sm-pick-list" data-testid="code-picker-list">
+        {picker.page.items.map((c) => (
+          <CodePickerCard key={c.id} code={c} active={pickedID === c.id} onClick={() => onPick(c)} />
+        ))}
+        <LoadMore page={picker.page} testid="preview-codes-load-more" />
+      </div>
       <PlainOption title={t('ownKey')} line={t('ownKeyLine')} active={pickedID === 'byoai'} onClick={() => onPick('byoai')} />
     </div>
   );

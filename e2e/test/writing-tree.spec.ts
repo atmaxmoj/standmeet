@@ -135,7 +135,12 @@ async function ctxSubAncestors({ request }: { request: APIRequestContext }): Pro
 
 // articleBreadcrumb -- /writings/sub-post's top breadcrumb shows the clickable
 // ancestor Essays, and the tree sidebar is still present alongside it.
+// The essay tree lives in the reader shell's left rail, the wiki's own (ReaderShell): it stands only
+// where the margin beside the 920px body is wide enough (≥ 1500px windows), so these run wide.
+const WIDE = { width: 1600, height: 900 };
+
 async function articleBreadcrumb({ page }: { page: Page }): Promise<void> {
+  await page.setViewportSize(WIDE);
   await openReader(page, '/writings/sub-post');
   const crumb = page.getByTestId('writing-breadcrumb');
   await expect(crumb).toBeVisible({ timeout: 5_000 });
@@ -143,12 +148,15 @@ async function articleBreadcrumb({ page }: { page: Page }): Promise<void> {
   await expect(page.getByTestId('writing-tree')).toBeVisible();
 }
 
-// treeBesideArticle -- at 1300px the tree shows (xl), but the article centred in a 920px column
-// left only ~190px of margin for a 240px tree: the article was drawn over it (prod, 2026-10-18).
-// The article's left edge stays right of the tree's.
+// treeBesideArticle -- the tree never lies over the article (prod, 2026-10-18: at 1300px a 240px
+// tree in a ~190px margin had the article drawn over it). At a laptop width the margin is too narrow
+// and the tree does not render at all (the wiki's rule); wide, it stands left of the article.
 async function treeBesideArticle({ page }: { page: Page }): Promise<void> {
   await page.setViewportSize({ width: 1300, height: 900 });
   await openReader(page, '/writings/sub-post');
+  await expect(page.getByTestId('writing-breadcrumb')).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId('writing-tree'), 'no room beside the body: no tree').toBeHidden();
+  await page.setViewportSize(WIDE);
   const tree = await page.getByTestId('writing-tree').boundingBox();
   const crumb = await page.getByTestId('writing-breadcrumb').boundingBox();
   if (tree === null || crumb === null) throw new Error('tree or breadcrumb not laid out');
@@ -157,64 +165,62 @@ async function treeBesideArticle({ page }: { page: Page }): Promise<void> {
 
 // treeStaysPut -- the tree is its own column: reading down the article leaves it where it was
 // (prod, 2026-10-18: an unlayered `position: relative` overrode the tree's sticky, and it scrolled
-// off with the article).
+// off with the article). In the shell only the body column scrolls; the tree does not move.
 async function treeStaysPut({ page }: { page: Page }): Promise<void> {
-  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.setViewportSize(WIDE);
   await openReader(page, '/writings/sub-post');
   const tree = await page.getByTestId('writing-tree').boundingBox();
   if (tree === null) throw new Error('tree not laid out');
   await page.mouse.move(800, 500);
   await page.mouse.wheel(0, 1200);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await expect.poll(() => page.getByTestId('wiki-scroll').evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(500);
   const after = await page.getByTestId('writing-tree').boundingBox();
-  // The page's top bar scrolls away with the article; the tree does not: it pins right under the
-  // session strip (not carried off, not left at its starting offset below the bar).
-  expect(after?.y, 'the tree stays put while the article scrolls').toBe(STRIP);
-  expect(tree.y, 'it started below the top bar').toBeGreaterThan(STRIP);
+  expect(after?.y, 'the tree stays put while the article scrolls').toBe(tree.y);
 }
 
-// STRIP -- the session strip's height; the tree column starts below it.
-const STRIP = 30;
-
-// railBox -- measures the tree's scroll column on an article page: its box, how much it holds,
-// the fade's height, and where the last entry ends inside it.
+// railBox -- measures the rail (the tree's one scroll column): its box, how much it holds, the
+// fade's height, and where the last entry ends inside it.
 interface RailBox {
-  height: number; scrollHeight: number; clientHeight: number;
+  top: number; bottom: number; scrollHeight: number; clientHeight: number;
   fade: number; lastEntryEnd: number; treeScrolls: boolean;
 }
 async function railBox(page: Page): Promise<RailBox> {
   await expect(page.getByTestId('tree-node-essays')).toBeVisible({ timeout: 5_000 });
   return page.getByTestId('wiki-toc').evaluate((rail) => {
-    const col = rail.firstElementChild as HTMLElement;
-    const tree = col.querySelector('[data-testid="writing-tree"]') as HTMLElement;
+    const tree = rail.querySelector('[data-testid="writing-tree"]') as HTMLElement;
     const links = tree.querySelectorAll('a');
     const last = links[links.length - 1] as HTMLElement;
-    const top = col.getBoundingClientRect().top - col.scrollTop;
+    const r = rail.getBoundingClientRect();
+    const top = r.top - rail.scrollTop;
     return {
-      height: col.getBoundingClientRect().height,
-      scrollHeight: col.scrollHeight,
-      clientHeight: col.clientHeight,
-      fade: parseFloat(getComputedStyle(col, '::after').height),
+      top: r.top, bottom: r.bottom,
+      scrollHeight: rail.scrollHeight,
+      clientHeight: rail.clientHeight,
+      fade: parseFloat(getComputedStyle(rail, '::after').height),
       lastEntryEnd: last.getBoundingClientRect().bottom - top,
       treeScrolls: tree.scrollHeight > tree.clientHeight,
     };
   });
 }
 
-// treeColumnFullHeight -- the column is the window's height below the strip, however short the
-// tree (prod, 2026-11-18: a 407px column in a 1112px window).
+// treeColumnFullHeight -- the column runs the reading area's full height, top to the window's
+// bottom, however short the tree (prod, 2026-11-18: a 407px column in a 1112px window).
 async function treeColumnFullHeight({ page }: { page: Page }): Promise<void> {
-  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.setViewportSize(WIDE);
   await openReader(page, '/writings/sub-post');
   const box = await railBox(page);
-  expect(Math.round(box.height), 'the column fills the window below the strip').toBe(900 - STRIP);
+  const body = await page.getByTestId('wiki-scroll').boundingBox();
+  expect(Math.round(box.bottom), 'the column reaches the window bottom').toBe(WIDE.height);
+  expect(Math.round(box.top), 'the column starts where the reading area starts')
+    .toBe(Math.round(body?.y ?? -1));
 }
 
 // lastEntryClearOfFade -- the fade marks a cut edge. A tree that fits has none, so its last
 // entry ends above the fade (prod, 2026-11-18: the fade lay over the last two entries of a
 // complete list, which read as cut off).
 async function lastEntryClearOfFade({ page }: { page: Page }): Promise<void> {
-  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.setViewportSize(WIDE);
   await openReader(page, '/writings/sub-post');
   const box = await railBox(page);
   expect(box.fade, 'the fade has a height').toBeGreaterThan(0);
@@ -225,7 +231,7 @@ async function lastEntryClearOfFade({ page }: { page: Page }): Promise<void> {
 // treeScrollsInOneColumn -- in a window too short for the tree, the column scrolls and the tree
 // inside it does not: one scroll region, with the fade on its cut edge.
 async function treeScrollsInOneColumn({ page }: { page: Page }): Promise<void> {
-  await page.setViewportSize({ width: 1500, height: 90 });
+  await page.setViewportSize({ width: WIDE.width, height: 160 });
   await openReader(page, '/writings/sub-post');
   const box = await railBox(page);
   expect(box.scrollHeight, 'the column holds more than it shows').toBeGreaterThan(box.clientHeight);
@@ -239,6 +245,7 @@ async function readerSidebar({ page }: { page: Page }): Promise<void> {
   page.on('request', (r) => {
     if (r.url().includes('/api/v1/writing-tree')) treeReqs.push(r.url());
   });
+  await page.setViewportSize(WIDE);
   await openReader(page, '/writings');
   await expect(page.getByTestId('writing-tree')).toBeVisible({ timeout: 5_000 });
   await expect(page.getByTestId('tree-node-essays')).toBeVisible();

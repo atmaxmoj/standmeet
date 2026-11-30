@@ -1,5 +1,5 @@
-// /writings/[slug] — single article, reader frame: 240px writing tree sidebar (current
-// article highlighted) + main column breadcrumb ancestor chain + article. Frontend renders
+// /writings/[slug] — single article inside the reader shell (the /writings layout: essay tree + right-
+// rail chat): breadcrumb ancestor chain + article. Frontend renders
 // private articles as LockedView based on visibility (only the backend visitor-chat path
 // does the real path-glob ACL; this UI layer only decides the lock by visibility).
 //
@@ -12,12 +12,9 @@ import { getTranslations } from 'next-intl/server';
 
 import { WritingCrumb } from '@/components/writings/WritingCrumb';
 import { fetchInstance } from '@/lib/api/instance';
-import { instanceAskTier } from '@/lib/visitor/ask-tier';
 import { fetchWriting, fetchWritingContext } from '@/lib/api/public';
 import { WritingArticle } from '@/components/writings/WritingArticle';
-import { ReaderLayout } from '@/components/visitor/ReaderLayout';
 import { ownerFirstName } from '@/components/visitor/owner-name';
-import { WritingTreeAside } from '@/components/writings/WritingTreeAside';
 import { TrackVisit } from '@/components/monitor/TrackVisit';
 import { wantedContentLang } from '@/i18n/content-lang';
 import { siteOrigin, writingMetadata } from '@/lib/share-card';
@@ -46,12 +43,7 @@ interface PageProps {
 
 export default async function WritingArticlePage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  // Uses the same reader skeleton as wiki (ReaderLayout). This used to have its own
-  // hand-rolled flex (tree + `flex-1` body), so the same bug showed up twice: the body
-  // only centered within **the leftover space outside the tree** (readers saw a
-  // misaligned article), and the tree's cut edge had no continuation cue. Sharing one
-  // skeleton means "body centers on viewport" and "cut edge fades" only need to hold in
-  // one place.
+  // The shell (tree, chat, the one <main>) is the /writings layout's ReaderShell, the wiki's own.
   const lang = await wantedContentLang(await searchParams);
   try {
     const writing = await fetchWriting(slug, lang);
@@ -59,15 +51,15 @@ export default async function WritingArticlePage({ params, searchParams }: PageP
     const instance = await fetchInstance();
     const handle = ownerFirstName(instance.name, instance.handle);
     return (
-      <ReaderLayout mainTestId="writing-page" aside={<WritingTreeAside activeSlug={slug} />}>
+      <div data-testid="writing-page">
         {/* view (default): the BROWSER reports this read. The /writings/{slug} fetch behind the
             page is the app's own SSR fetch (tagged internal, skipped by the monitor — public.ts
             ssrFetch), so the beacon is the one real view with the visitor's browser/geo, not a
             phantom, not doubled. read: depth, end and dwell too. */}
         <TrackVisit surface="writings" entityKind="writing" entitySlug={slug} read banner={false} />
         <ReaderBreadcrumb ancestors={ctx.ancestors} current={writing.title} />
-        <WritingArticle writing={writing} handle={handle} askTier={instanceAskTier(instance.public_chat)} />
-      </ReaderLayout>
+        <WritingArticle writing={writing} handle={handle} />
+      </div>
     );
   } catch {
     notFound();
