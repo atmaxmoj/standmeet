@@ -229,6 +229,19 @@ test.describe('P2 · webhooks', () => {
     ({ adminPage }) => signedInAdmin(adminPage));
   test('the event list is grouped by area, sorted, and the same on every load',
     ({ adminPage }) => eventListOrderIsStable(adminPage));
+  // 2026-11-30 sweep: the fifty-odd event types stacked in one column put "create" and the endpoint
+  // list two screens below the URL field. The list scrolls in its own box.
+  test('the event list scrolls in its own box, and "create" is on the first screen', async ({ adminPage }) => {
+    await adminPage.setViewportSize({ width: 1280, height: 800 });
+    await gotoAdminSection(adminPage, 'webhooks');
+    await expect(adminPage.getByTestId('webhook-event-type').first()).toBeAttached({ timeout: 10_000 });
+    const create = await adminPage.getByTestId('webhook-create').boundingBox();
+    expect((create?.y ?? 9999) + (create?.height ?? 0), '"create" is reachable without scrolling the page')
+      .toBeLessThanOrEqual(800);
+    const list = adminPage.getByTestId('webhook-event-list');
+    const { client, scroll } = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
+    expect(scroll, 'the event types overflow the box, so it scrolls').toBeGreaterThan(client);
+  });
   test('scope: a standalone endpoint gets the published slice only (sentinel form)', publishedSliceOnly);
   test('raw never leaves the instance', rawNeverLeaves);
   test('500 twice, then success: the delivery log shows attempt 3 and the event arrives once', async () => {

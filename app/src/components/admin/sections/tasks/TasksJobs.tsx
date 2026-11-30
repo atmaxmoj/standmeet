@@ -39,7 +39,9 @@ export function TasksJobs({ jobs, kinds }: {
         count={jobs.data.length}
         empty={<p className="col-span-full sm-no-match">{t('jobsEmpty')}</p>}
       >
-        <ul className={`${SUB} list-none p-0 m-0 border-b border-(--color-rule)`}>
+        {/* A page of jobs (up to 100) scrolls in its own box, so the periodic schedule and the
+            event fan-out below stay within reach. */}
+        <ul className={`${SUB} list-none p-0 m-0 border-b border-(--color-rule) sm-scroll-box`} data-testid="tasks-list">
           {jobs.data.map((j) => <JobRow key={j.id} row={jobRowView(j, stamp)} />)}
         </ul>
       </ListPane>

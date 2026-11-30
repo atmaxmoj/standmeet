@@ -106,6 +106,9 @@ function CreateForm({ types, typesStatus }: { types: EventType[]; typesStatus: R
           description were laid on top of each other. */}
       <div role="group" aria-labelledby="webhook-event-types-label" className={`${SUB} gap-y-2 min-w-0`}>
         <div id="webhook-event-types-label" className={`${LABEL} col-span-full mb-2`}>{t('eventTypes')}</div>
+        {/* The event list (fifty-odd types) scrolls in its own box, so "create" and the endpoints
+            stay within reach instead of two screens below. */}
+        <div className={`${SUB} gap-y-2 min-w-0 sm-scroll-box`} data-testid="webhook-event-list">
         {groupEventTypes(types).map((g) => (
           <div key={g.prefix} role="group" aria-labelledby={`webhook-group-${g.prefix}`} data-testid="webhook-event-group" data-group={g.prefix} className={`${SUB} gap-y-1 mt-2 min-w-0`}>
             <div id={`webhook-group-${g.prefix}`} className="col-span-full font-serif text-small text-(--color-ink) border-b border-(--color-rule) pb-1">{groupLabel(t, g.prefix)}</div>
@@ -128,6 +131,7 @@ function CreateForm({ types, typesStatus }: { types: EventType[]; typesStatus: R
             ))}
           </div>
         ))}
+        </div>
         {/* The list loads late: the button and the endpoints wait under it, never pushed down. */}
         <LoadHold status={typesStatus} />
       </div>

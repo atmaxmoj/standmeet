@@ -531,20 +531,20 @@ input[type=search]::-webkit-search-cancel-button:hover { background: var(--color
 /* A list that can grow without bound (codes, records) scrolls in its own box, so it never pushes the
    rest of the page several screens down (owner, 2026-11-30: "这个应该自己scroll"). The cut edge fades,
    the reader rail's convention (ReaderShell.module.css): anything cut off says "there's more below".
-   The fade is the scroll box's own last child, sticky at its bottom edge. */
-.sm-pick-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-height: min(24rem, 50svh);
+   The fade is the scroll box's own last child, sticky at its bottom edge. The box sets no layout:
+   the caller's flex column or subgrid stays (the fade spans every track and never shrinks). */
+.sm-scroll-box {
+  /* 20rem: what follows the box (a form's submit) stays on a laptop's first screen (1280×800). */
+  max-height: min(20rem, 45svh);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.sm-pick-list::after {
+.sm-scroll-box::after {
   content: "";
   position: sticky;
   bottom: 0;
+  grid-column: 1 / -1;
   flex: none;
   height: 2rem;
   margin-top: -2rem;

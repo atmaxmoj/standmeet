@@ -88,7 +88,7 @@ function CodePicker({ picker, selected, onPick }: {
       <CodeSearchField value={picker.query} onChange={picker.setQuery} testid="preview-code-search" />
       {/* The codes scroll in their own box (an instance can hold dozens); "No code", the search and
           "their own key" stay in place around it. */}
-      <div className="sm-pick-list" data-testid="code-picker-list">
+      <div className="flex flex-col gap-2 sm-scroll-box" data-testid="code-picker-list">
         {picker.page.items.map((c) => (
           <CodePickerCard key={c.id} code={c} active={pickedID === c.id} onClick={() => onPick(c)} />
         ))}

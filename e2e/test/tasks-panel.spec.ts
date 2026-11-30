@@ -190,4 +190,21 @@ test.describe('Tasks panel', () => {
   test('periodic jobs show their last and next run, and Run now updates the last run', ({ adminPage }) => periodicRunNow(adminPage));
   test('periodic runs from before a backend restart are still shown after it', ({ adminPage }) => periodicSurvivesRestart(adminPage));
   test('the event stream shows a note edit and which subscribers it fanned out to', ({ adminPage }) => eventStream(adminPage));
+  test('a long job list scrolls in its own box, so the sections below stay in reach', ({ adminPage }) => longJobList(adminPage));
 });
+
+// longJobList —— 2026-11-30 sweep: a page of 100 jobs stacked in one column pushed the periodic
+// schedule and the event stream about 5000px down. The list scrolls in its own box.
+async function longJobList(page: Page): Promise<void> {
+  for (let i = 0; i < 20; i++) await createWiki(`Long list ${i}`, `filler ${i}`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openTasks(page);
+  await expect.poll(() => page.getByTestId('tasks-row').count(), { timeout: 15_000 }).toBeGreaterThan(15);
+  // The periodic schedule, the section after the list, starts within two screens (it sat ~5000px down).
+  const periodic = await page.getByTestId('periodic-row').first().boundingBox();
+  expect(periodic?.y ?? 99999, 'the periodic schedule is within reach').toBeLessThan(1500);
+  const list = page.getByTestId('tasks-list');
+  const { client, scroll } = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
+  expect(client, 'the list box is bounded (at most 60% of the window)').toBeLessThanOrEqual(800 * 0.6);
+  expect(scroll, 'the jobs overflow the box, so it scrolls').toBeGreaterThan(client);
+}
