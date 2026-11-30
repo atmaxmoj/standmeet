@@ -31,13 +31,10 @@ const OWNER = {
 
 const CODE = 'INTRO-001';
 
-// Mirrors THINKING_WORDS in app/src/lib/page/thinking-words.ts (drawn from thesaurus.com's
-// ponder/contemplate/deliberate synonym group plus a compose branch). Keep this in sync
-// when the word list changes.
+// Mirrors THINKING_WORDS in sdk/packages/react/src/chat/thinking-words.ts (plain sentences).
+// Keep this in sync when the word list changes.
 const THINKING_WORDS = new Set([
-  'thinking', 'considering', 'contemplating', 'deliberating', 'pondering',
-  'reflecting', 'weighing', 'mulling', 'musing', 'reasoning', 'ruminating',
-  'composing', 'drafting',
+  'thinking about your question', 'deciding what to look up', 'putting the answer together',
 ]);
 
 test.describe('thinking 阶段 throbber 走词库轮换(非定死)', () => {

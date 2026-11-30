@@ -3,6 +3,7 @@
 // null) / require (true) / allow (false). Code overrides role. Save → PATCH /ghost-evidence.
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { MetaPair } from '@/components/admin/atoms/MetaPair';
 import { SelectField } from '@/components/atoms/SelectField';
@@ -14,13 +15,15 @@ export function GhostEvidenceCol({ code }: { code: CodeView }) {
   const t = useTranslations('adminAccess');
   const { setGhostEvidence } = CODE_MUTATIONS;
   const run = useAction();
+  const selectID = useId();
   const onPick = (v: string) => run(
     () => setGhostEvidence(code.id, ghostFromSelect(v)),
     { success: t('codeCard.toast.ghostUpdated', { code: code.code }) },
   );
   return (
-    <MetaPair label={<GhostEvidenceLabel />}>
+    <MetaPair label={<GhostEvidenceLabel htmlFor={selectID} />} className="col-span-full sm:col-span-6 lg:col-span-3">
       <SelectField
+        id={selectID}
         className="min-w-0 max-w-full"
         mono
         value={ghostToSelect(code.require_ghost_evidence)}
@@ -37,15 +40,17 @@ export function GhostEvidenceCol({ code }: { code: CodeView }) {
 
 // GhostEvidenceLabel — the "ghost evidence" name + a "?" help dot whose tooltip reuses the roles
 // panel's explanation (roleGhost.help), so the two can't drift (owner: "不然不清楚是什么").
-function GhostEvidenceLabel() {
+// The name is the select's <label>; the help dot sits outside it so its "?" is not read as part of
+// the name.
+function GhostEvidenceLabel({ htmlFor }: { htmlFor: string }) {
   const t = useTranslations('adminAccess');
   return (
-    <span className="inline-flex items-center gap-1.5">
-      {t('codeGhost.label')}
+    <span className="flex items-center gap-2">
+      <label htmlFor={htmlFor}>{t('codeGhost.label')}</label>
       <span
         data-testid="code-ghost-evidence-help"
         title={t('roleGhost.help')}
-        className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-(--color-muted)/50 text-(--color-muted) mono text-[8px] leading-none cursor-help normal-case tracking-normal"
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-(--color-muted)/50 text-(--color-muted) mono text-meta leading-none cursor-help normal-case tracking-normal"
       >
         ?
       </span>

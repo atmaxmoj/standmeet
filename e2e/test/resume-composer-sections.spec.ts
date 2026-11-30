@@ -64,10 +64,10 @@ test.describe('the composer renders draft sections as distinct components (Q0)',
       const ratio = box!.width / box!.height;
       expect(Math.abs(ratio - 8.5 / 11), `sheet is Letter-proportioned (got ${ratio.toFixed(3)})`).toBeLessThan(0.04);
 
-      // Section headings render in the accent (the typst "红色 title"): #B5391C = rgb(181, 57, 28).
+      // Section headings render in the site accent (--color-accent, the typst "红色 title"): #A83318 = rgb(168, 51, 24).
       const headColor = await canvas.locator('[data-sec-head]').first()
         .evaluate((el) => getComputedStyle(el).color);
-      expect(headColor, 'section headings are accent-red').toBe('rgb(181, 57, 28)');
+      expect(headColor, 'section headings are accent-red').toBe('rgb(168, 51, 24)');
 
       // Empty fields render NOTHING, decorations included — the header's contact line is exactly the
       // FILLED fields joined (email + location); the empty phone + site leave no lone " · " separator

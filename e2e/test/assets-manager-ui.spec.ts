@@ -4,6 +4,7 @@
 // page, not only the API (the 409 body + 204 are proven in global-assets-guard.spec.ts).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Playwright } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -29,8 +30,19 @@ test.describe('Resources → Assets · the owner manages the pool from the brows
     ({ referenced, unreferenced } = await seedAssets(playwright));
   });
 
+  // Runs before the delete test below, which removes the unreferenced card.
+  test('a card says what uses its file: in use with a count, or not used', async ({ adminPage: page }) => {
+    await (await revealAdminNavItem(page, 'assets')).click();
+    const used = page.getByTestId(`asset-card-${referenced}`);
+    const free = page.getByTestId(`asset-card-${unreferenced}`);
+    await expect(used).toBeVisible({ timeout: 15_000 });
+    await expect(used, 'no card claims unused while a note uses the file').not.toContainText(/not used anywhere/i);
+    await expect(used).toContainText(/in use[\s\S]*\b1\b/i);
+    await expect(free).toContainText(/not used anywhere/i);
+  });
+
   test('an unreferenced asset deletes; a referenced one refuses and stays', async ({ adminPage: page }) => {
-    await page.getByTestId('admin-nav-assets').click();
+    await (await revealAdminNavItem(page, 'assets')).click();
     await expect(page.getByTestId('assets-list')).toBeVisible({ timeout: 15_000 });
 
     const refCard = page.getByTestId(`asset-card-${referenced}`);

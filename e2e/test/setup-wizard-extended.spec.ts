@@ -30,8 +30,8 @@ test.describe('setup wizard extended validation', () => {
     async ({ page }) => {
       await page.waitForURL(/\/setup\?t=/, { timeout: 10_000 });
       await page.getByTestId('full').fill(OWNER.full);
+      await openHandle(page);
       await page.getByTestId('handle').fill('bad handle!@#');
-      await page.getByTestId('public-url').fill(OWNER.publicUrl);
       // Client side does not validate handle chars — next advances to step 2
       await expect(page.getByTestId('next')).toBeEnabled();
       await page.getByTestId('next').click();
@@ -39,13 +39,13 @@ test.describe('setup wizard extended validation', () => {
       await expect(page.getByTestId('email')).toBeVisible({ timeout: 3_000 });
     });
 
-  test('publicUrl without http → next disabled',
+  // The address is no longer a field: it is the one the page was opened on, shown as fixed text.
+  // A value without http cannot be typed any more; what can be checked is that the shown address
+  // is a full http(s) address and is the one claimed with.
+  test('the page address is shown as the opened origin (http), not asked',
     async ({ page }) => {
       await page.waitForURL(/\/setup\?t=/, { timeout: 10_000 });
-      await page.getByTestId('full').fill(OWNER.full);
-      await page.getByTestId('handle').fill(OWNER.handle);
-      await page.getByTestId('public-url').fill('not-a-url');
-      await expect(page.getByTestId('next')).toBeDisabled();
+      await expect(page.getByTestId('public-url-shown')).toHaveText(/^https?:\/\/\S+$/);
     });
 
   test('step 3 → provider select changes key placeholder',
@@ -74,7 +74,9 @@ test.describe('setup wizard extended validation', () => {
       await page.getByTestId('next').click();
       await fillStep2(page);
       await page.getByTestId('next').click();
-      // ollama is now folded into the "custom · self-hosted" preset (needsKey=false).
+      // ollama is now folded into the "custom · self-hosted" preset (needsKey=false); it sits
+      // behind "something else".
+      await page.getByText(/^something else/).click();
       await page.getByTestId('setup-provider-custom').click();
       // Key field should be disabled for self-hosted (needsKey=false)
       await expect(page.getByTestId('setup-ai-key')).toBeDisabled();
@@ -92,20 +94,29 @@ test.describe('setup wizard extended validation', () => {
       // Step 1 data should be preserved
       await expect(page.getByTestId('full')).toHaveValue(OWNER.full);
       await expect(page.getByTestId('handle')).toHaveValue(OWNER.handle);
-      await expect(page.getByTestId('public-url')).toHaveValue(OWNER.publicUrl);
+      await expect(page.getByTestId('public-url-shown')).toHaveText(/^https?:\/\//);
     });
 
-  test('step 1 all empty → next disabled',
+  // The next button is never disabled: an empty press flags the name and stays on step 1.
+  test('step 1 all empty → next flags the name and stays',
     async ({ page }) => {
       await page.waitForURL(/\/setup\?t=/, { timeout: 10_000 });
-      await expect(page.getByTestId('next')).toBeDisabled();
+      await page.getByTestId('next').click();
+      await expect(page.getByTestId('error')).toContainText(/name first/i);
+      await expect(page.getByTestId('full')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('email')).toBeHidden();
     });
 });
 
+// openHandle —— the short name sits behind a disclosure; it is made from the name until typed in.
+async function openHandle(page: Page): Promise<void> {
+  await page.getByText(/^a short name for your page/).click();
+}
+
 async function fillStep1(page: Page): Promise<void> {
   await page.getByTestId('full').fill(OWNER.full);
+  await openHandle(page);
   await page.getByTestId('handle').fill(OWNER.handle);
-  await page.getByTestId('public-url').fill(OWNER.publicUrl);
 }
 
 async function fillStep2(page: Page): Promise<void> {

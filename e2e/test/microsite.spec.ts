@@ -97,11 +97,16 @@ test.describe('owner publishes custom React page; visitor lands on it', () => {
       await openReader(page, '/admin/edit/new');
       await expect(page.getByTestId('microsite-source')).toBeVisible();
       await expect(page.getByTestId('microsite-publish')).toBeVisible();
-      // Disabled with an empty slug -- that isn't "a dead button", that's it being able
-      // to state what it can't do right now.
-      await expect(page.getByTestId('microsite-publish')).toBeDisabled();
-      await page.getByTestId('microsite-slug').fill('from-the-panel');
+      // Never disabled: pressing it with an empty slug flags the slug field and says why --
+      // that isn't "a dead button", that's it being able to state what it can't do right now.
+      const slug = page.getByTestId('microsite-slug');
       await expect(page.getByTestId('microsite-publish')).toBeEnabled();
+      await page.getByTestId('microsite-publish').click();
+      await expect(slug, 'an empty press flags the slug field').toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('microsite-need-slug')).toBeVisible();
+      await slug.fill('from-the-panel');
+      await expect(slug, 'typing a slug clears the flag').not.toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('microsite-need-slug')).toHaveCount(0);
     });
 
   // /admin/microsites is JUST the list; the homepage is special (served at the site root `/`, the
@@ -151,7 +156,9 @@ test.describe('owner publishes custom React page; visitor lands on it', () => {
       await publishFromPanel(page, 'twice-over', markerApp('FIRST_CUT'));
       await expectServed(page, 'twice-over', 'FIRST_CUT');
 
-      await publishFromPanel(page, 'twice-over', markerApp('SECOND_CUT'));
+      // /admin/edit/new refuses a slug that already exists ("That short name is already used"):
+      // the second cut is made where an existing page is edited, /admin/edit/<slug>.
+      await publishFromPanel(page, 'twice-over', markerApp('SECOND_CUT'), true);
       await expectServed(page, 'twice-over', 'SECOND_CUT');
     });
 
@@ -226,7 +233,7 @@ async function viewLiveLinkNavigates(page: Page): Promise<void> {
   await reloadAdminSection(page, 'microsites');
   await page.waitForURL('**/admin/microsites', { timeout: 10_000 });
   await page.locator('[data-testid="microsite-row-view-live-nav"]')
-    .getByRole('link', { name: 'view live ↗' }).click();
+    .getByRole('link', { name: 'view live' }).click();
   await page.waitForURL('**/p/view-live-nav', { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'VIEW_LIVE_NAV' }))
     .toBeVisible({ timeout: 20_000 });
@@ -239,14 +246,21 @@ function markerApp(marker: string): string {
 // publishFromPanel -- fills in the slug, pastes the source, clicks publish, and waits for
 // the build to reach a terminal state. **Only waits for a terminal state**: asserting on
 // "still running" would hold for any implementation.
-async function publishFromPanel(page: Page, slug: string, source: string): Promise<void> {
+async function publishFromPanel(
+  page: Page, slug: string, source: string, existing = false,
+): Promise<void> {
   // Does a **full page navigation** to the editor route every time -- after the previous
   // run viewed the live page, the browser is sitting on `/p/<slug>`, which has no
-  // sidebar. /admin/edit/new starts a fresh page with an editable slug, so re-publishing
-  // the same slug just types it again (ensurePage tolerates the existing page).
-  await openReader(page, '/admin/edit/new');
-  await page.waitForURL('**/admin/edit/new', { timeout: 10_000 });
-  await page.getByTestId('microsite-slug').fill(slug);
+  // sidebar. /admin/edit/new starts a fresh page with an editable slug and refuses one that
+  // exists; an existing page is re-published from its own editor, /admin/edit/<slug>.
+  if (existing) {
+    await openReader(page, `/admin/edit/${slug}`);
+    await expect(page.getByTestId('microsite-file-App.tsx')).toBeVisible({ timeout: 15_000 });
+  } else {
+    await openReader(page, '/admin/edit/new');
+    await page.waitForURL('**/admin/edit/new', { timeout: 10_000 });
+    await page.getByTestId('microsite-slug').fill(slug);
+  }
   await fillSource(page, source);
   await page.getByTestId('microsite-publish').click();
   // The sandbox builds one at a time, and other tests in this family are also building --
@@ -344,7 +358,7 @@ async function visitorSeesPublishedContent(page: Page): Promise<void> {
   await gotoAdminSection(page, 'microsites');
   await page.waitForURL('**/admin/microsites', { timeout: 10_000 });
   await page.locator(`[data-testid="microsite-row-${SLUG}"]`)
-    .getByRole('link', { name: 'view live ↗' })
+    .getByRole('link', { name: 'view live' })
     .click();
   await page.waitForURL(`**/p/${SLUG}`, { timeout: 10_000 });
   await expect(page.getByTestId('microsite')).toBeVisible({ timeout: 15_000 });
@@ -375,5 +389,5 @@ async function visitorSeesNotFoundAfterRollback(page: Page): Promise<void> {
   const row = page.locator(`[data-testid="microsite-row-${SLUG}"]`);
   await expect(row).toBeVisible({ timeout: 10_000 });
   await expect(row.getByText('no live build')).toBeVisible();
-  await expect(row.getByRole('link', { name: 'view live ↗' })).toHaveCount(0);
+  await expect(row.getByRole('link', { name: 'view live' })).toHaveCount(0);
 }

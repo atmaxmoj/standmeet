@@ -1,0 +1,61 @@
+/* Section-specific classes for the visits group, on the window grid and the type scale. */
+
+/* The new-code form's one disclosure: everything past the three questions. */
+.sm-code-more { border-top: 1px solid var(--color-rule); padding-top: 1rem; }
+/* The marker is sm-g-more on the summary's words (▸ / ▾ from [open]); the native one is hidden globally. */
+.sm-code-more-summary {
+  cursor: pointer;
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em;
+  color: var(--color-muted);
+  /* A 24px target on a fine pointer (WCAG 2.5.8), 44px on a coarse one (the rule after this). */
+  display: flex; align-items: center; min-height: 24px;
+}
+@media (pointer: coarse) { .sm-code-more-summary { min-height: 44px; } }
+.sm-code-more-summary:hover { color: var(--color-ink); }
+/* The opened code card's one disclosure sits under a rule, on the card's columns. */
+.sm-code-card-more { border-top: 1px solid var(--color-rule); padding-top: 0.75rem; }
+/* A short number field (the "delete after N days" count). Two classes, so it beats the unlayered
+   `.sm-field-input { width: 100% }` in sm-atoms.css. */
+.sm-field-input.sm-field-narrow { width: 6ch; }
+
+
+/* /admin/notify. A block is opened by a rule and passes the content's columns down (subgrid); it
+   is not a padded box, so its words start on the column line. Which columns a part takes is said
+   on the part (`lg:col-span-N` in NotifySection.tsx); the default below is the full span, and it
+   sits in a layer so those utilities can override it. */
+@layer base {
+  .sm-notify-box > *, .sm-notify-row > *, .sm-notify-field > * { grid-column: 1 / -1; min-width: 0; }
+}
+.sm-notify-intro, .sm-notify-empty {
+  font-family: var(--font-serif); max-width: none; margin-bottom: 1.5rem;
+}
+.sm-notify-head { margin: 2rem 0 0.75rem; }
+/* `column-gap: normal` on each subgrid: sm-atoms.css sets a `gap` on these classes, and a subgrid
+   with its own column gap no longer shares the page's gutter — every part after the first then
+   starts off its column line. */
+.sm-notify-box {
+  border: 0; border-radius: 0;
+  padding: 0 0 1rem; margin-bottom: 1rem; max-width: none;
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  row-gap: 1rem; column-gap: normal;
+}
+.sm-notify-list {
+  border: 0; border-radius: 0;
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: normal;
+}
+.sm-notify-row {
+  padding: 0.75rem 0; border-top: 1px solid var(--color-rule);
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  align-items: baseline; row-gap: 0.5rem; column-gap: normal;
+}
+.sm-notify-field {
+  display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  align-items: baseline; row-gap: 0.25rem; column-gap: normal;
+}
+.sm-notify-template { min-width: 0; }
+.sm-notify-help { font-family: var(--font-serif); }
+/* The pairing code sits under an accent rule, not behind a left bar that would indent it. */
+.sm-notify-pairing {
+  border-left: 0; padding-left: 0;
+  border-top: 1px solid var(--color-ink); padding-top: 0.75rem;
+}

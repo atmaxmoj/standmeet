@@ -142,7 +142,8 @@
 .sm-reading {
   font-family: var(--font-serif);
   font-weight: 380;
-  line-height: 1.55;
+  /* No line-height here: every caller sets its size (text-small, a sm-visitor-name-* class), and
+     that size brings its own leading on the 4px baseline. */
   letter-spacing: var(--tk-body);
   text-wrap: pretty;
 }
@@ -157,7 +158,7 @@
 }
 .sm-smallcaps-x {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 0.75rem;
   letter-spacing: var(--tk-cap-x);
   text-transform: uppercase;
   color: var(--color-muted);
@@ -182,23 +183,20 @@
      - the thin rule underneath — already present, kept as is. */
 .sm-section-h {
   display: flex;
+  /* The aside can hold a control: when heading and control do not fit one line, the control wraps. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.2em;
+  font-size: 0.875rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-ink);
   padding-bottom: 8px;
   border-bottom: 1px solid var(--color-rule);
 }
-.sm-section-h::before {
-  content: '';
-  flex: none;
-  width: 3px;
-  height: 12px;
-  background: var(--color-accent);
-}
+/* No accent bar: inline it pushed the words off the column line, and hung in the gutter it sat on
+   the sidebar's rule. The heading is told apart by ink colour, size and the rule under it. */
 
 /* ── measure ───────────────────────────────────────────────────────────
    Maximum line length for a block of **prose meant to be read**.
@@ -226,7 +224,6 @@
 .sm-scroll-read {
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding-right: 12px;
 }
 
 /* ── the résumé editor fills its box, not the window ───────────────────
@@ -253,7 +250,7 @@
    admin backend (see `IndexStat` for the same pattern applied to other large numbers). */
 .sm-match-num {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 1.5625rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
@@ -281,22 +278,45 @@
    Centering here isn't only an alignment issue either: the empty-state body copy is
    **what to do next** — an instruction meant to be read, not a slogan. Left-aligning it
    puts it on the same reading line as the rest of the page's paragraphs. */
+/* A dashed rule above, no box: a box's side padding would start the words off the column line. */
 .sm-empty {
-  border: 1px dashed var(--color-rule);
-  border-radius: 3px;
-  padding: 28px 24px;
+  border-top: 1px dashed var(--color-rule);
+  padding: 24px 0;
 }
+/* Under a section head (which already draws its rule), or first in a pane, a second rule is noise. */
+:is(.sm-section-h + .sm-empty, .sm-empty:first-child) { border-top: 0; }
 .sm-empty-title {
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 1.25rem;
   color: var(--color-ink);
 }
 .sm-empty-hint {
   margin-top: 8px;
   max-width: 36em;
   color: var(--color-muted);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+
+/* ── search ─────────────────────────────────────────────────────────── */
+/* Every search box: the browser's own clear × is system blue; this draws the same × in muted ink. */
+input[type=search]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  cursor: pointer;
+  background: var(--color-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1l10 10M11 1L1 11' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type=search]::-webkit-search-cancel-button:hover { background: var(--color-ink); }
+/* The one "No {things} match “{q}”." line under any search. */
+.sm-no-match {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--color-muted);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
 
 /* ── chip ──────────────────────────────────────────────────────────── */
@@ -304,7 +324,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--color-rule);
   font-family: var(--font-mono);
   font-size: var(--t-mono-10);
@@ -312,7 +332,7 @@
   text-transform: lowercase;
   color: var(--color-muted);
   border-radius: 2px;
-  line-height: 1.5;
+  line-height: var(--text-meta--line-height);
   background: transparent;
   transition:
     border-color var(--m-snap),
@@ -325,13 +345,13 @@
   border-color: var(--color-ink);
 }
 .sm-chip.is-private {
-  color: var(--color-accent);
-  border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-rule));
+  color: var(--color-ink);
+  border-color: color-mix(in oklab, var(--color-ink) 40%, var(--color-rule));
 }
 .sm-chip.is-private.is-active {
-  background: var(--color-accent);
+  background: var(--color-ink);
   color: var(--color-paper);
-  border-color: var(--color-accent);
+  border-color: var(--color-ink);
 }
 .sm-chip.is-clickable { cursor: pointer; }
 .sm-chip.is-clickable:hover { border-color: var(--color-ink); }
@@ -340,8 +360,8 @@
 .sm-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
+  gap: 8px;
+  padding: 4px 8px;
   border: 1px solid var(--color-rule);
   font-family: var(--font-mono);
   font-size: var(--t-mono-10);
@@ -358,12 +378,11 @@
   background: var(--color-muted);
 }
 .sm-pill.is-accent {
-  color: var(--color-accent);
-  border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-rule));
+  color: var(--color-ink);
+  border-color: color-mix(in oklab, var(--color-ink) 35%, var(--color-rule));
 }
 .sm-pill.is-accent .sm-dot-mark {
-  background: var(--color-accent);
-  box-shadow: 0 0 6px var(--color-accent);
+  background: var(--color-ink);
 }
 .sm-pill.is-violet {
   color: var(--color-violet);
@@ -391,15 +410,16 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-accent);
-  animation: sm-live-pulse 1.6s ease-out infinite;
+  /* Three pulses, then still (MWG motion, WCAG 2.2.2), like .live-dot in globals.css. */
+  @media (prefers-reduced-motion: no-preference) { animation: sm-live-pulse 1.6s ease-out 3; }
 }
 
 /* ── kbd ──────────────────────────────────────────────────────────── */
 .sm-kbd {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
-  padding: 1px 5px;
+  padding: 0 4px;
   border: 1px solid var(--color-rule);
   border-bottom-width: 2px;
   border-radius: 3px;
@@ -411,39 +431,140 @@
 .sm-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: var(--tk-label);
-  font-size: 11px;
-  padding: 8px 14px;
+  font-size: 0.75rem;
+  padding: 8px 16px;
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
   white-space: nowrap;
+  /* A button never shrinks below its label in a flex row. */
+  flex-shrink: 0;
   transition:
     color var(--m-snap),
     border-color var(--m-snap),
     background var(--m-snap);
 }
-.sm-btn-sm { font-size: 10.5px; padding: 6px 10px; }
-.sm-btn-lg { font-size: 12px;   padding: 10px 18px; }
+.sm-btn-sm { font-size: 0.75rem; padding: 4px 12px; }
+.sm-btn-lg { font-size: 0.875rem; padding: 12px 20px; }
+/* A text-only button has no box to sit on the line, so its words do: no side padding. */
+.sm-btn-ghost, .sm-btn-danger { padding-inline: 0; }
+/* P-touch —— under a coarse pointer a control is at least 44×44, never narrower than its label and
+   never wider than its column. The width rule lives with `.sm-hit` in globals.css (loaded after
+   this file): no shrink in a flex row (so the box keeps its label width) and max-width: 100% (so it
+   stops at its column). A button's words may then wrap inside it, which they do only when the
+   button alone is wider than its column. A row of two or more controls wraps (flex-wrap). */
+@media (pointer: coarse) {
+  .sm-btn { min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal; }
+  /* An underline field is a 44px target too; its underline (the border, or the wrapping label's)
+     stays at the bottom of the taller box. */
+  .sm-field-input, .sm-underline-field, .sm-underline-bare { min-height: 44px; }
+  .sm-field-input { min-width: 44px; }
+  /* Every other text-like field too (a number box, a small search or path input): the :not() list
+     outranks a single class (:is() takes its strongest argument's weight, so select and textarea
+     get it too), so a field styled small with a class is still 44 tall. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"], [type="color"]),
+    select, textarea) { min-height: 44px; }
+}
 
 .sm-btn-ghost { color: var(--color-muted); }
-.sm-btn-ghost:hover { color: var(--color-ink); }
+/* Every .sm-btn*:hover skips :disabled: a disabled button must not answer the pointer. */
+.sm-btn-ghost:hover:not(:disabled) { color: var(--color-ink); }
+
+/* Pending —— a button whose action is in flight (lib/ui/use-pending sets aria-busy). It stays
+   pressable-looking but quieter, and its label trails "…", so a second tap is not the owner's only
+   way to learn the first one landed. Not disabled: a repeat tap is simply ignored. */
+.sm-pending[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+/* The "…" is always there and only shown while busy, so the button keeps one width and its
+   neighbour never moves. The empty alt text keeps it out of the button's name: aria-busy says pending. */
+.sm-pending::after { content: "…"; content: "…" / ""; visibility: hidden; }
+.sm-pending[aria-busy="true"]::after { visibility: visible; }
+
+/* Status line —— an always-mounted role="status" line between a form's fields and its submit. It
+   keeps one line of height while empty, so an error appearing does not push the submit down. */
+.sm-status-line { min-height: 1lh; }
+
+/* Glyphs (P-glyph) —— no translated string carries a glyph. A control or the span holding its words
+   takes one of these classes; the glyph has empty alt text, so it never joins the accessible name.
+     next  → same-tab navigation or the next step      back  ← back
+     out   ↗ a link with target="_blank" only          enter ↵ a form's submit only
+     down  ↓ / up ↑ a direction in the words            close ✕ a close with no other words
+     more  ▸ / ▾ a disclosure: follows aria-expanded or [open], never fixed text
+     menu  ▾ / ▴ a button that opens a menu or popover: follows aria-expanded
+   The public pages load this file too (globals.css imports it before grid-public.css). */
+.sm-g-next::after { content: "\00a0→"; content: "\00a0→" / ""; }
+.sm-g-back::before { content: "←\00a0"; content: "←\00a0" / ""; }
+.sm-g-out::after { content: "\00a0↗"; content: "\00a0↗" / ""; }
+.sm-g-enter::after { content: "\00a0↵"; content: "\00a0↵" / ""; }
+.sm-g-down::after { content: "\00a0↓"; content: "\00a0↓" / ""; }
+.sm-g-up::before { content: "↑\00a0"; content: "↑\00a0" / ""; }
+.sm-g-close::after { content: "\00a0✕"; content: "\00a0✕" / ""; }
+.sm-g-more::after { content: "\00a0▸"; content: "\00a0▸" / ""; }
+:is([aria-expanded="true"], [open] > summary).sm-g-more::after,
+:is([aria-expanded="true"], [open] > summary) .sm-g-more::after { content: "\00a0▾"; content: "\00a0▾" / ""; }
+/* An icon-only disclosure toggle (a tree's expander, named by aria-label): the marker alone, no space. */
+.sm-g-more:empty::after { content: "▸"; content: "▸" / ""; }
+[aria-expanded="true"].sm-g-more:empty::after { content: "▾"; content: "▾" / ""; }
+/* An icon-only remove (named by aria-label): the ✕ alone, no leading space. */
+.sm-g-close:empty::after { content: "✕"; content: "✕" / ""; }
+.sm-g-menu::after { content: "\00a0▾"; content: "\00a0▾" / ""; }
+[aria-expanded="true"].sm-g-menu::after,
+[aria-expanded="true"] .sm-g-menu::after { content: "\00a0▴"; content: "\00a0▴" / ""; }
+/* check ✓ —— the current one of a set (a picked chip, the current state). Put it on the words of the
+   current item only; aria-pressed / aria-current says it is current. */
+.sm-g-check::before { content: "✓\00a0"; content: "✓\00a0" / ""; }
+/* One shape for every glyph: mono, because the serif falls back to a large triangle. inline-block
+   stops a link's underline from reaching the glyph (decoration does not propagate into it). */
+:is(.sm-g-back, .sm-g-up, .sm-g-check)::before,
+:is(.sm-g-next, .sm-g-out, .sm-g-enter, .sm-g-down, .sm-g-close, .sm-g-more, .sm-g-menu)::after {
+  display: inline-block; font-family: var(--font-mono); text-decoration: none;
+}
+
+/* Picked option in a pressed-button list (PreviewSection "who are you?"): the hairline turning ink is
+   not enough on its own, so the title also goes to weight 500 with a "•" marker (▸ / ▾ only mark a
+   disclosure's state). The marker has empty alt text: aria-pressed already says it is picked. */
+[aria-pressed="true"] > .sm-option-title { font-weight: 500; }
+[aria-pressed="true"] > .sm-option-title::before { content: "•\00a0"; content: "•\00a0" / ""; }
+/* The same mark on a one-word toggle whose pressed look was only a colour (the dark-mode switch). */
+.sm-pressed-mark[aria-pressed="true"] { font-weight: 500; }
+.sm-pressed-mark[aria-pressed="true"]::before { content: "•\00a0"; content: "•\00a0" / ""; }
+
+/* MembersBlock's floating list: a popover="auto" whose implicit anchor is its toggle (popovertarget).
+   Default (a browser without anchor positioning): a bar across the window above its bottom edge, the
+   same fallback as HelpTip's line (grid-shell.css). With anchor positioning: under the toggle, start
+   edges aligned, flipped when it would leave the window (MWG menu, css-layout anchor positioning). */
+.sm-members-panel {
+  position: fixed;
+  inset: auto 16px calc(64px + env(safe-area-inset-bottom)) 16px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+@supports (position-area: block-end) {
+  .sm-members-panel {
+    inset: auto;
+    max-width: 18rem;
+    margin: 4px 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
 
 .sm-btn-outline {
   color: var(--color-ink);
   border-color: var(--color-rule);
 }
-.sm-btn-outline:hover { border-color: var(--color-ink); }
+.sm-btn-outline:hover:not(:disabled) { border-color: var(--color-ink); }
 
 .sm-btn-solid {
   color: var(--color-paper);
   background: var(--color-ink);
   border-color: var(--color-ink);
 }
-.sm-btn-solid:hover {
+.sm-btn-solid:hover:not(:disabled) {
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
@@ -453,31 +574,33 @@
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
-.sm-btn-accent:hover {
-  background: var(--color-accent-soft);
-  border-color: var(--color-accent-soft);
+/* Hover darkens toward ink: paper on accent-soft was 2.79:1. */
+.sm-btn-accent:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-accent) 85%, var(--color-ink));
+  border-color: color-mix(in oklab, var(--color-accent) 85%, var(--color-ink));
 }
 
 .sm-btn-danger { color: var(--color-muted); }
-.sm-btn-danger:hover { color: var(--color-accent); }
+.sm-btn-danger:hover:not(:disabled) { color: var(--color-accent); }
 
 .sm-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* ── store rules (a page store's review + limit, /admin/data) ──────────── */
 .sm-store-rules {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
-  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--color-rule);
-  font-family: var(--font-mono); font-size: 10.5px; color: var(--color-muted);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--color-rule);
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-muted);
 }
 .sm-store-rules label { display: flex; align-items: center; gap: 8px; }
 .sm-store-rules input[type="number"] {
-  width: 6em; padding: 3px 6px; border: 1px solid var(--color-rule); border-radius: 3px;
+  /* --color-muted: a field's boundary needs 3:1 against paper (MWG color, WCAG 1.4.11); rule is 1.3:1. */
+  width: 6em; padding: 4px 8px; border: 1px solid var(--color-muted); border-radius: 3px;
   background: transparent; color: var(--color-ink); font: inherit;
 }
 .sm-pending-tag {
-  display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 3px;
-  border: 1px solid var(--color-accent); color: var(--color-accent);
-  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 3px;
+  border: 1px solid var(--color-rule); color: var(--color-muted);
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
 }
 
 /* ── field (text input shell) ──────────────────────────────────────── */
@@ -492,28 +615,51 @@
   align-items: baseline;
   gap: 8px;
 }
+/* A reason line held open while empty (FieldReason is otherwise empty:hidden), on a screen where
+   the reason can appear while the owner works below it. The height is kept empty or filled, so the
+   work below never moves: one line, two on a phone, where the longest reason wraps once. */
+.sm-field-reason-held:empty { display: block; }
+.sm-field-reason-held { min-height: 1lh; }
+@media (max-width: 639px) {
+  .sm-field-reason-held { min-height: 2lh; }
+}
+/* A hint sits 4px under its field by its own margin, as FieldReason does: no caller adds a gap
+   between the two, so every hint is the same distance from its field. */
 .sm-field-hint {
+  margin-top: 4px;
   color: var(--color-faint);
   text-transform: none;
   letter-spacing: 0.04em;
-  font-size: 9.5px;
+  font-size: 0.75rem;
 }
 .sm-field-input {
   width: 100%;
-  padding: 6px 0;
+  padding: 8px 0;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--color-rule);
+  /* A field's only boundary: muted clears 3:1 on paper in both themes (rule was 1.3:1). */
+  border-bottom: 1px solid var(--color-muted);
   font-family: var(--font-serif);
   font-size: var(--t-body);
   color: var(--color-ink);
-  transition: border-color var(--m-snap);
+  transition: border-color var(--m-snap), box-shadow var(--m-snap);
 }
 .sm-field-input::placeholder { color: var(--color-faint); }
 .sm-field-input:focus { border-bottom-color: var(--color-ink); }
+/* Underline-only inputs: the global *:focus-visible ring would draw a box around a field
+   that has no box. The focus mark is a 2px ink underline instead (the 1px border plus a 1px
+   shadow under it). Boxed inputs keep the global ring. Add a new underline-only class here. */
+.sm-field-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-ink);
+  box-shadow: 0 1px 0 0 var(--color-ink);
+}
+/* FilePicker: the real input is sr-only inside the label that looks like the button, so keyboard
+   focus would draw nothing. The label draws the ring for it (every call site). */
+label:has(> input[type=file]:focus-visible) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .sm-field-input.sm-mono {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.02em;
 }
 /* Two size modifiers, from the UX-87 inventory: across 41 hand-copied underline inputs, the
@@ -531,7 +677,7 @@
   letter-spacing: -0.005em;
 }
 .sm-field-input.sm-field-xs {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
@@ -559,14 +705,14 @@
   background: color-mix(in oklab, var(--color-surface) 50%, transparent);
 }
 @media (min-width: 1024px) { .sm-settings-panel { grid-column: span 2; } }
-.sm-settings-form { display: flex; flex-direction: column; gap: 1.1rem; }
-.sm-settings-group { display: flex; flex-direction: column; gap: 0.6rem; }
-.sm-settings-actions { display: flex; align-items: baseline; gap: 0.9rem; }
+.sm-settings-form { display: flex; flex-direction: column; gap: 1rem; }
+.sm-settings-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.sm-settings-actions { display: flex; align-items: baseline; gap: 1rem; }
 .sm-settings-note {
   display: block;
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.55;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
   color: var(--color-muted);
 }
 
@@ -574,8 +720,8 @@
 .sm-supplier-help {
   margin-bottom: 0.75rem;
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.55;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
@@ -613,7 +759,7 @@
   width: 9px;
   height: 6px;
   transform: translateY(-50%);
-  background-color: var(--color-accent);
+  background-color: var(--color-ink);
   -webkit-mask-image: var(--sm-chevron);
   mask-image: var(--sm-chevron);
   -webkit-mask-size: 9px 6px;
@@ -625,7 +771,7 @@
 .sm-select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 18px;
+  padding-right: 20px;
   cursor: pointer;
 }
 .sm-select:disabled {
@@ -636,8 +782,8 @@
 /* ── segmented toggle ──────────────────────────────────────────────── */
 .sm-seg {
   display: inline-flex;
-  padding: 2px;
-  gap: 2px;
+  padding: 4px;
+  gap: 4px;
   border: 1px solid var(--color-rule);
   border-radius: 4px;
 }
@@ -651,16 +797,17 @@
    When a block moves, its edges have to move with it ([[move-the-capability-move-its-edges]]). */
 .sm-seg > * {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: var(--tk-label);
   text-transform: uppercase;
   color: var(--color-muted);
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 2px;
   background: transparent;
   border: none;
 }
 .sm-seg button { cursor: pointer; }
+@media (pointer: coarse) { .sm-seg button { min-height: 44px; } }
 .sm-seg button:hover { color: var(--color-ink); }
 .sm-seg > .is-on {
   background: var(--color-ink);
@@ -677,7 +824,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  border-color: var(--color-accent);
+  border-color: var(--color-ink);
   pointer-events: none;
 }
 .sm-crosshair::before {
@@ -697,37 +844,13 @@
   border-bottom: 1px solid; border-right: 1px solid;
 }
 
-/* ── scanline overlay (terminal vibe) ──────────────────────────────── */
-@keyframes sm-scan {
-  0%   { transform: translateY(-100%); opacity: 0; }
-  10%  { opacity: 1; }
-  90%  { opacity: 1; }
-  100% { transform: translateY(100%); opacity: 0; }
-}
-.sm-scanline { position: relative; overflow: hidden; }
-.sm-scanline::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklab, var(--color-accent) 60%, transparent),
-    transparent
-  );
-  animation: sm-scan 7s linear infinite;
-  pointer-events: none;
-  opacity: 0.55;
-}
-
 /* ── motion utilities ──────────────────────────────────────────────── */
 @keyframes sm-fadein { from { opacity: 0 } to { opacity: 1 } }
 .sm-fadein { animation: sm-fadein var(--m-fade) both; }
 /* .sm-rise and .sm-dot: sdk/packages/react/src/chat/chat.css (the chat's own atoms). */
 
 @keyframes sm-blink { 50% { opacity: 0; } }
-.sm-blink { animation: sm-blink 1s steps(1) infinite; }
+.sm-blink { @media (prefers-reduced-motion: no-preference) { animation: sm-blink 1s steps(1) infinite; } }
 
 
 /* ── secret · masked api key, secret token ─────────────────────────── */
@@ -735,12 +858,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 12px;
   border: 1px solid var(--color-rule);
   background: var(--color-surface);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 0.875rem;
   color: var(--color-ink);
 }
 .sm-secret-mask {
@@ -755,7 +878,7 @@
 .sm-citation { display: flex; align-items: baseline; gap: 12px; }
 .sm-citation-date {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 0.75rem;
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -763,14 +886,14 @@
 .sm-citation-title {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 14.5px;
+  font-size: 1rem;
   color: var(--color-muted);
 }
 
 /* ── speaker label ─────────────────────────────────────────────────── */
 .sm-speaker {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: var(--tk-cap);
   text-transform: uppercase;
   display: flex;
@@ -778,7 +901,7 @@
   gap: 12px;
 }
 .sm-speaker-who    { color: var(--color-ink); }
-.sm-speaker-ai     { color: var(--color-accent); }
+.sm-speaker-ai     { color: var(--color-muted); }
 .sm-speaker-system { color: var(--color-violet); }
 .sm-speaker-meta {
   color: var(--color-faint);
@@ -788,15 +911,15 @@
 
 /* ── banner ────────────────────────────────────────────────────────── */
 .sm-banner {
-  border: 1px solid color-mix(in oklab, var(--color-accent) 35%, var(--color-rule));
-  background: color-mix(in oklab, var(--color-accent) 4%, transparent);
-  padding: 10px 14px;
+  border: 1px solid var(--color-rule);
+  background: color-mix(in oklab, var(--color-ink) 4%, transparent);
+  padding: 12px 16px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: var(--tk-label);
   text-transform: uppercase;
 }
@@ -812,7 +935,7 @@
   flex-shrink: 0;
   background:
     linear-gradient(135deg,
-      color-mix(in oklab, var(--color-accent) 14%, transparent) 0%,
+      color-mix(in oklab, var(--color-ink) 14%, transparent) 0%,
       transparent 50%,
       color-mix(in oklab, var(--color-ink) 10%, transparent) 100%),
     repeating-linear-gradient(45deg,
@@ -827,7 +950,7 @@
   bottom: 4px;
   left: 4px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--color-paper);
   background: color-mix(in oklab, var(--color-ink) 80%, transparent);
@@ -845,8 +968,11 @@
 }
 .sm-progress-fill {
   height: 100%;
-  background: var(--color-accent);
-  transition: width .3s ease;
+  background: var(--color-ink);
+}
+/* the fill grows only when motion is welcome (MWG motion.md: opt in, not cancel) */
+@media (prefers-reduced-motion: no-preference) {
+  .sm-progress-fill { transition: width .3s ease; }
 }
 
 /* ── quota gauge (used for code quota / session quota) ─────────────── */
@@ -856,7 +982,7 @@
   gap: 8px;
   align-items: baseline;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   color: var(--color-muted);
   letter-spacing: 0.06em;
 }
@@ -864,7 +990,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
 }
-.sm-gauge.is-warn .sm-gauge-value { color: var(--color-accent); }
+/* A warning is amber; accent is kept for errors, destructive actions and the selected state. */
+.sm-gauge.is-warn .sm-gauge-value { color: var(--color-amber); }
 
 /* ── session quota strip · used by every visitor surface ──────────────
  * A sticky bar pinned below the TopBar: left side shows the code/BYOAI tag + visitor name,
@@ -877,14 +1004,14 @@
   z-index: var(--z-strip);
   background: color-mix(in oklab, var(--color-paper) 92%, transparent);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid color-mix(in oklab, var(--color-accent) 35%, var(--color-rule));
-  padding: 6px 24px;
+  border-bottom: 1px solid var(--color-rule);
+  padding: 8px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: var(--tk-label);
   text-transform: uppercase;
 }
@@ -892,8 +1019,8 @@
   border-bottom-color: color-mix(in oklab, var(--color-violet) 35%, var(--color-rule));
 }
 .sm-session-strip.is-warn {
-  border-bottom-color: var(--color-accent);
-  background: color-mix(in oklab, var(--color-accent) 6%, var(--color-paper));
+  border-bottom-color: var(--color-amber);
+  background: color-mix(in oklab, var(--color-amber) 6%, var(--color-paper));
 }
 .sm-session-strip-left {
   display: flex;
@@ -905,7 +1032,7 @@
 .sm-session-strip-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .sm-session-strip-gauge {
@@ -924,12 +1051,14 @@
 .sm-session-strip-gauge-fill {
   height: 100%;
   background: var(--color-ink);
-  transition:
-    width .3s ease,
-    background .3s ease;
+  transition: background .3s ease;
+}
+/* a colour fade is not motion; the width change is, so it runs only when motion is welcome */
+@media (prefers-reduced-motion: no-preference) {
+  .sm-session-strip-gauge-fill { transition: width .3s ease, background .3s ease; }
 }
 .sm-session-strip.is-warn .sm-session-strip-gauge-fill {
-  background: var(--color-accent);
+  background: var(--color-amber);
 }
 .sm-session-strip-gauge-text {
   color: var(--color-muted);
@@ -937,15 +1066,15 @@
   letter-spacing: 0.06em;
 }
 .sm-session-strip.is-warn .sm-session-strip-gauge-text {
-  color: var(--color-accent);
+  color: var(--color-amber);
 }
-.sm-session-strip-label   { color: var(--color-accent); }
+.sm-session-strip-label   { color: var(--color-muted); }
 .sm-session-strip-ai-mode { color: var(--color-violet); }
 .sm-session-strip-meta {
   color: var(--color-muted);
   text-transform: none;
   letter-spacing: 0.04em;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 /* Clicking the name switches the visitor: a dotted underline signals it's interactive,
    turning accent color on hover. Inherits the strip's font/size, without a button's
@@ -959,24 +1088,31 @@
   text-decoration: underline dotted;
   text-underline-offset: 2px;
   transition: color .15s;
+  /* 24px on a fine pointer (WCAG 2.5.8); the coarse rule after this raises it to 44px. */
+  min-height: 24px;
 }
-.sm-session-strip-switch:hover { color: var(--color-accent); }
+@media (pointer: coarse) { .sm-session-strip-switch { min-height: 44px; } }
+.sm-session-strip-switch:hover { color: var(--color-ink); }
 .sm-session-strip-link {
   color: var(--color-muted);
   text-decoration: none;
   border-bottom: 0;
   transition: color .15s;
 }
+/* LEAVE / ask for more: a 44px target on a touch screen, whether or not the tag carries sm-hit. */
+@media (pointer: coarse) {
+  .sm-session-strip-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .sm-session-strip-link:hover { color: var(--color-ink); }
 .sm-session-strip-link.is-exit:hover { color: var(--color-accent); }
-.sm-session-strip-link.is-request { color: var(--color-accent); }
+.sm-session-strip-link.is-request { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
 
 /* gauge sub-elements (no inline styles). */
 .sm-session-strip-used { color: var(--color-ink); }
-.sm-session-strip.is-warn .sm-session-strip-used { color: var(--color-accent); }
+.sm-session-strip.is-warn .sm-session-strip-used { color: var(--color-amber); }
 .sm-session-strip-turns-suffix {
   color: var(--color-faint);
-  margin-left: 6px;
+  margin-left: 8px;
   letter-spacing: 0.04em;
   text-transform: lowercase;
 }
@@ -1012,17 +1148,17 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--color-rule);
 }
 .sm-app-modal-title {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 1.5625rem;
   font-weight: 400;
   margin-top: 4px;
 }
 .sm-app-modal-body {
-  padding: 18px 24px;
+  padding: 16px 24px;
   display: grid;
   grid-template-columns: 1.4fr 1fr;
   gap: 24px;
@@ -1033,25 +1169,26 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 24px;
+  padding: 12px 24px;
   border-top: 1px solid var(--color-rule);
 }
 .sm-app-timeline {
-  margin-top: 10px;
+  margin-top: 12px;
   position: relative;
-  padding-left: 18px;
+  padding-left: 16px;
 }
+/* The rail runs through the dots' centres: dot left -16 + half its 8px width = 4px into the pad. */
 .sm-app-timeline-rail {
   position: absolute;
-  left: 6px;
-  top: 6px;
-  bottom: 6px;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
   width: 1px;
   background: var(--color-rule);
 }
 .sm-app-timeline-row {
   position: relative;
-  padding-bottom: 14px;
+  padding-bottom: 16px;
 }
 .sm-app-timeline-dot {
   position: absolute;
@@ -1063,15 +1200,15 @@
   background: var(--color-rule);
 }
 .sm-app-timeline-dot.is-accent {
-  background: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 20%, transparent);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 20%, transparent);
 }
 .sm-app-timeline-dot.is-muted { background: var(--color-muted); }
 .sm-app-timeline-dot.is-faint { background: var(--color-rule); }
 .sm-app-snapshot {
   background: var(--color-paper);
   border: 1px solid var(--color-rule);
-  padding: 14px;
+  padding: 16px;
   aspect-ratio: 8.5/11;
   font-family: var(--font-serif);
   overflow: hidden;
@@ -1089,34 +1226,34 @@
   border-radius: 3px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
   width: 360px;
-  padding: 2px 0;
+  padding: 4px 0;
 }
 .sm-crosslink-row {
   width: 100%;
   text-align: left;
-  padding: 8px 14px;
+  padding: 8px 16px;
   background: transparent;
   border: 0;
   cursor: pointer;
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-ink);
 }
 .sm-crosslink-row.is-active {
   background: color-mix(in oklab, var(--color-accent) 8%, transparent);
 }
-.sm-crosslink-row:hover { background: color-mix(in oklab, var(--color-accent) 8%, transparent); }
+.sm-crosslink-row:hover { background: color-mix(in oklab, var(--color-ink) 8%, transparent); }
 .sm-crosslink-row-mark {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
   color: var(--color-violet);
   letter-spacing: 0.04em;
   flex: 0 0 auto;
 }
 .sm-crosslink-row-title {
   font-family: var(--font-serif);
-  font-size: 14.5px;
+  font-size: 1rem;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1125,7 +1262,7 @@
 }
 .sm-crosslink-row-slug {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
   color: var(--color-faint);
   flex: 0 0 auto;
 }
@@ -1145,7 +1282,7 @@
 }
 .sm-composer-topbar {
   height: 56px;
-  padding: 0 18px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1168,7 +1305,7 @@
   width: 132px;
   flex-shrink: 0;
   border-right: 1px solid var(--color-rule);
-  padding: 14px 0;
+  padding: 16px 0;
   display: flex;
   flex-direction: column;
 }
@@ -1176,7 +1313,7 @@
   display: block;
   padding: 8px 16px;
   font-family: var(--font-serif);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-muted);
   background: transparent;
   border: 0;
@@ -1185,6 +1322,7 @@
   cursor: pointer;
   transition: color var(--m-snap), border-color var(--m-snap), background var(--m-snap);
 }
+@media (pointer: coarse) { .sm-composer-rail-link { min-height: 44px; } }
 .sm-composer-rail-link:hover { color: var(--color-ink); }
 .sm-composer-rail-link.is-active {
   color: var(--color-ink);
@@ -1195,7 +1333,7 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 22px 28px 60px;
+  padding: 24px 32px 64px;
 }
 .sm-composer-preview {
   display: flex;
@@ -1208,7 +1346,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--color-rule);
 }
 .sm-composer-preview-scroll {
@@ -1227,26 +1365,6 @@
   padding: 0.65in 0.75in;
   transform-origin: top center;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-}
-
-/* ── composer confirm modal ──────────────────────────────────────── */
-.sm-composer-confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-confirm);
-  background: var(--sm-scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-.sm-composer-confirm-card {
-  background: var(--color-paper);
-  border: 1px solid var(--color-rule);
-  border-radius: 3px;
-  width: 100%;
-  max-width: 520px;
-  padding: 22px 26px;
 }
 
 /* mobile: collapse preview pane */
@@ -1280,23 +1398,26 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--color-rule);
 }
 .sm-supplier-modal-title {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 1.5625rem;
   font-weight: 400;
   color: var(--color-ink);
   margin-top: 4px;
 }
 .sm-supplier-modal-body {
-  padding: 18px 24px 22px;
+  padding: 16px 24px 24px;
 }
+/* A column from the top: every tile's title starts on the same line, whatever the row's height. */
 .sm-supplier-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   text-align: left;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--color-rule);
   border-radius: 3px;
   background: transparent;
@@ -1314,28 +1435,23 @@
   display: inline-block;
   width: 24px;
   font-family: var(--font-mono);
-  font-size: 18px;
-  color: var(--color-accent);
+  font-size: 1.25rem;
+  color: var(--color-ink);
 }
 .sm-supplier-card-name {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 0.875rem;
   letter-spacing: 0.08em;
-  text-transform: lowercase;
   color: var(--color-ink);
+}
+/* The seven weekday chips: on a phone the settings subgrid has six tracks, so the row gets its
+   own seven equal tracks and never leaves one day alone on a second line. */
+@media (max-width: 1023px) {
+  .sm-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 8px; }
+  .sm-weekdays > * { justify-self: stretch; padding-inline: 0; }
 }
 
 /* ── visitor name picker · first-chat modal ───────────────────────── */
-.sm-visitor-name-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  background: var(--sm-scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
 .sm-visitor-name-card {
   background: var(--color-paper);
   border: 1px solid var(--color-rule);
@@ -1344,41 +1460,42 @@
   max-width: 580px;
 }
 .sm-visitor-name-head {
-  padding: 20px 28px;
+  padding: 20px 32px;
   border-bottom: 1px solid var(--color-rule);
 }
 /* sm-visitor-name-greeting — the owner-set "what this is" intro, placed between the access
    kicker and "Who's reading?"; serif body text, slightly muted. */
 .sm-visitor-name-greeting {
   font-family: var(--font-serif);
-  font-size: 16px;
-  line-height: 1.5;
-  margin-top: 10px;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  margin-top: 12px;
   color: var(--color-muted);
 }
 .sm-visitor-name-h1 {
   font-family: var(--font-serif);
-  font-size: 22px;
+  font-size: 1.5625rem;
   font-weight: 400;
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--color-ink);
 }
-.sm-visitor-name-body { padding: 20px 28px; }
+.sm-visitor-name-body { padding: 20px 32px; }
 .sm-visitor-name-blurb {
-  font-size: 16px;
-  margin-bottom: 14px;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  margin-bottom: 16px;
   color: var(--color-ink);
 }
 /* sm-visitor-name-note — secondary copy for shared use / resuming under the same name,
    one size smaller and one shade lighter than the main blurb; strong uses accent color
    to call out same/different name. */
 .sm-visitor-name-note {
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
   color: var(--color-muted);
 }
 .sm-visitor-name-note strong {
-  color: var(--color-accent);
+  color: var(--color-ink);
   font-weight: 500;
 }
 .sm-visitor-name-form {
@@ -1390,26 +1507,29 @@
   padding: 12px 16px;
 }
 .sm-visitor-name-prompt {
-  color: var(--color-accent);
+  color: var(--color-ink);
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1;
   flex-shrink: 0;
 }
+/* The prompt mark is drawn here, not typed in the TSX; empty alt text keeps it out of any name. */
+.sm-visitor-name-prompt::before,
+.sm-ask-prompt::before { content: "›"; content: "›" / ""; }
 .sm-visitor-name-input {
   flex: 1;
   min-width: 0;
   background: transparent;
   border: none;
   font-family: var(--font-serif);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 380;
   color: var(--color-ink);
 }
 .sm-visitor-name-input::placeholder { color: var(--color-faint); }
 .sm-visitor-name-going {
-  margin-top: 14px;
-  color: var(--color-accent);
+  margin-top: 16px;
+  color: var(--color-muted);
 }
 
 /* ── sticky chat composer ──────────────────────────────────────────── */
@@ -1420,20 +1540,20 @@
   background: color-mix(in oklab, var(--color-paper) 92%, transparent);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--color-rule);
-  padding: 14px 0;
+  padding: 16px 0;
 }
 .sm-composer-form {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  padding: 14px 4px;
+  gap: 16px;
+  padding: 16px 4px;
   border-top: 1.5px solid var(--color-ink);
   border-bottom: 1.5px solid var(--color-ink);
 }
 .sm-composer-prompt {
-  color: var(--color-accent);
+  color: var(--color-ink);
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: 1.5625rem;
   line-height: 1;
   flex-shrink: 0;
 }
@@ -1443,9 +1563,9 @@
   background: transparent;
   border: none;
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 380;
-  line-height: 1.3;
+  line-height: var(--text-lead--line-height);
   color: var(--color-ink);
 }
 .sm-composer-input::placeholder {
@@ -1461,7 +1581,7 @@
 .sm-fill { width: var(--fill, 0%); display: block; }
 .sm-heat-fill {
   width: var(--fill, 0%);
-  background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 80%, transparent), var(--color-accent));
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-ink) 80%, transparent), var(--color-ink));
 }
 .sm-zoom { transform: scale(var(--zoom, 1)); transform-origin: top left; }
 .sm-pos-abs { position: absolute; top: var(--pos-top, 0); left: var(--pos-left, 0); }
@@ -1476,10 +1596,11 @@
   --color-paper: #F3EFE6;
   --color-surface: #ECE6D8;
   --color-ink: #1B1814;
-  --color-muted: #7A7167;
-  --color-faint: #B0A89A;
+  /* The same AA-passing ink as the app's light theme (globals.css): #7A7167 / #B0A89A failed 4.5:1. */
+  --color-muted: #625A50;
+  --color-faint: #69614F;
   --color-rule: #DCD3BF;
-  --color-accent: #B5391C;
+  --color-accent: #A83318; /* the app's light accent token (AA on paper) */
   background: #F3EFE6;
   color: #1B1814;
 }
@@ -1498,9 +1619,9 @@
 
 /* ── /admin/notify (NotifySection): notification rules and linked chats ── */
 .sm-notify-intro, .sm-notify-empty {
-  color: var(--color-muted); font-size: 15px; line-height: 1.5; max-width: 54em; margin-bottom: 1.75rem;
+  color: var(--color-muted); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 54em; margin-bottom: 1.5rem;
 }
-.sm-notify-head { margin: 2.25rem 0 .75rem; }
+.sm-notify-head { margin: 2rem 0 .75rem; }
 .sm-notify-box {
   border: 1px solid var(--color-rule); border-radius: 3px; padding: 1rem; margin-bottom: 1rem;
   display: flex; flex-direction: column; gap: 1rem; max-width: 54em;
@@ -1509,14 +1630,14 @@
 .sm-notify-list > li + li { border-top: 1px solid var(--color-rule); }
 .sm-notify-row { padding: .75rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
 .sm-notify-field { display: flex; flex-direction: column; gap: .25rem; }
-.sm-notify-check { display: flex; align-items: baseline; gap: .75rem; font-size: 13.5px; }
+.sm-notify-check { display: flex; align-items: center; gap: .75rem; font-size: 0.875rem; }
 .sm-notify-label {
-  font-family: var(--font-mono, monospace); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+  font-family: var(--font-mono, monospace); font-size: 0.75rem; letter-spacing: .16em; text-transform: uppercase;
   color: var(--color-muted);
 }
-.sm-notify-mono { font-family: var(--font-mono, monospace); font-size: 12px; color: var(--color-ink); }
-.sm-notify-status { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--color-accent); }
-.sm-notify-template { font-style: italic; font-size: 13.5px; color: var(--color-ink); flex: 1; min-width: 12em; }
-.sm-notify-help { font-size: 13px; color: var(--color-muted); line-height: 1.5; }
-.sm-notify-pairing { border-left: 2px solid var(--color-accent); padding-left: .75rem; }
-.sm-notify-code { font-family: var(--font-mono, monospace); font-size: 18px; letter-spacing: .2em; color: var(--color-ink); }
+.sm-notify-mono { font-family: var(--font-mono, monospace); font-size: 0.75rem; color: var(--color-ink); }
+.sm-notify-status { font-family: var(--font-mono, monospace); font-size: 0.75rem; color: var(--color-ink); }
+.sm-notify-template { font-style: italic; font-size: 0.875rem; color: var(--color-ink); flex: 1; min-width: 12em; }
+.sm-notify-help { font-size: var(--text-small); color: var(--color-muted); line-height: var(--text-small--line-height); }
+.sm-notify-pairing { border-left: 2px solid var(--color-ink); padding-left: .75rem; }
+.sm-notify-code { font-family: var(--font-mono, monospace); font-size: 1.25rem; letter-spacing: .2em; color: var(--color-ink); }

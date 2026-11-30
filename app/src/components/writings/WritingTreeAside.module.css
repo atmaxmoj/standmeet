@@ -4,28 +4,41 @@
 
 .aside {
   position: sticky;
-  top: 84px;
-  width: 240px;
+  /* Pins under the session strip, at the same line as the article page's rail (ReaderLayout
+     STICKY_TOP, 30px). */
+  top: 30px;
+  /* The tree's rows open with a 14px toggle slot and a 6px gap. Pulling the column left by those
+     20px hangs the slot in the page margin, so the titles start on column 1; the heading is pushed
+     back by the same 20 (below). Width: the three columns of its wrapper plus that overhang. */
+  width: calc(100% + 20px);
+  margin-left: -20px;
   flex: none;
   align-self: flex-start;
   max-height: calc(100vh - 110px);
   overflow-y: auto;
-  padding-right: 12px;
 }
+
+/* On an article the tree sits in ReaderLayout's <aside> rail, which starts at the top rule; on the
+   index it sits under a pt-12 wrapper. Measured: index list at y≈158, article at y≈118. This pad
+   puts the article's list on the index's line, so the list does not jump between the two pages.
+   On the spacing scale: 48px (the measured gap was 40, off the scale).
+   ponytail: an offset on the scale; the clean fix is one shared top offset for both pages. */
+aside .aside { padding-top: 48px; }
 
 .head {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-faint);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  margin-left: 20px;
 }
 
 .link {
   font-family: var(--font-serif);
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--color-muted);
   text-decoration: none;
   display: block;
@@ -34,20 +47,29 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 1px 0;
+  /* A 24px target on a fine pointer, 44px on a coarse one (WCAG 2.5.8): the 20px line centred by
+     equal padding. Padding, not flex, because text-overflow needs a block container. */
+  padding: 2px 0;
+}
+
+@media (pointer: coarse) {
+  /* min-height states the 44 the padding already makes, in case the line height ever shrinks. */
+  .link { padding: 12px 0; min-height: 44px; }
 }
 
 .link:hover {
   color: var(--color-ink);
 }
 
-.link[data-active='true'] {
-  color: var(--color-accent);
-  font-weight: 500;
-}
-
-/* private —— teaser only: italic + de-emphasized, per the design's requirement to still show locked nodes. */
+/* private —— teaser only: italic + de-emphasized, per the design's requirement to still show locked nodes.
+   It comes before the current rule, so a current locked essay still takes the accent. */
 .link[data-locked='true'] {
   font-style: italic;
   color: var(--color-faint);
+}
+
+/* The current essay: accent plus weight, so it does not rest on colour alone (WCAG 1.4.1). */
+.link[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: 500;
 }

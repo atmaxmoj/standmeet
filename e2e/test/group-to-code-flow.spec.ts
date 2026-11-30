@@ -76,7 +76,7 @@ test.describe('owner flow · block → group → code', () => {
 
     await adminPage.getByTestId('help-block').click();
     await expect(adminPage.getByTestId('help-block-text'), 'the block help reads plainly')
-      .toContainText(/ability|block/i);
+      .toContainText(/ability|block|tool/i);
 
     await adminPage.getByTestId('help-group').click();
     await expect(adminPage.getByTestId('help-group-text'), 'the group help reads plainly')
@@ -86,8 +86,10 @@ test.describe('owner flow · block → group → code', () => {
   test('a ? on the code control explains how a group attaches to a code', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'codes');
     await adminPage.getByRole('button', { name: /new code/i }).click();
+    // The group control sits behind the form's "how the AI behaves" disclosure.
+    await adminPage.getByText(/how the AI behaves/i).click();
     await adminPage.getByTestId('help-attach').click();
     await expect(adminPage.getByTestId('help-attach-text'), 'the attach help reads plainly')
-      .toContainText(/group|code can use|those blocks/i);
+      .toContainText(/group|code can use|those blocks|set of tools/i);
   });
 });

@@ -48,7 +48,10 @@ test.describe('quota warn at 80% + lockdown + unlimited', () => {
       // Strip should show warn state
       const strip = page.getByTestId('session-strip');
       await expect(strip).toHaveAttribute('data-warn', 'true');
-      await expect(page.getByText('request more')).toBeVisible();
+      // The strip's way forward reads "ask for a code" (→ /gate#request), one key with every other way there.
+      await expect(page.getByTestId('session-strip-request-more')).toBeVisible();
+      await expect(page.getByTestId('session-strip').getByRole('link', { name: 'ask for a code' }))
+        .toHaveAttribute('href', '/gate#request');
     });
 
   test('quota exhausted → composer locked + session full message',
@@ -62,18 +65,19 @@ test.describe('quota warn at 80% + lockdown + unlimited', () => {
         await expect(page.locator('[data-testid="answer-body"]').nth(i))
           .toBeVisible({ timeout: 15_000 });
       }
-      // Composer should be locked
+      // Composer should be locked: read-only (never disabled, so it keeps focus and its place),
+      // and its placeholder says nothing is left.
       const input = page.locator('[data-testid="chat-input-field"]');
-      await expect(input).toBeDisabled();
-      await expect(page.getByText('session full')).toBeVisible();
-      // A bare label says "stopped"; a sentence says **which limit, and who to ask
-      // for more**. With only a label, all a visitor learns is that they're blocked
-      // — but this code was issued by the owner on purpose, and extending the quota
-      // a bit is only a one-line ask.
+      await expect(input).toHaveAttribute('readonly', '');
+      await expect(input).toHaveAttribute('placeholder', 'no questions left');
+      // A bare label says "stopped"; a sentence says **which limit, and what to do next**. With
+      // only a label, all a visitor learns is that they're blocked — but this code was issued by
+      // the owner on purpose, and asking for more is a one-line step.
       const line = page.getByTestId('limit-reached');
       await expect(line).toBeVisible();
-      await expect(line, '要说清是哪一种上限').toContainText(/turn limit/i);
-      await expect(line, '要指名道姓，不能只说 “the owner”').toContainText(OWNER.handle);
+      await expect(line, 'say which limit it is').toContainText(/no questions left/i);
+      await expect(line.getByTestId('limit-ask'), 'and the one way forward')
+        .toHaveAttribute('href', '/gate#request');
     });
 
   test('max_turns = null (unlimited) → never locks',

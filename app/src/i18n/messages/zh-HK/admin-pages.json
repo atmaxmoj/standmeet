@@ -6,7 +6,6 @@
     "empty": "還沒有固定項——此區塊在頁面上隱藏。",
     "unpin": "取消固定",
     "add": "+ 固定一個已發佈條目",
-    "close": "× 關閉",
     "noneToPin": "沒有可固定的——請先發佈一個語料庫條目。"
   },
   "saveBar": {
@@ -51,7 +50,7 @@
     "verifyFailed": "無法驗證此域名，請重試。",
     "inputPlaceholder": "yourdomain.com",
     "checking": "檢查中…",
-    "verifyDns": "驗證 dns ↗",
+    "verifyDns": "驗證 dns",
     "badgeUnset": "○ 未設定 · 使用預設",
     "badgeVerified": "● 已驗證 · 線上",
     "badgePending": "◐ 正在加入允許列表…",
@@ -145,29 +144,28 @@
     "rename": "重新命名",
     "renamed": "已重新命名為 /p/{slug}",
     "saveName": "儲存",
-    "nameSaved": "✓ 已儲存",
+    "nameSaved": "已儲存",
     "slugPrefix": "/p/",
-    "publish": "構建 + 發佈 →",
+    "publish": "構建 + 發佈",
     "published": "頁面已發佈",
+    "publishingKeepOpen": "publishing — keep this tab open until it's live",
     "buildRunning": "構建中…",
     "buildBuilt": "已構建",
     "buildFailed": "構建失敗",
-    "buildPreview": "構建預覽 →",
-    "newPage": "＋ 新頁面",
+    "newPage": "+ 新頁面",
     "homepage": {
       "title": "你的主頁",
-      "hint": "在 / 提供的頁面 —— 像任何 microsite 一樣編輯",
-      "edit": "編輯主頁 →"
+      "hint": "在 / 提供的頁面 —— 像任何 microsite 一樣編輯"
     },
     "previewEmpty": "還沒有構建 — 構建後預覽",
     "homepageBadge": "主頁",
     "edit": "編輯",
-    "backToList": "← 所有頁面",
+    "backToList": "所有頁面",
     "viewCode": "程式碼",
     "viewSplit": "分欄",
     "viewRender": "預覽",
     "addFile": "新增檔案",
-    "needSlug": "↑ 先給頁面起個 slug",
+    "needSlug": "先給頁面起個 slug",
     "staged": "已構建 — 預覽見下方",
     "stagingLabel": "預覽（staging）— 尚未上線",
     "boundNone": "無",
@@ -179,6 +177,8 @@
     "byoaiVoid": "byok · 由存取碼決定",
     "takeDown": "下線",
     "tookDown": "/p/{slug} 已不再提供服務",
+    "putBack": "put it back",
+    "backLive": "/p/{slug} is live again",
     "delete": "刪除",
     "deleted": "/p/{slug} 已刪除",
     "byoaiNote": "僅在無人出示存取碼時適用。帶存取碼到訪的讀者由該存取碼限定範圍，此設定不適用。",
@@ -214,7 +214,14 @@
     "seoUpdated": "SEO 已更新",
     "seoTitlePlaceholder": "頁面標題（瀏覽器標籤 + 搜尋）",
     "seoDescPlaceholder": "用於搜尋結果的一行描述",
-    "seoImagePlaceholder": "分享卡片圖片 URL（og:image）"
+    "seoImagePlaceholder": "分享卡片圖片 URL（og:image）",
+    "seoTitleLabel": "title in search results",
+    "seoDescLabel": "description in search results",
+    "seoImageLabel": "picture when the link is shared",
+    "pageNameLabel": "short name",
+    "trashed": "/p/{slug} moved to the trash",
+    "restore": "restore",
+    "restored": "/p/{slug} is back"
   },
   "assets": {
     "searchPlaceholder": "按檔案名稱搜尋",
@@ -224,11 +231,16 @@
     "delete": "刪除",
     "deleted": "已移到回收站，保留 90 天",
     "upload": "新增素材",
+    "uploading": "uploading…",
     "uploaded": "素材已新增",
-    "kicker": "資源 · 素材"
+    "kicker": "資源 · 素材",
+    "count": "{n, plural, one {# file} other {# files}}",
+    "unused": "not used anywhere",
+    "usedBy": "正被 {n} 篇筆記或頁面使用"
   },
   "data": {
     "slugPath": "/p/{slug}",
+    "docFrom": "from {author} · {date}",
     "intro": "每個微站都有自己的數據儲存區，訪客可寫入其中——例如投票統計、報名表。開啓某個可查看其內容、刪除文件或清空儲存區。",
     "empty": "還沒有微站——建立頁面後即會出現數據儲存區。",
     "error": "無法載入微站——請重新載入後重試。",
@@ -241,10 +253,82 @@
     "pending": "等待審核",
     "approve": "批准",
     "approved": "已批准，訪客現在能看到",
-    "clear": "清空儲存區",
+    "clear": "清除全部條目",
     "cleared": "儲存區已清空",
     "delete": "刪除",
     "docDeleted": "文件已刪除",
     "kicker": "資源 · 數據"
+  },
+  "writingCheck": {
+    "needBoth": "Add a short name and a title to save.",
+    "needSlug": "Add a short name to save.",
+    "needTitle": "Add a title to save."
+  },
+  "pagesView": {
+    "intro": "Pages people land on. Your homepage is one of them. For each page, two questions: which version is live now, and who can open it.",
+    "empty": "No pages yet besides your homepage. A page lives at its own address, /p/short-name — for one person, one event, one talk.",
+    "columns": {
+      "page": "page",
+      "live": "what's live",
+      "who": "who can open",
+      "actions": ""
+    },
+    "homeAddress": "served at /",
+    "face": {
+      "live": {
+        "state": "live",
+        "why": "Visitors see the version from {date}.",
+        "cta": "edit"
+      },
+      "building": {
+        "state": "building",
+        "why": "A new version is being built. Visitors still see the live one.",
+        "cta": "watch it"
+      },
+      "ready": {
+        "state": "ready, not live",
+        "why": "A new version is built and waiting. Visitors still see the old one.",
+        "cta": "look, then publish"
+      },
+      "failed": {
+        "state": "build failed",
+        "why": "最新一次建置沒有完成，所以它沒有上線。打開這個頁面可以看到原因。訪客仍會看到已上線的版本（如果有的話）。",
+        "cta": "fix and try again"
+      },
+      "off": {
+        "state": "not live",
+        "why": "Visitors can't open it. The page and its versions are kept.",
+        "cta": "put it live"
+      },
+      "default": {
+        "state": "the starter page",
+        "why": "Visitors see the built-in homepage until you publish your own.",
+        "cta": "make your own"
+      }
+    },
+    "who": {
+      "everyone": "everyone",
+      "everyoneAndCodes": "everyone, and people with {codes}",
+      "codes": "people with {codes}",
+      "nobody": "nobody yet",
+      "nobodyWhy": "Bind a code to it, or open it to everyone below."
+    }
+  },
+  "seeAs": {
+    "intro": "Pick who you are, and see what that person sees when they arrive.",
+    "chooseWho": "who are you?",
+    "noCode": "No code",
+    "noCodeLine": "someone who found your page",
+    "codeLine": "{code} · until {date}",
+    "codeLineNoEnd": "{code} · no end date",
+    "ownKey": "Their own key",
+    "ownKeyLine": "no code, pays for their own AI",
+    "frameTitle": "what they see first",
+    "noCodeBanner": "no code",
+    "noCodeState": "only with their own key",
+    "noCodeWhy": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "canRead": "They can read: {scope}.",
+    "scopeOwnKey": "only what everyone can read",
+    "scopeCode": "what the role {role} allows"
   }
 }

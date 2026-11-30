@@ -15,6 +15,7 @@
 // only render.
 
 import { useCallback, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { storeBYOAI, type PublicSessionResponse } from '@standmeet/sdk-core';
 import {
   issueBYOAISession, issueCodeSession, persistSession, useVisitorSessionStore,
@@ -109,15 +110,18 @@ export interface AccessRequestInput {
   captcha_token?: string;
 }
 
-export function useGate(): GateHook {
+// owner —— the owner's first name, for the "{owner} turned this code off" refusal.
+export function useGate(owner = ''): GateHook {
   const [code, setCodeState] = useState<SubmitState>(IDLE);
   const [byoai, setByoaiState] = useState<SubmitState>(IDLE);
   const [request, setRequestState] = useState<SubmitState>(IDLE);
+  const sayError = useSubmitErrorText();
+  const sayCode = useCodeRefusalText(owner, sayError);
 
   const submitCode = useCallback(async (
     code: string, visitorName: string, captchaToken = '',
   ): Promise<boolean> => {
-    return await runSubmit(setCodeState, async () => {
+    return await runSubmit(setCodeState, sayCode, async () => {
       const trimmedCode = code.trim();
       const trimmedName = visitorName.trim();
       const sess = await issueCodeSession({
@@ -139,11 +143,11 @@ export function useGate(): GateHook {
       });
       return true;
     });
-  }, []);
+  }, [sayCode]);
 
   const submitBYOAI = useCallback(
     async (input: BYOAISubmitInput): Promise<boolean> => {
-      return await runSubmit(setByoaiState, async () => {
+      return await runSubmit(setByoaiState, sayError, async () => {
         const sess = await issueBYOAISession({ byoai_provider: input.provider });
         await storeBYOAI({
           provider: input.provider,
@@ -159,11 +163,11 @@ export function useGate(): GateHook {
         return true;
       });
     },
-    [],
+    [sayError],
   );
 
   const submitRequest = useCallback(async (input: AccessRequestInput): Promise<boolean> => {
-    return await runSubmit(setRequestState, async () => {
+    return await runSubmit(setRequestState, sayError, async () => {
       const res = await fetch('/api/v1/access-requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -172,13 +176,16 @@ export function useGate(): GateHook {
       if (!res.ok) throw await requestError(res);
       return true;
     });
-  }, []);
+  }, [sayError]);
 
   return { code, byoai, request, submitCode, submitBYOAI, submitRequest };
 }
 
+// say —— turns a rejection into the sentence the door shows (submitErrorText, or the code door's
+// own wording from useCodeRefusalText).
 async function runSubmit(
   setState: (s: SubmitState) => void,
+  say: (e: unknown) => string,
   fn: () => Promise<boolean>,
 ): Promise<boolean> {
   setState({ busy: true, error: null, locked: false });
@@ -187,9 +194,50 @@ async function runSubmit(
     setState({ busy: false, error: null, locked: false });
     return ok;
   } catch (e) {
-    setState({ busy: false, error: submitErrorText(e), locked: isLocked(e) });
+    setState({ busy: false, error: say(e), locked: isLocked(e) });
     return false;
   }
+}
+
+// CODE_REFUSAL_KEYS —— the code refusals the visitor side already words (the picker's closed-code
+// notice says the same thing in the same words). A refusal not listed here gets the door's
+// generic line (useSubmitErrorText); the backend's English sentence is never shown.
+type RefusalKey = 'closed.invalid' | 'closed.revoked' | 'closed.expired' | 'full';
+
+const CODE_REFUSAL_KEYS = new Map<string, RefusalKey>([
+  ['code_invalid', 'closed.invalid'],
+  ['code_revoked', 'closed.revoked'],
+  ['code_expired', 'closed.expired'],
+  ['member_quota_reached', 'full'],
+]);
+
+function useCodeRefusalText(owner: string, sayError: (e: unknown) => string): (e: unknown) => string {
+  const t = useTranslations('visitor.visitorNamePicker');
+  const ownerWord = owner === '' ? t('ownerFallback') : owner;
+  return useCallback(
+    (e: unknown) => codeRefusalText(e, (k) => t(k, { owner: ownerWord }), sayError),
+    [t, ownerWord, sayError],
+  );
+}
+
+function codeRefusalText(
+  e: unknown, say: (k: RefusalKey) => string, sayError: (e: unknown) => string,
+): string {
+  const key = CODE_REFUSAL_KEYS.get(errorCodeOf(e));
+  return key === undefined ? sayError(e) : say(key);
+}
+
+// useSubmitErrorText —— a rejection in the page's language: a lock (too many tries, the check gets
+// you through) has its own line; everything else the generic one. The server's English sentence
+// is never shown (P-i18n); the code door's own refusals are worded by useCodeRefusalText.
+function useSubmitErrorText(): (e: unknown) => string {
+  const t = useTranslations('gate');
+  return useCallback((e: unknown) => t(isLocked(e) ? 'lock.tooMany' : 'common.checkFailed'), [t]);
+}
+
+function errorCodeOf(e: unknown): string {
+  if (typeof e !== 'object' || e === null || !('code' in e)) return '';
+  return typeof e.code === 'string' ? e.code : '';
 }
 
 // requestError —— reads the error envelope from the message door (code +
@@ -226,27 +274,5 @@ function envelopeOf(body: unknown): { code: string; message: string } {
 const LOCK_CODES = ['code_locked', 'request_flood'];
 
 function isLocked(e: unknown): boolean {
-  if (typeof e !== 'object' || e === null || !('code' in e)) return false;
-  return typeof e.code === 'string' && LOCK_CODES.includes(e.code);
-}
-
-// submitErrorText —— the backend wrote a sentence for the visitor to read
-// for every kind of rejection ("no such access code…", "this access code
-// was revoked…", "this code is full…"), so surface that sentence. Each one
-// points to a different next step, so this layer must not merge them
-// (F-D-6). Only fall back to a generic message when there's nothing to
-// get: something like `issue session: 403` gives the visitor nothing
-// (F-A-23).
-function submitErrorText(e: unknown): string {
-  const fromServer = serverMessageOf(e);
-  return fromServer !== '' ? fromServer : 'Couldn’t check that just now. Try again.';
-}
-
-// serverMessageOf —— the SDK attaches the envelope's message onto the
-// thrown Error. Type assertions are banned in this repo, so this narrows
-// step by step with in + typeof instead.
-function serverMessageOf(e: unknown): string {
-  if (typeof e !== 'object' || e === null || !('serverMessage' in e)) return '';
-  const msg: unknown = e.serverMessage;
-  return typeof msg === 'string' ? msg : '';
+  return LOCK_CODES.includes(errorCodeOf(e));
 }

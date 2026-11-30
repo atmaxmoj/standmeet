@@ -21,7 +21,8 @@ import { ToolCallCards } from './ToolCallCards.js';
 import { PartialNotice } from './PartialNotice.js';
 import { VisitorQuestion } from './ComposerAttachments.js';
 import type { Citation, Dialog, ToolThrobberView } from './use-chat.js';
-import { UNREACHABLE_CODE } from './dialog-stream.js';
+import { UNREACHABLE_CODE, type NoticeKey } from './dialog-stream.js';
+import { throbberText } from './throbber-label.js';
 
 export function ChatTranscript({ dialogs, onAsk, conversationID, noteEvent }: {
   dialogs: readonly Dialog[]; onAsk: (q: string) => void;
@@ -30,8 +31,10 @@ export function ChatTranscript({ dialogs, onAsk, conversationID, noteEvent }: {
   // history, or the agent won't know about it on the next turn (F-B-9).
   noteEvent?: (text: string) => void;
 }) {
+  // role="log" (polite): an answer mounts whole once its turn lands (pending renders no body), so a
+  // screen reader hears the answer, or the error that took its place, when the turn completes.
   return (
-    <div className="smc-transcript">
+    <div className="smc-transcript" role="log" aria-live="polite">
       {dialogs.map((d, i) => (
         <DialogCard
           key={d.id ?? i} dialog={d} onAsk={onAsk}
@@ -79,26 +82,31 @@ export function ChatProgress({ dialogs }: { dialogs: readonly Dialog[] }) {
   return last !== undefined && last.pending ? <ProgressLine dialog={last} /> : null;
 }
 
+// ProgressLine —— what is happening, in the visitor's words (which note it is reading, by title),
+// and under it how long this usually takes, so a wait reads as work and not as a hang.
 function ProgressLine({ dialog }: { dialog: Dialog }) {
+  const t = useChatT('transcript');
   return (
     <div className="smc-progress" data-testid="chat-progress">
       {dialog.currentTool !== null
         ? <ToolThrobber tool={dialog.currentTool} />
         : <ThinkingDots retrying={dialog.retrying} tool={null} />}
+      <p className="smc-progress-hint">{t('waitHint')}</p>
     </div>
   );
 }
 
 // ToolThrobber —— the progress line for the one tool the agent is currently
-// running. The label is already assembled in use-chat.
+// running, in the page's language (throbber-label parts).
 function ToolThrobber({ tool }: { tool: ToolThrobberView | null }) {
+  const t = useT();
   return tool === null ? null : (
     <div
       data-testid="tool-throbbers"
       className="smc-throbber"
     >
       <span data-testid={`tool-throbber-${tool.name}`}>
-        {tool.label}
+        {throbberText(tool.parts, t)}
         <span className="sm-dot">·</span>
         <span className="sm-dot">·</span>
         <span className="sm-dot">·</span>
@@ -111,13 +119,14 @@ function ToolThrobber({ tool }: { tool: ToolThrobberView | null }) {
 // tool). The word rotates every 3 seconds; retrying always shows.
 function ThinkingDots({ retrying, tool }: { retrying: boolean; tool: ToolThrobberView | null }) {
   const word = useThinkingWord();
+  const t = useChatT('transcript');
   return tool !== null ? null : (
     <div
       className="smc-thinking"
       data-testid="answer-pending"
       data-retrying={String(retrying)}
     >
-      {retrying ? 'retrying' : word}{' '}
+      {retrying ? t('retrying') : word}{' '}
       <span className="sm-dot">·</span><span className="sm-dot">·</span><span className="sm-dot">·</span>
     </div>
   );
@@ -143,6 +152,7 @@ function AnswerView({ answer }: { answer: Dialog['answer'] }) {
   const known = useKnownErrorText(answer.errorCode);
   const paras = known !== null && answer.notice === undefined ? [known] : answer.paras;
   const notice = known !== null && answer.notice !== undefined ? known : answer.notice;
+  const stopLine = useNoticeText(answer.noticeKey);
   return (
     <div className="smc-answer" data-testid="answer-body" data-error-code={answer.errorCode ?? ''}>
       {paras.map((p, i) => (
@@ -150,10 +160,29 @@ function AnswerView({ answer }: { answer: Dialog['answer'] }) {
           <ChatMarkdown source={p} />
         </div>
       ))}
-      <PartialNotice notice={notice} />
+      <PartialNotice notice={notice ?? stopLine} />
+      <ClosedSourceAsk citations={answer.citations} />
       <CitationsList citations={answer.citations} />
     </div>
   );
+}
+
+// useNoticeText —— the product's stop line (dialog-stream's noticeKey) in the visitor's language.
+function useNoticeText(key: NoticeKey | undefined): string | undefined {
+  const t = useT();
+  return key === undefined ? undefined : t(key);
+}
+
+// ClosedSourceAsk —— the answer leans on a note this visitor cannot open: say so where they are
+// reading, with the one way to get it (ask for access), instead of a link that lands on a lock.
+function ClosedSourceAsk({ citations }: { citations?: readonly Citation[] }) {
+  const t = useChatT('transcript');
+  return citations?.some((c) => c.locked === true) === true ? (
+    <p className="smc-closed-source" data-testid="answer-closed-source">
+      <span>{t('closedSource')}</span>{' '}
+      <a href="/gate#request" className="smc-closed-source-ask smc-g-next">{t('askAccess')}</a>
+    </p>
+  ) : null;
 }
 
 // KEY_LOST_CODES —— the visitor's own key didn't reach the provider: this browser can't read the
@@ -176,9 +205,8 @@ function CitationsList({ citations }: { citations?: readonly Citation[] }) {
   const t = useChatT('transcript');
   return citations && citations.length > 0 ? (
     <details className="smc-citations" data-testid="citations">
-      <summary>
-        {t('references', { count: String(citations.length) })}
-        <span className="smc-citations-caret">›</span>
+      <summary className="smc-citations-summary">
+        <span className="smc-g-more">{t('references', { count: String(citations.length) })}</span>
       </summary>
       <ul className="smc-citation-list">
         {citations.map((c) => <CitationRow key={c.path} c={c} />)}
@@ -190,11 +218,44 @@ function CitationsList({ citations }: { citations?: readonly Citation[] }) {
 // EXCERPT_CHARS —— how much of an unaddressable citation (a post) shows in place of a link.
 const EXCERPT_CHARS = 120;
 
+// CitationRow —— one source. A source this visitor cannot open is marked before they click, and is
+// not a link (a link would land on a locked page).
 function CitationRow({ c }: { c: Citation }) {
   const href = useCitationHref()(c);
+  return c.locked === true ? <LockedCitationRow c={c} /> : <OpenCitationRow c={c} href={href} />;
+}
+
+function LockedCitationRow({ c }: { c: Citation }) {
+  const t = useChatT('transcript');
+  return (
+    <li>
+      <span className="smc-citation is-locked" data-testid="citation-row" data-citation-path={c.path}>
+        <span>{genreWord(t, c.genre)}</span>
+        <span className="smc-faint">·</span>
+        <span>{c.title}</span>
+        <a href="/gate#request" className="smc-citation-lock smc-g-next">{t('needsCode')}</a>
+      </span>
+    </li>
+  );
+}
+
+// genreWord —— the reader's word for a source's kind (essay, note, piece, post), not the storage name.
+type GenreKey = 'genreWriting' | 'genreWiki' | 'genreOutput' | 'genrePost';
+
+function genreWord(t: (key: GenreKey) => string, genre: string): string {
+  const key = GENRE_WORD[genre];
+  return key === undefined ? genre : t(key);
+}
+
+const GENRE_WORD: Record<string, GenreKey> = {
+  writing: 'genreWriting', wiki: 'genreWiki', output: 'genreOutput', post: 'genrePost',
+};
+
+function OpenCitationRow({ c, href }: { c: Citation; href: string }) {
+  const t = useChatT('transcript');
   const label = (
     <>
-      <span data-testid={`citation-genre-${c.genre}`}>{c.genre}</span>
+      <span data-testid={`citation-genre-${c.genre}`}>{genreWord(t, c.genre)}</span>
       <span className="smc-faint">·</span>
       <span>{c.title}</span>
     </>
@@ -216,12 +277,11 @@ function CitationRow({ c }: { c: Citation }) {
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="smc-citation"
+        className="smc-citation smc-citation-out smc-g-out"
         data-testid="citation-row"
         data-citation-path={c.path}
       >
         {label}
-        <span className="smc-citation-out">↗</span>
       </a>
     </li>
   );

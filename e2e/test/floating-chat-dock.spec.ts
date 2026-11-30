@@ -96,7 +96,7 @@ test.describe('FloatingChatDock on writings/wiki pages', () => {
 
   // #36: asking from the doc-page floating dock → the turn request carries the
   // current doc's doc_context (plumbing; reference quality is covered by eval).
-  test('location-aware: dock turn 带当前 doc 的 doc_context', dockSendsDocContext);
+  test('location-aware: the wiki reader chat turn 带当前 doc 的 doc_context', dockSendsDocContext);
 });
 
 async function dockFullFlow({ page }: { page: Page }): Promise<void> {
@@ -124,7 +124,7 @@ async function dockFullFlow({ page }: { page: Page }): Promise<void> {
   // handled by citation-row (data-citation-path) below.
   await expect(panel.getByTestId('retrieval-summary'))
     .toBeVisible({ timeout: 20_000 });
-  await expect(panel.getByTestId('retrieval-summary')).toContainText('searched');
+  await expect(panel.getByTestId('retrieval-summary')).toContainText('read 1 of the notes');
   // corpus_read renders no card (Citation handles it); citations appear.
   await expect(panel.getByTestId('tool-card-corpus_read')).toHaveCount(0);
   await expect(panel.getByTestId('citations')).toBeVisible();
@@ -151,12 +151,13 @@ async function dockSendsDocContext({ page }: { page: Page }): Promise<void> {
   });
   await openReader(page, '/wiki/projects/lucerna');
   await expect(page.getByTestId('wiki-landing')).toBeVisible({ timeout: 5_000 });
-  await page.getByTestId('floating-dock-pill').click();
-  const input = page.getByTestId('floating-chat-panel').getByTestId('chat-input-field');
+  // The wiki reader asks through its own chat (`reader-chat`), not the floating pill: b8bc17676
+  // replaced the pill there with one SDK chat pinned to the bottom. It carries the doc context.
+  const chat = page.getByTestId('reader-chat');
+  const input = chat.getByTestId('chat-input-field');
   await input.fill('tell me more about this');
   await input.press('Enter');
-  await expect(page.getByTestId('floating-chat-panel').getByTestId('answer-body'))
-    .toBeVisible({ timeout: 15_000 });
+  await expect(chat.getByTestId('answer-body')).toBeVisible({ timeout: 15_000 });
   // turnBody is only assigned inside the route closure → TS's control-flow analysis
   // narrows it to null; explicitly cast it back to the union at the read site.
   expect((turnBody as TurnBody | null)?.doc_context).toMatchObject({

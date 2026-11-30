@@ -16,7 +16,10 @@ import { gotoAdminSection } from '@/fixtures/navigate';
 let o: LoopOwner;
 const byDay: Record<'d0' | 'd1' | 'd2', string[]> = { d0: [], d1: [], d2: [] };
 
-const day = (back: number): string => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+// The days are counted back from the moment the rows were seeded, not from "now": a run that crosses
+// UTC midnight between seeding and asserting would otherwise ask for the wrong day's group.
+let seededAt = Date.now();
+const day = (back: number): string => new Date(seededAt - back * 86_400_000).toISOString().slice(0, 10);
 
 function postings(tag: string): Posting[] {
   return [1, 2].map((n) => ({
@@ -31,6 +34,7 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 test.beforeAll(async ({ playwright }) => {
   test.setTimeout(600_000);
   o = await setupLoopOwner(playwright, 'jobshistory');
+  seededAt = Date.now();
   for (const [key, back] of [['d2', 2], ['d1', 1], ['d0', 0]] as const) {
     const recorded = await jobsRecord(o, postings(key));
     byDay[key] = recorded.map((r) => r.job_seen_id);
@@ -59,7 +63,10 @@ test('8.3.b — the panel shows a posting from two days ago under its day, with 
   await jobsAnnotate(o, id, { score: 4, reason: 'ZEBRAREASON thin overlap', deductions: [{ points: -2, why: 'ZEBRAWHY on-site five days' }] });
   await gotoAdminSection(page, 'listings');
   await page.getByTestId('listings-view-history').click();
-  const dayGroup = page.getByTestId(`listings-history-day-${day(2)}`);
+  // The panel groups by the browser's own calendar day, so the day names are worked out in the page.
+  const [twoAgo, today] = await page.evaluate(
+    (at) => [2, 0].map((back) => new Date(at - back * 86_400_000).toLocaleDateString('en-CA')), seededAt);
+  const dayGroup = page.getByTestId(`listings-history-day-${twoAgo}`);
   await expect(dayGroup, 'the day two days ago has its own group').toBeVisible({ timeout: 15_000 });
   const row = dayGroup.getByTestId(`history-row-${id}`);
   await expect(row, 'the posting sits under its day').toContainText('History Engineer d21');
@@ -67,7 +74,7 @@ test('8.3.b — the panel shows a posting from two days ago under its day, with 
   const detail = page.getByTestId(`history-detail-${id}`);
   await expect(detail).toContainText('ZEBRAREASON');
   await expect(detail).toContainText('ZEBRAWHY');
-  await expect(page.getByTestId(`listings-history-day-${day(0)}`).getByTestId(`history-row-${id}`), 'not under today').toHaveCount(0);
+  await expect(page.getByTestId(`listings-history-day-${today}`).getByTestId(`history-row-${id}`), 'not under today').toHaveCount(0);
 });
 
 test('paging three at a time loses nothing and repeats nothing; newest first', async () => {

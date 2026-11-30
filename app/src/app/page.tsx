@@ -70,7 +70,9 @@ export default async function Root({ searchParams }: { searchParams: Promise<Sea
       {/* The only signal this surface has. The backend's `/homepage` route is a liveness probe
           the middleware fires on every request to `/`, person or not, so it cannot be counted
           (see monitor/mw/routes.go). */}
-      <TrackVisit surface="index" scroll />
+      {/* banner={false}: each view puts the consent bar inside its own layout (the chat room is a
+          full-height column; a bar above it pushed the footnote off the bottom). */}
+      <TrackVisit surface="index" scroll banner={false} />
       <VisitorRoot
         name={instance.name} handle={instance.handle}
         hasCode={hasCode} hasQuestion={hasQuestion}

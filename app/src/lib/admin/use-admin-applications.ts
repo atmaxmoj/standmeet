@@ -42,7 +42,8 @@ export function useAdminApplications(): ApplicationsHook {
     rows: page.items,
     total: page.total,
     loading: page.status === 'idle' || page.status === 'loading',
-    error: page.status === 'error' ? page.error ?? 'load failed' : null,
+    // usePaged already says a failure in the page's language.
+    error: page.status === 'error' ? page.error : null,
     query: page.params.q ?? '',
     setQuery: (q) => page.setParams({ q }),
     page,

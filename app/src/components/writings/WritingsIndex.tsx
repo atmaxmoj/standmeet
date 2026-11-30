@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useCorpusHref } from '@/lib/corpus/use-corpus-href';
 import type { WritingView } from '@/lib/api/public';
@@ -17,15 +17,16 @@ import { WritingsScrollLoader } from '@/components/writings/WritingsScrollLoader
 import { WritingCardLead, WritingRow } from '@/components/writings/WritingCards';
 import { FloatingChatDock } from '@standmeet/sdk';
 import { SessionStrip } from '@/components/visitor/SessionStrip';
-import { LocaleSwitch } from '@/components/page/LocaleSwitch';
 import { useWritingsFeed } from '@/lib/writings/use-writings-feed';
 
 interface Props {
   initialWritings: WritingView[];
   initialCursor?: string;
+  // handle —— the owner's name, for "an AI answers from what {handle} has written".
+  handle: string;
 }
 
-export function WritingsIndex({ initialWritings, initialCursor }: Props) {
+export function WritingsIndex({ initialWritings, initialCursor, handle }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const activeTag = params.get('tag');
@@ -36,8 +37,7 @@ export function WritingsIndex({ initialWritings, initialCursor }: Props) {
   return (
     <div className="min-h-screen bg-(--color-paper) text-(--color-ink) font-serif">
       <SessionStrip />
-      <WritingsTopBar />
-      <main className="max-w-[1080px] mx-auto px-6 lg:px-0 pb-24">
+      <main className="w-full pt-12 pb-24">
         <WritingsIndexHeader
           writings={feed.writings}
           activeTag={activeTag}
@@ -46,7 +46,7 @@ export function WritingsIndex({ initialWritings, initialCursor }: Props) {
         />
         <WritingsIndexBody activeTag={activeTag} writings={filtered} onPickTag={pickTag} />
         <WritingsScrollLoader done={feed.done} loading={feed.loading} onHit={feed.loadMore} />
-        <AskCorpusCTA hasWritings={feed.writings.length > 0} />
+        <AskCorpusCTA hasWritings={feed.writings.length > 0} handle={handle} />
         <RecommendedRail writings={feed.writings} />
       </main>
       <FloatingChatDock />
@@ -59,28 +59,28 @@ export function WritingsIndex({ initialWritings, initialCursor }: Props) {
 // shown only when there are articles (an empty corpus shows no pointer).
 // Design source: the closing section of docs/design/project/blog.js
 // IndexView.
-function AskCorpusCTA({ hasWritings }: { hasWritings: boolean }) {
+function AskCorpusCTA({ hasWritings, handle }: { hasWritings: boolean; handle: string }) {
   const t = useTranslations('writings.index');
   return hasWritings ? (
-    <section className="mt-24 pt-10 border-t border-(--color-rule)">
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-10 items-baseline">
-        <div>
-          <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
+    <section className="mt-24 pt-8 border-t border-(--color-rule)">
+      <div className="grid grid-cols-1 lg:grid-cols-9 gap-x-(--grid-gutter) gap-y-8 items-baseline">
+        <div className="lg:col-span-5 min-w-0">
+          <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2">
             {t('orSkipTheReading')}
-          </div>
-          <h3 className="font-serif text-(--color-ink) text-[30px] leading-[1.15] tracking-[-0.012em] font-normal">
-            {t('askHeading')}<span className="text-(--color-accent)">.</span>
+          </h2>
+          <h3 className="font-serif text-(--color-ink) text-display tracking-[-0.012em] font-normal">
+            {t('askHeading')}<span className="text-(--color-ink)">.</span>
           </h3>
-          <p className="reading text-(--color-muted) mt-3 text-[17px]">
-            {t('askBody')}
+          <p className="font-serif text-body text-(--color-muted) mt-3">
+            {t('askBody', { handle })}
           </p>
         </div>
-        <div className="md:pl-10">
+        <div className="lg:col-span-4 min-w-0">
           <Link
             href="/"
-            className="mono text-[11px] tracking-[0.16em] uppercase text-(--color-ink) border border-(--color-ink) px-4 py-3 inline-block hover:bg-(--color-ink) hover:text-(--color-paper) transition-colors"
+            className="sm-hit inline-flex items-center mono text-meta tracking-[0.16em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2 transition-colors"
           >
-            <span data-testid="writings-ask-cta">{t('openTheChat')}</span>
+            <span data-testid="writings-ask-cta" className="sm-g-next">{t('openTheChat')}</span>
           </Link>
         </div>
       </div>
@@ -93,10 +93,10 @@ function RecommendedRail({ writings }: { writings: WritingView[] }) {
   const recommended = writings.slice(0, 2);
   return recommended.length >= 2 ? (
     <section className="mt-16 pt-8 border-t border-(--color-rule)">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-5">
+      <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-5">
         {t('ifYouOnlyReadTwo')}
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      </h2>
+      <div className="grid grid-cols-1 md:grid-cols-12 lg:grid-cols-9 gap-x-(--grid-gutter) gap-y-6">
         {recommended.map((w) => (
           <RecommendedCard key={w.slug} writing={w} />
         ))}
@@ -111,13 +111,14 @@ function RecommendedCard({ writing }: { writing: WritingView }) {
   return (
     <Link
       href={href({ genre: 'writing', slug: writing.slug })}
-      className="block border border-(--color-rule) rounded-[3px] p-5 hover:border-(--color-ink) transition-colors"
+      // A rule above, no box: a box's padding would start the title off the column line.
+      className="sm-hit block md:col-span-6 lg:col-span-4 min-w-0 border-t border-(--color-rule) pt-4 hover:border-(--color-ink) transition-colors"
     >
-      <h4 className="font-serif text-[18px] text-(--color-ink) font-normal leading-[1.3] mb-2">
+      <h3 className="font-serif text-lead text-(--color-ink) font-normal mb-2">
         {writing.title}
-      </h4>
-      <p className="reading text-[14px] text-(--color-muted) line-clamp-2">{writing.excerpt}</p>
-      <div className="mono text-[10px] tracking-[0.12em] text-(--color-faint) mt-3">
+      </h3>
+      <p className="font-serif text-small text-(--color-muted) line-clamp-2">{writing.excerpt}</p>
+      <div className="mono text-meta tracking-[0.12em] text-(--color-faint) mt-3">
         {t('readMinutes', { minutes: writing.read_minutes })}
       </div>
     </Link>
@@ -142,29 +143,6 @@ function navigateTag(router: ReturnType<typeof useRouter>, tag: string | null) {
   router.push('/writings' + (suffix ? '?' + suffix : ''));
 }
 
-function WritingsTopBar() {
-  const t = useTranslations('writings');
-  return (
-    // relative sm-z-raised: the language menu opens over the list (see WikiTopBar).
-    <header className="relative sm-z-raised flex items-center justify-between px-6 lg:px-10 pt-6 pb-4">
-      <div className="mono text-[11px] tracking-[0.14em] uppercase flex items-baseline gap-3">
-        <Link href="/" className="text-(--color-ink)">{t('common.brand')}</Link>
-        <span className="text-(--color-faint) mx-1">·</span>
-        <span className="text-(--color-accent)">{t('common.writings')}</span>
-      </div>
-      <span className="inline-flex items-baseline gap-5">
-        <LocaleSwitch />
-        <Link
-          href="/"
-          className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
-        >
-          {t('index.chat')}
-        </Link>
-      </span>
-    </header>
-  );
-}
-
 function WritingsIndexHeader({
   writings, activeTag, onPickTag, filteredCount,
 }: {
@@ -174,7 +152,8 @@ function WritingsIndexHeader({
   onPickTag: (t: string | null) => void;
 }) {
   return (
-    <section className="pt-12 lg:pt-16 pb-8 border-b border-(--color-rule)">
+    // No top padding: main's pt-12 is the one step down to the eyebrow, level with the rail (/wiki too).
+    <section className="pb-8 border-b border-(--color-rule)">
       <WritingsTitleBlock />
       <WritingsTagBar
         writings={writings}
@@ -190,11 +169,11 @@ function WritingsTitleBlock() {
   const t = useTranslations('writings.index');
   return (
     <>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-5">{t('essays')}</div>
-      <h1 className="font-serif text-(--color-ink) text-[clamp(48px,7vw,80px)] font-[380] tracking-[-0.022em] leading-[0.98]">
-        {t('title')}<span className="text-(--color-accent)">.</span>
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-5">{t('essays')}</div>
+      <h1 className="font-serif text-(--color-ink) text-hero font-[380] tracking-[-0.022em]">
+        {t('title')}<span className="text-(--color-ink)">.</span>
       </h1>
-      <p className="italic text-(--color-muted) mt-5 max-w-[34em] text-[21px] leading-[1.45] font-[380]">
+      <p className="italic text-(--color-muted) mt-5 max-w-[34em] text-lead font-[380]">
         {t('lede')}
       </p>
     </>
@@ -210,18 +189,22 @@ function WritingsTagBar({
   onPickTag: (t: string | null) => void;
 }) {
   const t = useTranslations('writings.index');
+  // clear hides itself once no tag is picked: focus goes to the first chip ("all"), never <body>.
+  const chips = useRef<HTMLDivElement>(null);
+  const clear = () => { onPickTag(null); chips.current?.querySelector('button')?.focus(); };
   return (
     <div className="mt-8">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-3 flex items-baseline justify-between flex-wrap gap-2">
+      {/* The kicker sits farther from the chips (16px) than the chips sit from each other (8px). */}
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-4 flex items-baseline justify-between flex-wrap gap-2">
         <span>{t('browseByTag')}</span>
         <ClearTagButton
           activeTag={activeTag}
           filteredCount={filteredCount}
           totalCount={writings.length}
-          onClear={() => onPickTag(null)}
+          onClear={clear}
         />
       </div>
-      <TagChipRow writings={writings} active={activeTag} onPick={onPickTag} />
+      <div ref={chips}><TagChipRow writings={writings} active={activeTag} onPick={onPickTag} /></div>
     </div>
   );
 }
@@ -235,15 +218,24 @@ function ClearTagButton({
   onClear: () => void;
 }) {
   const t = useTranslations('writings.index');
-  return activeTag ? (
-    <button
-      type="button"
-      onClick={onClear}
-      className="text-(--color-faint) hover:text-(--color-ink) lowercase tracking-[0.06em] text-[10px]"
-    >
-      {t('clear', { filtered: filteredCount, total: totalCount })}
-    </button>
-  ) : null;
+  // The count is a status line of its own (always mounted, so a change is read); the button keeps
+  // fixed words and only clears. The button stays mounted (visibility:hidden with no tag, which
+  // also takes it out of focus and the a11y tree), so its row keeps one height and the chips below
+  // never move when a tag is picked.
+  return (
+    <span className="inline-flex items-baseline gap-x-4 lowercase tracking-[0.06em] text-meta">
+      <span role="status" className="text-(--color-muted)">
+        {activeTag ? t('showing', { filtered: filteredCount, total: totalCount }) : null}
+      </span>
+      <button
+        type="button"
+        onClick={onClear}
+        className={`sm-hit inline-flex items-center text-(--color-ink) underline underline-offset-4 hover:decoration-2 ${activeTag ? '' : 'invisible'}`}
+      >
+        {t('clear')}
+      </button>
+    </span>
+  );
 }
 
 function TagChipRow({
@@ -257,9 +249,9 @@ function TagChipRow({
   const counts = countTags(writings);
   const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   return (
-    <div className="flex flex-wrap items-baseline gap-1.5" data-testid="writings-tag-row">
+    <div className="flex flex-wrap items-baseline gap-2" data-testid="writings-tag-row">
       <ChipButton active={!active} onClick={() => onPick(null)}>
-        {t('all')} <span className="ml-1 opacity-60 tabular-nums">{writings.length}</span>
+        {t('all')} <span className={COUNT_CLS}>{writings.length}</span>
       </ChipButton>
       {tags.map((tag) => (
         <ChipButton
@@ -268,7 +260,7 @@ function TagChipRow({
           testid={`writings-tag-${tag}`}
           onClick={() => onPick(active === tag ? null : tag)}
         >
-          {tag} <span className="ml-1 opacity-60 tabular-nums">{counts.get(tag) ?? 0}</span>
+          {tag} <span className={COUNT_CLS}>{counts.get(tag) ?? 0}</span>
         </ChipButton>
       ))}
     </div>
@@ -281,6 +273,10 @@ function countTags(writings: WritingView[]): Map<string, number> {
   return counts;
 }
 
+// A chip's count: solid faint text, never opacity on text (round 16 F5). On the picked chip (ink
+// ground, aria-pressed) faint has no contrast, so the count turns paper there.
+const COUNT_CLS = 'ml-1 tabular-nums text-(--color-faint) group-aria-pressed:text-(--color-paper)';
+
 function ChipButton({
   active, onClick, testid, children,
 }: { active: boolean; onClick: () => void; testid?: string; children: React.ReactNode }) {
@@ -292,7 +288,8 @@ function ChipButton({
       type="button"
       onClick={onClick}
       data-testid={testid}
-      className={`mono text-[10.5px] tracking-[0.05em] uppercase border px-2 py-0.5 rounded-[2px] ${cls}`}
+      aria-pressed={active}
+      className={`group sm-hit inline-flex items-center mono text-meta tracking-[0.05em] uppercase border px-2 py-1 rounded-[2px] ${cls}`}
     >
       {children}
     </button>
@@ -314,8 +311,8 @@ function WritingsIndexBody({
 function EmptyState() {
   const t = useTranslations('writings.index');
   return (
-    <section className="py-20 text-center" data-testid="writings-empty">
-      <p className="italic text-(--color-muted) text-[18px]">{t('empty')}</p>
+    <section className="py-24 text-center" data-testid="writings-empty">
+      <p className="italic text-(--color-muted) text-lead">{t('empty')}</p>
     </section>
   );
 }
@@ -355,11 +352,11 @@ function LeadAndArchiveContent({
   return (
     <>
       <section className="pt-12">
-        <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-7">{t('mostRecent')}</div>
+        <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-8">{t('mostRecent')}</h2>
         <WritingCardLead writing={lead} onPickTag={onPickTag} />
       </section>
       <section className="mt-4">
-        <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">{t('archive')}</div>
+        <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2">{t('archive')}</h2>
         {rest.map((w, i) => <WritingRow key={w.slug} writing={w} idx={i + 2} />)}
       </section>
     </>
@@ -369,15 +366,15 @@ function LeadAndArchiveContent({
 function FilteredList({ tag, writings }: { tag: string; writings: WritingView[] }) {
   const t = useTranslations('writings.index');
   return (
-    <section className="pt-10">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2 flex items-baseline gap-3">
+    <section className="pt-12">
+      <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2 flex items-baseline gap-3">
         <span>{t('filteredBy')}</span>
-        <span className="text-(--color-accent)">#{tag}</span>
+        <span className="text-(--color-muted)">#{tag}</span>
         <span className="text-(--color-faint)">·</span>
         <span className="tabular-nums">
           {t('essayCount', { count: writings.length })}
         </span>
-      </div>
+      </h2>
       <div>
         {writings.map((w, i) => <WritingRow key={w.slug} writing={w} idx={i + 1} />)}
       </div>

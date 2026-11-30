@@ -6,7 +6,6 @@
     "empty": "sin pines aún — esta sección está oculta en la página.",
     "unpin": "desfijar",
     "add": "+ fijar entrada publicada",
-    "close": "× cerrar",
     "noneToPin": "nada para fijar — publique una entrada de corpus primero."
   },
   "saveBar": {
@@ -51,7 +50,7 @@
     "verifyFailed": "No se pudo verificar este dominio. Inténtalo de nuevo.",
     "inputPlaceholder": "tudominio.com",
     "checking": "comprobando…",
-    "verifyDns": "verificar dns ↗",
+    "verifyDns": "verificar dns",
     "badgeUnset": "○ sin definir · usando predeterminado",
     "badgeVerified": "● verificado · en vivo",
     "badgePending": "◐ añadiendo a la lista de permitidos…",
@@ -145,29 +144,28 @@
     "rename": "rename",
     "renamed": "renamed to /p/{slug}",
     "saveName": "save",
-    "nameSaved": "✓ saved",
+    "nameSaved": "saved",
     "slugPrefix": "/p/",
-    "publish": "construir + publicar →",
+    "publish": "construir + publicar",
     "published": "Página publicada",
+    "publishingKeepOpen": "publishing — keep this tab open until it's live",
     "buildRunning": "construyendo…",
     "buildBuilt": "construido",
     "buildFailed": "construcción fallida",
-    "buildPreview": "compilar vista previa →",
-    "newPage": "＋ Nueva página",
+    "newPage": "+ Nueva página",
     "homepage": {
       "title": "Tu página de inicio",
-      "hint": "la página servida en / — se edita como cualquier microsite",
-      "edit": "editar inicio →"
+      "hint": "la página servida en / — se edita como cualquier microsite"
     },
     "previewEmpty": "Sin build — compila para previsualizar",
     "homepageBadge": "página de inicio",
     "edit": "editar",
-    "backToList": "← Todas las páginas",
+    "backToList": "Todas las páginas",
     "viewCode": "código",
     "viewSplit": "dividido",
     "viewRender": "vista",
     "addFile": "añadir archivo",
-    "needSlug": "↑ primero nombra la página",
+    "needSlug": "primero nombra la página",
     "staged": "Compilado — vista previa abajo",
     "stagingLabel": "vista previa de staging — aún no publicada",
     "boundNone": "ninguno",
@@ -179,6 +177,8 @@
     "byoaiVoid": "byok · decidido por el código",
     "takeDown": "quitar",
     "tookDown": "/p/{slug} ya no se sirve",
+    "putBack": "put it back",
+    "backLive": "/p/{slug} is live again",
     "delete": "eliminar",
     "deleted": "/p/{slug} se ha ido",
     "byoaiNote": "Se aplica solo cuando nadie presenta un código. Un lector que llega con un código está limitado por ese código y esta configuración no se aplica.",
@@ -214,7 +214,14 @@
     "seoUpdated": "SEO actualizado",
     "seoTitlePlaceholder": "título de página (pestaña del navegador + búsqueda)",
     "seoDescPlaceholder": "descripción de una línea para resultados de búsqueda",
-    "seoImagePlaceholder": "URL de imagen de tarjeta (og:image)"
+    "seoImagePlaceholder": "URL de imagen de tarjeta (og:image)",
+    "seoTitleLabel": "title in search results",
+    "seoDescLabel": "description in search results",
+    "seoImageLabel": "picture when the link is shared",
+    "pageNameLabel": "short name",
+    "trashed": "/p/{slug} moved to the trash",
+    "restore": "restore",
+    "restored": "/p/{slug} is back"
   },
   "assets": {
     "searchPlaceholder": "buscar por nombre de archivo",
@@ -224,11 +231,16 @@
     "delete": "eliminar",
     "deleted": "movido a la papelera por 90 días",
     "upload": "Añadir recurso",
+    "uploading": "uploading…",
     "uploaded": "Recurso añadido",
-    "kicker": "recursos · activos"
+    "kicker": "recursos · activos",
+    "count": "{n, plural, one {# file} other {# files}}",
+    "unused": "not used anywhere",
+    "usedBy": "in use by {n, plural, one {# note or page} other {# notes and pages}}"
   },
   "data": {
     "slugPath": "/p/{slug}",
+    "docFrom": "from {author} · {date}",
     "intro": "Cada microsite tiene su propio almacén de datos en el que los visitantes pueden escribir: un recuento de votos, una hoja de inscripción. Abre uno para ver su contenido, eliminar un documento o vaciar el almacén.",
     "empty": "Aún no hay microsites: un almacén de datos aparece cuando creas una página.",
     "error": "no se pudieron cargar tus microsites: recarga para intentarlo de nuevo.",
@@ -241,10 +253,82 @@
     "pending": "Esperando revisión",
     "approve": "Aprobar",
     "approved": "Aprobado: los visitantes ya lo ven",
-    "clear": "vaciar almacén",
+    "clear": "borrar todas las entradas",
     "cleared": "almacén vaciado",
     "delete": "eliminar",
     "docDeleted": "documento eliminado",
     "kicker": "recursos · datos"
+  },
+  "writingCheck": {
+    "needBoth": "Add a short name and a title to save.",
+    "needSlug": "Add a short name to save.",
+    "needTitle": "Add a title to save."
+  },
+  "pagesView": {
+    "intro": "Pages people land on. Your homepage is one of them. For each page, two questions: which version is live now, and who can open it.",
+    "empty": "No pages yet besides your homepage. A page lives at its own address, /p/short-name — for one person, one event, one talk.",
+    "columns": {
+      "page": "page",
+      "live": "what's live",
+      "who": "who can open",
+      "actions": ""
+    },
+    "homeAddress": "served at /",
+    "face": {
+      "live": {
+        "state": "live",
+        "why": "Visitors see the version from {date}.",
+        "cta": "edit"
+      },
+      "building": {
+        "state": "building",
+        "why": "A new version is being built. Visitors still see the live one.",
+        "cta": "watch it"
+      },
+      "ready": {
+        "state": "ready, not live",
+        "why": "A new version is built and waiting. Visitors still see the old one.",
+        "cta": "look, then publish"
+      },
+      "failed": {
+        "state": "build failed",
+        "why": "The newest build did not finish, so it is not live. Open the page to see why. Visitors still see the live version, if there is one.",
+        "cta": "fix and try again"
+      },
+      "off": {
+        "state": "not live",
+        "why": "Visitors can't open it. The page and its versions are kept.",
+        "cta": "put it live"
+      },
+      "default": {
+        "state": "the starter page",
+        "why": "Visitors see the built-in homepage until you publish your own.",
+        "cta": "make your own"
+      }
+    },
+    "who": {
+      "everyone": "everyone",
+      "everyoneAndCodes": "everyone, and people with {codes}",
+      "codes": "people with {codes}",
+      "nobody": "nobody yet",
+      "nobodyWhy": "Bind a code to it, or open it to everyone below."
+    }
+  },
+  "seeAs": {
+    "intro": "Pick who you are, and see what that person sees when they arrive.",
+    "chooseWho": "who are you?",
+    "noCode": "No code",
+    "noCodeLine": "someone who found your page",
+    "codeLine": "{code} · until {date}",
+    "codeLineNoEnd": "{code} · no end date",
+    "ownKey": "Their own key",
+    "ownKeyLine": "no code, pays for their own AI",
+    "frameTitle": "what they see first",
+    "noCodeBanner": "no code",
+    "noCodeState": "only with their own key",
+    "noCodeWhy": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "canRead": "They can read: {scope}.",
+    "scopeOwnKey": "only what everyone can read",
+    "scopeCode": "what the role {role} allows"
   }
 }

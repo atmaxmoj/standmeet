@@ -18,6 +18,7 @@
 // assertion separately; this test first pins down the "connected from the UI" main path.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -49,27 +50,27 @@ test.describe('supplier · assemble a supplier from the admin UI', () => {
     adminPage: page,
   }) => {
     // adminPage lands on admin; navigate into the suppliers section from a known entry point (not page.goto).
-    await page.getByTestId('admin-nav-suppliers').click();
+    await (await revealAdminNavItem(page, 'suppliers')).click();
 
-    // The suppliers section lists categories; the calendar row is the supplier row that
-    // "has a Connect button" (the booker block row has no Connect, which is how it's
-    // distinguished from block-row-calendar.book). Not yet connected.
-    const card = page.getByRole('listitem')
-      .filter({ hasText: /calendar/i })
-      .filter({ has: page.getByRole('button', { name: /connect|连接/i }) });
+    // The suppliers section lists one card per service (supplier-row-<id>); the calendar one is the
+    // Google Calendar card. Not yet connected.
+    const card = page.getByTestId('supplier-row-google-calendar');
     await expect(card).toBeVisible();
-    await expect(card.getByText(/not connected|未连接/i)).toBeVisible();
+    await expect(card.getByTestId('supplier-status')).toHaveText(/^(not connected|未连接)$/i);
+
+    // Every card starts closed: its form sits behind the card's "connect" toggle.
+    await card.getByTestId('supplier-connect-toggle').click();
 
     // Owner fills in their own OAuth client credentials on the card (filled through the UI, no env fallback).
     await card.getByTestId('supplier-field-client_id').fill('mock-client-id');
     await card.getByTestId('supplier-field-client_secret').fill('mock-client-secret');
 
     // Click Connect -> OAuth flow (mock) -> back to the suppliers section.
-    await card.getByRole('button', { name: /connect|连接/i }).click();
+    await card.getByTestId('supplier-connect-button').click();
     await page.waitForURL('**/admin/suppliers**');
 
-    // Assembly succeeded: the card now reads Connected. Whole-text match: the card's tool
-    // descriptions ("Ask the connected calendar…") also contain the word.
-    await expect(card.getByText(/^(connected|已连接)$/i)).toBeVisible();
+    // Assembly succeeded: the card now reads Connected. Whole-text match on the status word: the
+    // card's tool descriptions ("Ask the connected calendar…") also contain the word.
+    await expect(card.getByTestId('supplier-status')).toHaveText(/^(connected|已连接)$/i);
   });
 });

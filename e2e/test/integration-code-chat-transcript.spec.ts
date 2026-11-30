@@ -107,9 +107,10 @@ async function openLatestTranscript(
   await gotoAdminSection(page, 'conversations');
   await page.waitForURL('**/admin/conversations', { timeout: 5_000 });
   await expect(page.getByTestId('conv-table')).toBeVisible();
-  const row = page.getByTestId('conv-table').locator('tbody tr').first();
+  // The list is <li> rows now; the row's "read it" button opens the transcript.
+  const row = page.getByTestId('conv-table').locator('li').first();
   await expect(row).toBeVisible({ timeout: 5_000 });
-  await row.click();
+  await row.getByRole('button', { name: /read it/i }).click();
   return { ctx, page };
 }
 

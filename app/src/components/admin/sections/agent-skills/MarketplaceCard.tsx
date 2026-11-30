@@ -9,6 +9,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { MarketSkillView } from '@/lib/admin/agent-skills-types';
+import { usePending } from '@/lib/ui/use-pending';
 
 import styles from '@/components/admin/sections/agent-skills/MarketplaceCard.module.css';
 
@@ -51,9 +52,11 @@ function hintable(skill: MarketSkillView, installed: boolean): readonly string[]
 
 function CardHead({ skill }: { skill: MarketSkillView }) {
   return (
-    <header className={styles.head}>
+    // A div, not <header>: the phone stylesheet gives every <header> its own side padding, which
+    // would pull the name off the column line.
+    <div className={styles.head}>
       <div className={styles.titleRow}>
-        <h4 className={styles.name}>{skill.name}</h4>
+        <h2 className={styles.name}>{skill.name}</h2>
         <span
           className={skill.marketplace === 'github' ? styles.mpGithub : styles.mpSkillsmp}
         >
@@ -61,7 +64,7 @@ function CardHead({ skill }: { skill: MarketSkillView }) {
         </span>
       </div>
       <RepoStars stars={skill.repoStars} />
-    </header>
+    </div>
   );
 }
 
@@ -84,7 +87,9 @@ function CardFoot({
 }: { skill: MarketSkillView; installed: boolean; installing: boolean; onInstall: () => void }) {
   const t = useTranslations('adminIntegrations.marketplaceCard');
   return (
-    <footer className={styles.foot}>
+    // A div, not a <footer>: sm-mobile.css stacks every `footer > *` into a column, which put the
+    // button's reserved pending "…" under INSTALL.
+    <div className={styles.foot}>
       {/* market-author, not market-skill-author: `market-skill-` is the **card's**
           namespace (`market-skill-<id>`). If a field inside the card reused that
           prefix, a selector counting cards would count the field too — each card
@@ -98,7 +103,7 @@ function CardFoot({
       {installed
         ? <InstalledPill />
         : <InstallBtn installing={installing} onInstall={onInstall} />}
-    </footer>
+    </div>
   );
 }
 
@@ -111,15 +116,17 @@ function InstallBtn({
   installing, onInstall,
 }: { installing: boolean; onInstall: () => void }) {
   const t = useTranslations('adminIntegrations.marketplaceCard');
+  // Pending, not disabled and not relabelled: aria-busy + sm-pending's trailing "…" while the
+  // install runs, a repeat press ignored, and the name stays "install".
+  const pending = usePending(installing);
   return (
     <button
       type="button"
-      onClick={onInstall}
-      disabled={installing}
-      className={styles.installBtn}
+      {...pending.props(onInstall)}
       data-testid="install-btn"
+      className={`${styles.installBtn} sm-btn sm-btn-outline sm-btn-sm sm-hit sm-pending`}
     >
-      {installing ? t('installing') : t('install')}
+      {t('install')}
     </button>
   );
 }

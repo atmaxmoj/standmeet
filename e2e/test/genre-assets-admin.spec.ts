@@ -256,6 +256,7 @@ test.describe('hero 三样都在面板上', () => {
     });
     const assetID = await firstAssetID(page, prefix);
     await page.getByTestId(`${prefix}-asset-cover-${assetID}`).click();
+    await openMoreFields(page, prefix);
     await page.getByTestId(`${prefix}-cover-headline`).fill('a line over the cover');
     await page.getByTestId(`${prefix}-cover-hue`).selectOption('violet');
     await page.getByTestId(`${prefix}-submit`).click();
@@ -320,6 +321,7 @@ test.describe('hero 撤得掉', () => {
     });
     const assetID = await firstAssetID(page, prefix);
     await page.getByTestId(`${prefix}-asset-cover-${assetID}`).click();
+    await openMoreFields(page, prefix);
     await page.getByTestId(`${prefix}-cover-headline`).fill('a line to take back');
     await page.getByTestId(`${prefix}-cover-hue`).selectOption('violet');
     await page.getByTestId(`${prefix}-submit`).click();
@@ -333,6 +335,7 @@ test.describe('hero 撤得掉', () => {
     // headline sentence, select the hue back to `— default —`, and click the
     // cover button again (it now reads "unset cover").
     await page.getByTestId(`${prefix}-asset-cover-${assetID}`).click();
+    await openMoreFields(page, prefix);
     await page.getByTestId(`${prefix}-cover-headline`).fill('');
     await page.getByTestId(`${prefix}-cover-hue`).selectOption('');
     await page.getByTestId(`${prefix}-submit`).click();
@@ -377,6 +380,17 @@ async function createWikiEntry(
   expect(id, '拿到了新建那条的 id').not.toBe('');
   await page.getByTestId(`wiki-edit-${id}`).click();
   return id;
+}
+
+// openMoreFields —— the cover line, colour and tags sit behind the form's "more" disclosure. It is
+// closed on a fresh note and opens itself when the note already carries one of them, so open it only
+// when the headline field is not on screen (a click on an open one would close it).
+async function openMoreFields(page: Page, prefix: string): Promise<void> {
+  const headline = page.getByTestId(`${prefix}-cover-headline`);
+  if (!(await headline.isVisible())) {
+    await page.getByTestId(`${prefix}-more`).click();
+  }
+  await expect(headline).toBeVisible();
 }
 
 // firstAssetID —— extracts the asset id from the asset row's testid. Taken

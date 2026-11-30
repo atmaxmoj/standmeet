@@ -12,6 +12,7 @@
 // there as if the click never happened.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
@@ -64,8 +65,10 @@ test.describe('a spec fetched from a URL can actually be assembled', () => {
       await page.getByTestId('supplier-spec-fetch-button').click();
       await expect(page.getByTestId('supplier-candidate')).toContainText(/vendor scheduling/i);
 
-      await page.getByTestId('supplier-scheme-select').selectOption('manual:bearer');
-      await page.getByTestId('supplier-field-token').fill('vendor-test-token');
+      // Scoped to the modal: the Bearer API card on the page behind it owns the same testids.
+      const modal = page.getByRole('dialog');
+      await modal.getByTestId('supplier-scheme-select').selectOption('manual:bearer');
+      await modal.getByTestId('supplier-field-token').fill('vendor-test-token');
       // No binding → the owner must explicitly expose it to the visitor AI, otherwise once
       // assembled nobody can call it (see isAssemblable).
       await page.getByTestId('supplier-expose-agent-tools').check();
@@ -129,9 +132,11 @@ test.describe('a spec fetched from a URL can actually be assembled', () => {
 // ── helpers ────────────────────────────────────────────────────────────────
 
 async function openSupplierAdd(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   await page.getByTestId('supplier-add-open').click();
+  // The spec inputs sit behind the modal's "Not in the list?" disclosure.
+  await page.getByRole('dialog').getByText(/not in the list\?/i).click();
   await expect(page.getByTestId('supplier-spec-input')).toBeVisible();
 }
 

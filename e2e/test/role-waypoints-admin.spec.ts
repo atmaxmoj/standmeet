@@ -15,7 +15,7 @@ import type { Page, Playwright } from '@playwright/test';
 import { claim, login as loginAPI } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
-import { createRole } from '@/fixtures/roles';
+import { createRole, openRole } from '@/fixtures/roles';
 import { expectSuccessToast } from '@/fixtures/toast';
 
 const OWNER = {
@@ -69,7 +69,9 @@ test.describe('F-A-7 · owner authors ghost waypoints from /admin/roles', () => 
       await row.getByTestId('role-wp-add').click();
       await row.getByTestId('role-wp-id-0').fill(WP_ID);
       await row.getByTestId('role-wp-desc-0').fill(WP_DESC);
-      await row.getByTestId('role-wp-evidence-0').fill(WP_EVIDENCE);
+      // The evidence is picked from a tree; the typed list sits behind "write the list by hand".
+      await row.getByTestId('role-wp-evidence-0').getByText('write the list by hand').click();
+      await row.getByTestId('role-wp-evidence-text-0').fill(WP_EVIDENCE);
       await row.getByTestId('role-wp-weight-0').fill('5');
       await row.getByTestId('role-wp-terminal-0').check();
       await row.getByTestId('role-wp-save').click();
@@ -79,7 +81,7 @@ test.describe('F-A-7 · owner authors ghost waypoints from /admin/roles', () => 
       const back = adminPage.getByTestId('role-row-steerer');
       await expect(back.getByTestId('role-wp-id-0')).toHaveValue(WP_ID);
       await expect(back.getByTestId('role-wp-desc-0')).toHaveValue(WP_DESC);
-      await expect(back.getByTestId('role-wp-evidence-0')).toHaveValue(WP_EVIDENCE);
+      await expect(back.getByTestId('role-wp-evidence-text-0')).toHaveValue(WP_EVIDENCE);
       await expect(back.getByTestId('role-wp-weight-0')).toHaveValue('5');
       await expect(back.getByTestId('role-wp-terminal-0')).toBeChecked();
     });
@@ -118,4 +120,5 @@ async function openRoles(page: Page): Promise<void> {
   await gotoAdminSection(page, 'roles');
   await page.waitForURL('**/admin/roles', { timeout: 5_000 });
   await expect(page.getByTestId('role-row-steerer')).toBeVisible({ timeout: 5_000 });
+  await openRole(page, 'steerer');
 }

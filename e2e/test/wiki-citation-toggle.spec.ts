@@ -150,7 +150,7 @@ async function citableDefaultsOnAndIsExplained({ adminPage }: { adminPage: Page 
   // this sentence the owner would think turning it off means hiding it. The copy is
   // i18n'd (corpus.citable.help) — what's asserted is the rendered sentence, not the key:
   // it's the sentence the owner actually reads.
-  await expect(adminPage.getByText(/still reads this note/)).toBeVisible();
+  await expect(adminPage.getByText(/your AI still uses the note; it just doesn't name it/)).toBeVisible();
   await adminPage.getByTestId('wiki-create-submit').click();
   await expect(adminPage.getByText(TITLE).first()).toBeVisible({ timeout: 5_000 });
   expect(await citationOf(adminPage, TITLE), 'new entry is citable').toBe(true);

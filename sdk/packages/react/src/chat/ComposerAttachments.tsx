@@ -36,14 +36,24 @@ function AttachmentChip({ a, onRemove }: { a: Attachment; onRemove: (id: string)
     >
       <span className="smc-attachment-kind">{t('pasted')}</span>
       <span className="smc-attachment-name">{a.label}</span>
+      {/* Named with the chip's label, so two chips' ✕ are told apart. */}
       <button
-        type="button" onClick={() => onRemove(a.id)} aria-label="remove attachment"
-        className="smc-attachment-remove"
+        type="button" onClick={(e) => { focusAfterRemove(e.currentTarget); onRemove(a.id); }}
+        aria-label={`${t('removeLabel')}: ${a.label}`}
+        className="smc-attachment-remove smc-g-close"
       >
-        {t('remove')}
       </button>
     </li>
   );
+}
+
+// focusAfterRemove —— before the chip leaves, focus moves to the next chip's ✕ (else the previous
+// one's), else to the composer field, so it never drops to <body>. Both survive the re-render.
+function focusAfterRemove(button: HTMLElement): void {
+  const chip = button.closest('li');
+  const sibling = chip?.nextElementSibling ?? chip?.previousElementSibling;
+  const target = sibling?.querySelector('button') ?? button.closest('form')?.querySelector('textarea');
+  target?.focus();
 }
 
 // VisitorQuestion —— the you-bubble. A plain question renders as-is; a
@@ -68,8 +78,9 @@ function PastedBlock({ content }: { content: string }) {
   const t = useChatT('attachments');
   return (
     <details className="smc-pasted" data-testid="pasted-block">
-      <summary>
-        <span className="smc-pasted-kind">{t('pasted')}</span>
+      <summary className="smc-pasted-summary">
+        {/* The marker rides the kind word: the name after it truncates and would clip a trailing ▸. */}
+        <span className="smc-pasted-kind smc-g-more">{t('pasted')}</span>
         <span className="smc-pasted-name">{attachmentLabel(content)}</span>
       </summary>
       <pre className="reading smc-pasted-body">

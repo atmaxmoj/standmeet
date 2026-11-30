@@ -38,7 +38,7 @@ test.describe('admin sources list', () => {
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'sources');
       await adminPage.waitForURL('**/admin/sources', { timeout: 5_000 });
-      await expect(adminPage.getByText(/no sources registered/i)).toBeVisible();
+      await expect(adminPage.getByText('No job boards yet.')).toBeVisible();
     });
 
   // F-E-1, in the world where it works. The old "+board"/"+rss" header buttons were
@@ -47,6 +47,14 @@ test.describe('admin sources list', () => {
   // the assertion flips from "there is no form, go to MCP" to "the form is here and
   // actually registers a source" (same shape as microsite.spec's F-N-1).
   test('the register form exists and is wired (F-E-1, in the world where it works)', registerFormWired);
+
+  // There is no job-search on/off setting stored anywhere, so the page offers no switch: it always
+  // shows its real face.
+  test('the page has no job-search on/off switch', async ({ adminPage }) => {
+    await gotoAdminSection(adminPage, 'sources');
+    await expect(adminPage.getByTestId('source-register')).toBeVisible();
+    await expect(adminPage.getByTestId('jobs-switch')).toHaveCount(0);
+  });
 
   test('a registered source appears in the list',
     async ({ request, adminPage }) => {
@@ -159,7 +167,11 @@ async function registerFormWired({ adminPage }: { adminPage: Page }): Promise<vo
   await expect(adminPage.getByRole('button', { name: /\+\s*board/i })).toHaveCount(0);
   // ...but registering is no longer MCP-only. The form is present and gates on a label.
   await expect(adminPage.getByTestId('source-register')).toBeVisible();
-  await expect(adminPage.getByTestId('source-register-submit')).toBeDisabled();
+  // The add button is never greyed: pressing it with no name names the missing field instead of
+  // sending anything.
+  await adminPage.getByTestId('source-register-submit').click();
+  await expect(adminPage.getByTestId('source-missing-label')).toContainText(/fill in name/i);
+  await expect(adminPage.getByTestId('sources-list'), 'nothing was registered').toHaveCount(0);
   // The kind picker must offer EVERY adapter, not just one — the whole point of "17 kinds".
   const kindOptions = adminPage.getByTestId('source-kind').locator('option');
   await expect(kindOptions).toHaveCount(EXPECTED_KINDS.length);
@@ -169,8 +181,8 @@ async function registerFormWired({ adminPage }: { adminPage: Page }): Promise<vo
   }
   await adminPage.getByTestId('source-kind').selectOption('greenhouse');
   await adminPage.getByTestId('source-label').fill('From The Panel');
-  await adminPage.getByTestId('source-config').fill('{"company":"airbnb"}');
-  await expect(adminPage.getByTestId('source-register-submit')).toBeEnabled();
+  // One labelled field per setting the board takes (the raw JSON sits under "advanced").
+  await adminPage.getByTestId('source-config-company').fill('airbnb');
   await adminPage.getByTestId('source-register-submit').click();
   // The criterion is that it actually registered — the row shows up in the list.
   await expect(adminPage.getByTestId('sources-list')).toBeVisible({ timeout: 10_000 });
@@ -184,7 +196,9 @@ async function panelRemovesSource(
   await gotoAdminSection(adminPage, 'sources');
   await adminPage.waitForURL('**/admin/sources', { timeout: 5_000 });
   await expect(adminPage.getByTestId(`source-row-${src.id}`)).toBeVisible({ timeout: 5_000 });
+  // Removing asks in place first: remove → confirm.
   await adminPage.getByTestId(`source-remove-${src.id}`).click();
+  await adminPage.getByTestId(`source-remove-${src.id}-confirm`).click();
   await expect(adminPage.getByTestId(`source-row-${src.id}`)).toHaveCount(0, { timeout: 10_000 });
 }
 

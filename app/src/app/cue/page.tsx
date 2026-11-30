@@ -18,8 +18,9 @@ function Header() {
   const t = useTranslations('adminNav');
   return (
     <header className="flex items-center gap-2 mb-5">
-      <span className="inline-block w-2 h-2 rounded-full bg-(--color-accent) animate-pulse" aria-hidden />
-      <span data-testid="cue-header" className="mono text-[11px] tracking-wider text-(--color-muted) uppercase">
+      {/* The shell's live dot: three pulses, then still (MWG motion, WCAG 2.2.2). */}
+      <span className="sm-live-dot" aria-hidden />
+      <span data-testid="cue-header" className="mono text-meta tracking-wider text-(--color-muted) uppercase">
         {t('section.screen-assistant')}
       </span>
     </header>
@@ -33,13 +34,17 @@ function Waiting({ error }: { error: string | null }) {
   const tAuth = useTranslations('auth');
   return (
     <div className="sm-empty">
-      <div className="sm-smallcaps mb-1.5">{t('screenAssistant.emptyKicker')}</div>
+      <div className="sm-smallcaps mb-2">{t('screenAssistant.emptyKicker')}</div>
       <p className="sm-empty-hint reading">{t('screenAssistant.emptyHint')}</p>
-      {error && (
-        <p className="mono text-[11px] text-(--color-muted) mt-3">
-          {error} · <Link href="/login?next=/cue" className="underline">{tAuth('confirmEmail.signInLink')}</Link>
-        </p>
-      )}
+      {/* Mounted from the first render (role="status"): the feed error is announced when it
+          appears inside it, not mounted with its text. */}
+      <div role="status">
+        {error && (
+          <p className="mono text-meta text-(--color-muted) mt-3">
+            {error} · <Link href="/login?next=/cue" className="underline">{tAuth('confirmEmail.signInLink')}</Link>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

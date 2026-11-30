@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { sessionStore } from '@/lib/admin/use-admin-session';
 import { adminAPI, MailReceiptSchema } from '@/lib/api/admin';
+import { useErrorText } from '@/lib/ui/error-text';
 
 const FullNameRespSchema = z.object({ full_name: z.string() });
 // EmailRespSchema —— the receipt must say clearly **what happened**:
@@ -43,15 +44,23 @@ export interface AccountHook {
   pending: boolean;
   error: string | null;
   updateFullName: (raw: string) => Promise<string | null>;
-  updateEmail: (currentPassword: string, newEmail: string) => Promise<EmailChangeResult | null>;
+  // take —— the block's own field errors (a wrong current password, an email already used): a
+  // failure it takes is said under that field instead of the shared error toast.
+  updateEmail: (currentPassword: string, newEmail: string, take?: Take) => Promise<EmailChangeResult | null>;
   cancelEmailChange: () => Promise<string | null>;
-  updatePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  updatePassword: (currentPassword: string, newPassword: string, take?: Take) => Promise<boolean>;
   clearError: () => void;
 }
 
+type Take = (e: unknown) => boolean;
+const TAKE_NONE: Take = () => false;
+
 export function useAccount(): AccountHook {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The failure itself; said in the page's language on the way out (error-text).
+  const [failure, setError] = useState<unknown>(null);
+  const errText = useErrorText();
+  const error = failure === null ? null : errText(failure);
 
   const updateFullName = useCallback(async (raw: string): Promise<string | null> => {
     return runUpdate(setPending, setError, async () => {
@@ -62,8 +71,8 @@ export function useAccount(): AccountHook {
   }, []);
 
   const updateEmail = useCallback(
-    async (currentPassword: string, newEmail: string): Promise<EmailChangeResult | null> => {
-      return runUpdate(setPending, setError, async () => {
+    async (currentPassword: string, newEmail: string, take: Take = TAKE_NONE): Promise<EmailChangeResult | null> => {
+      return runUpdate(setPending, (e) => take(e) || setError(e), async () => {
         const res = await adminAPI.patch('/account/email', {
           current_password: currentPassword, new_email: newEmail,
         }, EmailRespSchema);
@@ -84,8 +93,8 @@ export function useAccount(): AccountHook {
   }, []);
 
   const updatePassword = useCallback(
-    async (currentPassword: string, newPassword: string): Promise<boolean> => {
-      const result = await runUpdate(setPending, setError, async () => {
+    async (currentPassword: string, newPassword: string, take: Take = TAKE_NONE): Promise<boolean> => {
+      const result = await runUpdate(setPending, (e) => take(e) || setError(e), async () => {
         await adminAPI.patchVoid('/account/password', {
           current_password: currentPassword, new_password: newPassword,
         });
@@ -105,7 +114,7 @@ export function useAccount(): AccountHook {
 // runUpdate —— the shared try/catch/state-machine template for the three PATCH calls.
 async function runUpdate<T>(
   setPending: (b: boolean) => void,
-  setError: (m: string | null) => void,
+  setError: (e: unknown) => unknown,
   fn: () => Promise<T>,
 ): Promise<T | null> {
   setPending(true);
@@ -113,7 +122,7 @@ async function runUpdate<T>(
   try {
     return await fn();
   } catch (e) {
-    setError(e instanceof Error ? e.message : 'update failed');
+    setError(e);
     return null;
   } finally {
     setPending(false);

@@ -25,11 +25,11 @@
 // a prop would force the layout to change with the current article, which
 // puts us right back to "re-render per article."
 
-import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { SessionStrip } from '@/components/visitor/SessionStrip';
-import { WikiTopBar } from '@/components/visitor/WikiTopBar';
+import { ConsentBanner } from '@/components/monitor/ConsentBanner';
+import { SiteTopBar } from '@/components/page/SiteTopBar';
 import { ReaderChat } from '@/components/visitor/ReaderChat';
 import { WikiTreeView } from '@/components/visitor/WikiTreeView';
 import { fetchInstance } from '@/lib/api/instance';
@@ -37,27 +37,14 @@ import { fetchWikiTreeStats } from '@/lib/api/public';
 
 import styles from '@/app/wiki/wiki-shell.module.css';
 
-// generateMetadata —— inject the two meta tags the SDK <Agent> reads, the SAME ones the backend
-// injects into a served microsite's <head>. A reader page is Next SSR (not microsite-served), so
-// the app injects them here: standmeet-public-chat = the public tier's state (so a codeless reader
-// chats on the owner's model, or brings a key once it's spent), standmeet-page-byoai = the reader
-// has always allowed a visitor's own key. The per-article <title>/og come from the page's own
-// generateMetadata; Next merges the two, so `other` here coexists with them.
-export async function generateMetadata(): Promise<Metadata> {
-  const instance = await fetchInstance();
-  return {
-    other: {
-      'standmeet-public-chat': instance.public_chat || 'false',
-      'standmeet-page-byoai': 'true',
-    },
-  };
-}
+// The two meta tags the SDK <Agent> reads (standmeet-public-chat, standmeet-page-byoai) come from
+// the root layout, which emits them for every public page from one rule (lib/visitor/ask-tier.ts).
 
 export default async function WikiLayout({ children }: { children: ReactNode }) {
   const [instance, stats] = await Promise.all([fetchInstance(), fetchWikiTreeStats()]);
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
-      <WikiTopBar handle={instance.handle} />
+      <SiteTopBar handle={instance.handle} section="notes" />
       <SessionStrip />
       <div className="flex-1 flex min-h-0 relative">
         {/* Tree: absolutely positioned, takes no layout width — the body is
@@ -72,8 +59,8 @@ export default async function WikiLayout({ children }: { children: ReactNode }) 
         </aside>
         {/* pb clears the chat bar pinned to the viewport bottom on a narrow screen; on a wide one
             the chat is the right rail (not a bottom bar), so no bottom padding is needed. */}
-        <main className="flex-1 min-w-0 overflow-y-auto" data-testid="wiki-scroll">
-          <div className="mx-auto max-w-[920px] px-6 max-[1699px]:pb-28 min-[1700px]:pb-0">{children}</div>
+        <main className="sm-wiki-scroll flex-1 min-w-0 overflow-y-auto" data-testid="wiki-scroll">
+          <div className="sm-span-10 max-[1699px]:pb-24 min-[1700px]:pb-0">{children}</div>
         </main>
         {/* Right rail "ask the AI," symmetric with the tree on the left. The SDK <Agent>: a
             codeless reader chats on the owner's public tier inline here, and only brings their
@@ -82,6 +69,8 @@ export default async function WikiLayout({ children }: { children: ReactNode }) 
             articles. */}
         <ReaderChat />
       </div>
+      {/* Consent last: window-wide at the bottom, stacked above the narrow chat bar. */}
+      <ConsentBanner />
     </div>
   );
 }

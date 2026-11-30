@@ -39,7 +39,9 @@ const OWNER = {
 const CODE = 'INTRO-001';
 const TARGET_PATH = 'projects/lucerna';
 // The reading-family verbs used by throbber-label.ts's corpus_read formatter.
-const READ_VERBS = ['reading', 'pulling up', 'opening', 'checking', 'digging into'];
+const READ_VERBS = ['reading', 'opening', 'checking'];
+// The visitor sees the note by its title (last path part, words), never its path.
+const TARGET_TITLE = 'lucerna';
 
 test.describe('throbber 在 DOM 里真显「reading <document>」', () => {
   test.beforeAll(async ({ playwright }) => {
@@ -91,7 +93,8 @@ test.describe('throbber 在 DOM 里真显「reading <document>」', () => {
       // The label = a reading-family verb + the document being read (the
       // tree-derived path), not a dry, generic "retrieving".
       expect(READ_VERBS.some((v) => label.includes(v))).toBe(true);
-      expect(label).toContain(TARGET_PATH); // specific to that parent_id tree-derived path
+      expect(label).toContain(TARGET_TITLE); // specific to the note being read, by its title
+      expect(label, 'a path is the owner\'s filing, not shown to the visitor').not.toContain(TARGET_PATH);
 
       // Mutual exclusion: at the moment a document is being read, the throbber has
       // only this one progress indicator, reading — the thinking one

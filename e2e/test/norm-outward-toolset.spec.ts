@@ -98,6 +98,10 @@ const GOLDEN_TOOLSET: readonly string[] = [
   // owner can rebind a live code from the MCP without revoking it.
   'codes.set_bundle',
   'codes.waypoints', 'codes.set_waypoints',
+  // codes.set_model -- a code pins its own model over its provider's default (ca0dd3e09, 2026-11-11).
+  'codes.set_model',
+  // features.* -- a feature pins its own model, reusing its provider's key (e7a8b6b0b, 2026-11-13).
+  'features.set_model', 'features.list_models', 'features.clear_model',
   // corpus -- genre is a **parameter**, not three separate tool sets: before
   // normalization there were 11 tools here
   // (raw_dump / list_recent_{raw,wiki,output} / update_{wiki,output} /
@@ -159,6 +163,8 @@ const GOLDEN_TOOLSET: readonly string[] = [
   // supplier's interface out", and **this golden did not get updated at the
   // same time** (the third time now -- see the file header).
   'skill_create', 'skill_update', 'skill_list', 'skill_delete', 'skill_set_enabled',
+  // skills.* -- the independent, versioned skill subsystem agents pull (5fc36b126, 2026-10-22).
+  'skills.create', 'skills.get', 'skills.list', 'skills.update', 'skills.delete',
   'blocks.list', 'blocks.set_enabled', 'blocks.delete',
   // blocks / bundles -- added 2026-09-10 with the block model. Installing a block and
   // grouping blocks into a bundle are owner operations, so they reach the owner's MCP
@@ -336,9 +342,13 @@ const GOLDEN_TOOLSET: readonly string[] = [
   'applications.update_outcome', 'applications.engagement', 'applications.export',
   'applications.gaps', 'applications.followups_due', 'applications.funnel',
   'applications.save_answers',
+  // a committed application's tailored résumé, edited and downloaded (fed2a1e8a, 4d3b220b5)
+  'applications.update_resume', 'applications.resume_pdf',
   'workflow.doctor', 'workflow.guide',
   // screen assistant -- the desktop cue app streams cards + heard lines to /admin/screen-assistant
   'assistant.push', 'assistant.read', 'assistant.prepare', 'assistant.context', 'assistant.cue',
+  // the cue card reads the application's tailored résumé for the session's code (09fc5ec8a)
+  'assistant.applications',
 ];
 
 let token = '';

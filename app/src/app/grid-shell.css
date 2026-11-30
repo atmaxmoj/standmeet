@@ -1,0 +1,219 @@
+/* grid-shell.css —— the admin shell's own pieces: the modal (ModalShell) and the phone/tablet
+   section toggle (TopBar's NavToggle). */
+
+/* ── Modal: a native <dialog> opened with showModal() ─────────────────────────────────────────
+   The dialog is only the box on the top layer and clips its content; .sm-modal-frame inside it draws
+   the crosshair corners on its own inner edge (below), so nothing needs to overflow the dialog. */
+dialog:modal { overscroll-behavior: contain; }
+.sm-modal {
+  width: calc(100% - 32px);
+  max-height: 85vh;
+  /* Top-anchored, not centred: a body whose height changes (tabs swapping card rows) must not
+     move the controls above it. Horizontal centring stays. */
+  margin: 7.5vh auto auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  overflow: hidden;
+}
+.sm-modal::backdrop {
+  background: var(--sm-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.sm-modal-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  overflow: hidden;
+  /* A wheel or swipe over the header or foot stays in the dialog (MWG dialog). */
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 2px;
+}
+/* The frame clips at its padding edge, so the corners sit on that edge instead of 1px outside it
+   (globals.css .crosshair). */
+.sm-modal-frame.crosshair::before { top: 0; left: 0; }
+.sm-modal-frame.crosshair::after { top: 0; right: 0; }
+.sm-modal-frame.crosshair > .ch-tl { bottom: 0; left: 0; }
+.sm-modal-frame.crosshair > .ch-br { bottom: 0; right: 0; }
+.sm-modal-frame.crosshair::before,
+.sm-modal-frame.crosshair::after,
+.sm-modal-frame.crosshair > .ch-tl,
+.sm-modal-frame.crosshair > .ch-br { pointer-events: none; }
+/* The one width set: small (confirmations), medium (short forms), large (long forms, previews). */
+.sm-modal-s { max-width: 28rem; }
+.sm-modal-m { max-width: 40rem; }
+.sm-modal-l { max-width: 48rem; }
+/* The modal's foot (ModalShell's `footer`): cancel and the primary action, outside the scroller, so
+   they stay at the frame's bottom edge while a long body scrolls. On a phone the body is often taller
+   than the screen; the buttons used to sit below the last field. */
+.sm-modal-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 16px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper);
+}
+
+/* ── Toaster: a fixed region, always mounted. Toasts wait while a modal is open (lib/ui/toast). ── */
+.sm-toaster {
+  position: fixed;
+  inset: auto 24px 24px auto;
+}
+/* Below lg the admin has a 48px bar on the bottom edge (.sm-nav-thumb): toasts sit 16px above it
+   (48 + 16 = 64), and keep the phone's 16px margin on both sides. */
+@media (max-width: 1023.98px) {
+  .sm-toaster { left: 16px; right: 16px; }
+  body:has(.sm-nav-thumb) .sm-toaster { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+/* SectionHeader on a phone: a group of two or more actions (direct children, or the children of one
+   wrapper that is not itself a control) wraps under the title as one row; a single button moves
+   to the bottom bar (below). */
+@media (max-width: 639px) {
+  .sm-section-top:has(> .sm-section-action > :nth-child(2)),
+  .sm-section-top:has(> .sm-section-action > :only-child:not(button, a) > :nth-child(2)) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .sm-section-action:has(> :nth-child(2)),
+  .sm-section-action:has(> :only-child:not(button, a) > :nth-child(2)) {
+    flex-basis: 100%;
+  }
+  /* Thumb zone: a section's one create button (a lone button or link) leaves the top-right corner
+     for the right end of the 48px section bar, beside SECTIONS, where the thumb already is. It sits
+     one layer above the bar; the drawer and its scrim still cover both. */
+  .sm-section-action:has(> :is(button, a):only-child) {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: env(safe-area-inset-bottom);
+    z-index: calc(var(--z-dock) + 1);
+    display: flex;
+    align-items: center;
+    height: 48px;
+  }
+}
+
+/* A form's sticky save line (.sm-form-foot, about 72px tall) must stay reachable: toasts sit
+   above it. Desktop: the line is on the bottom edge (grid-corpus.css), so 72 + 24 = 96. Below lg
+   the line sits right on the 48px section bar, so its top is at 48 + 72 and toasts start 8 above. */
+body:has(.sm-form-foot) .sm-toaster { bottom: 96px; }
+@media (max-width: 1023.98px) {
+  body:has(.sm-form-foot) .sm-toaster { bottom: calc(48px + 80px + env(safe-area-inset-bottom)); }
+}
+
+/* Focus and scrolling stop short of everything fixed over the scroller's bottom edge (MWG
+   form-factor-adaptation: scroll-padding on the scroll container): the sticky save line while a
+   form is open (72), and a showing toast. Desktop toast: its 24px inset + about 72 each, 8 apart.
+   The page also grows by the toast's band, so its last row can scroll clear of it; not while a
+   save line is open, whose sticky offset counts from that padding (grid-corpus.css). Below lg the
+   rules further down add the section bar. lib/ui/focus-clear covers what padding cannot. */
+#admin-content { scroll-padding-bottom: calc(var(--sp-foot, 0px) + var(--sp-toast, 0px)); }
+#admin-content:has(.sm-form-foot) { --sp-foot: 72px; }
+body:has(.sm-toaster [data-toast-id]) #admin-content { --sp-toast: 96px; }
+body:has(.sm-toaster [data-toast-id] ~ [data-toast-id]) #admin-content { --sp-toast: 176px; }
+body:has(.sm-toaster [data-toast-id]) .sm-admin-main:not(:has(.sm-form-foot)) { padding-bottom: max(32px, var(--sp-toast)); }
+
+/* ── HelpTip's line: a popover="auto" on the top layer ─────────────────────────────────────────
+   Default (a phone, or a browser without anchor positioning): a bar across the window, above the
+   48px section bar. Anchored to its "?" it ran off whichever edge the "?" was near. */
+.sm-helptip-tip {
+  position: fixed;
+  inset: auto 16px calc(64px + env(safe-area-inset-bottom)) 16px;
+  width: auto;
+  margin: 0;
+}
+/* From 640px, where anchor positioning exists: under its "?" (the popover's implicit anchor is the
+   button that opened it), 256px wide, flipped when it would leave the window (MWG css-layout §5). */
+@supports (position-area: block-end) {
+  @media (min-width: 640px) {
+    .sm-helptip-tip {
+      inset: auto;
+      width: 16rem;
+      margin-block-start: 4px;
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+    }
+    .sm-helptip-right { position-area: block-end span-inline-end; }
+    .sm-helptip-left { position-area: block-end span-inline-start; }
+  }
+}
+
+/* The toggle is at least 48px on a touch screen; the bar rule below adds the home-indicator inset. */
+@media (pointer: coarse) { .sm-nav-thumb { min-height: 48px; } }
+
+/* ── Section toggle in the thumb zone ─────────────────────────────────────────────────────────
+   Below lg the sidebar is a drawer. Its toggle leaves the top-left corner (the hardest reach on a
+   phone held in one hand) for a fixed button at the bottom-left, above the home indicator. */
+@media (max-width: 1023.98px) {
+  /* A full-width bar on the bottom edge, not a floating chip: a chip sat over the page's text. The
+     label starts on the phone's first column line (16px margin). */
+  .sm-nav-thumb {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-dock);
+    display: flex;
+    align-items: center;
+    min-height: calc(48px + env(safe-area-inset-bottom));
+    padding: 0 max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+    background: var(--color-paper);
+    border-top: 1px solid var(--color-rule);
+  }
+  /* The bar covers the page's last 48px; the page leaves room for it. */
+  .sm-admin-main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* Below lg the bar (48 + 16) joins the band; a toast sits 16 above it (about 72 each, plus its
+     16 gap). */
+  #admin-content {
+    scroll-padding-bottom: calc(64px + var(--sp-foot, 0px) + var(--sp-toast, 0px) + env(safe-area-inset-bottom));
+  }
+  body:has(.sm-toaster [data-toast-id]) #admin-content { --sp-toast: 88px; }
+  body:has(.sm-toaster [data-toast-id] ~ [data-toast-id]) #admin-content { --sp-toast: 168px; }
+  body:has(.sm-toaster [data-toast-id]) .sm-admin-main:not(:has(.sm-form-foot)) {
+    padding-bottom: calc(64px + var(--sp-toast) + env(safe-area-inset-bottom));
+  }
+
+  /* The section drawer is a sheet anchored to the bar's top edge, so its close and the group heads
+     sit in the thumb's reach. On a phone AdminSidebar renders its parts bottom-up in the DOM itself
+     (footer, the open group's list, heads, close), so Tab follows what the eye sees; no
+     column-reverse (MWG css-layout). Opening focuses the close, which scrolls the sheet to its end. */
+  .sm-admin-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 56px - 48px - env(safe-area-inset-bottom));
+    width: auto;
+    padding-bottom: 0;
+    border-right: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+  .sm-admin-drawer:not(.is-open) { transform: translateY(100%); visibility: hidden; }
+  /* MWG motion: the slide is spatial movement, so it runs only for people who allow motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sm-admin-drawer { transition: transform 200ms ease, visibility 200ms; }
+    /* Opening turns visible at once: a sheet still hidden when the close button takes focus drops
+       focus on <body>. Closing keeps the 200ms, so the sheet stays visible while it slides away. */
+    .sm-admin-drawer.is-open { transition: transform 200ms ease, visibility 0s; }
+  }
+}
+
+/* ── Skip link: the first stop on the page, hidden until it has focus ────────────────────────── */
+.sm-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--z-toast);
+  padding: 8px 12px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  transform: translateY(-200%);
+}
+.sm-skip-link:focus { transform: none; }

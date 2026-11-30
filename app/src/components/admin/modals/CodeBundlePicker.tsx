@@ -9,7 +9,7 @@
 // than left as the empty first option a reader has to infer.
 
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 
 import { HelpTip } from '@/components/admin/HelpTip';
 import { SelectField } from '@/components/atoms/SelectField';
@@ -18,15 +18,19 @@ import type { CodeFormHook } from '@/lib/admin/use-code-form';
 
 export function CodeBundlePicker({ form }: { form: CodeFormHook }) {
   const t = useTranslations('adminIntegrations.blocks');
+  const tc = useTranslations('adminAccess.codes');
   const { bundles, ensureLoaded } = useBundles();
+  const selectId = useId();
   useEffect(() => { void ensureLoaded(); }, [ensureLoaded]);
   return (
-    <label className="block">
-      <span className="mono text-[10px] tracking-[0.08em] uppercase text-(--color-muted)">
-        {t('codeGroupLabel')}
-        <HelpTip id="attach" text={t('help.attach')} label={t('help.attach')} />
+    // A div, not a <label>: a label around the "?" button named the button, not the select.
+    <div className="block">
+      <span className="mono text-meta tracking-[0.08em] uppercase text-(--color-muted)">
+        <label htmlFor={selectId}>{t('codeGroupLabel')}</label>
+        <HelpTip id="attach" text={t('help.attach')} label={t('help.attach')} term={tc('attachTerm')} />
       </span>
       <SelectField
+        id={selectId}
         testid="code-bundle-select"
         value={form.values.bundle}
         onChange={(e) => form.setBundle(e.target.value)}
@@ -36,6 +40,6 @@ export function CodeBundlePicker({ form }: { form: CodeFormHook }) {
           <option key={b.name} value={b.name}>{b.name}</option>
         ))}
       </SelectField>
-    </label>
+    </div>
   );
 }

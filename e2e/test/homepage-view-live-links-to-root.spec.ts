@@ -52,9 +52,10 @@ test.describe('homepage · the microsites list links its live view at `/`', () =
   test('the homepage card view-live link is `/`, and it serves the homepage (not "asset not found")',
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'microsites');
-      // The homepage lives in its own card now (not a table row) — its view-live link is there.
-      const link = page.locator('[data-testid="microsite-homepage-card"]')
-        .getByRole('link', { name: 'view live ↗' });
+      // The homepage is the "Your homepage" row of the pages table — its view-live link is there
+      // (the link's accessible name is "view live: <address>").
+      const link = page.getByRole('row', { name: /Your homepage/ })
+        .getByRole('link', { name: /^view live/ });
       await expect(link, 'the homepage card shows a live-view link').toBeVisible({ timeout: 20_000 });
 
       // The homepage is served at `/`, never /p/home.

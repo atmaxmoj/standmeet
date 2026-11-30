@@ -18,6 +18,7 @@
 // contract, turned green once implemented).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page } from '@playwright/test';
 
 import { claim, login } from '@/fixtures/admin';
@@ -98,8 +99,8 @@ test.describe('supplier · area G upload / manage', () => {
     const row = page.getByTestId('supplier-row-calendar');
     await expect(row).toBeVisible();
     await row.getByTestId('supplier-delete-button').click();
-    // Confirm the delete (a destructive action).
-    await page.getByRole('button', { name: /delete|remove|删除|确认/i }).click();
+    // Confirm the delete (a destructive action): the trigger asks in place, the second press acts.
+    await row.getByTestId('supplier-delete-button-confirm').click();
 
     // Row gone.
     await expect(page.getByTestId('supplier-row-calendar')).toHaveCount(0);
@@ -191,7 +192,7 @@ async function uncategorisedRowNamesTheVendor(page: Page): Promise<void> {
   // way that looks identical to the real defect — read the actual rejection first.
   await expect(page.getByTestId('supplier-assemble-error')).toHaveCount(0);
   await expect(page.getByTestId('supplier-assemble-useless')).toHaveCount(0);
-  await page.getByTestId('supplier-modal-close').click();
+  await closeModal(page);
 
   // No category → the row's testid has an empty suffix. This is the same root cause:
   // two category-less suppliers would collide on the same testid.
@@ -218,6 +219,8 @@ async function uploadedRowTakesCredentials(page: Page): Promise<void> {
   // ([[read-the-failure-before-theorising]]).
   // client_id can only come from the form derived from **this spec's own declared
   // oauth2 scheme** — asserting a specific field means an empty form can't pass.
+  // Every card starts closed: the form sits behind the card's "connect" toggle.
+  await row.getByTestId('supplier-connect-toggle').click();
   await expect(
     row.getByTestId('supplier-field-client_id'),
     'an uploaded supplier must take credentials, not just be listed and deleted',
@@ -236,9 +239,11 @@ async function uploadedRowTakesCredentials(page: Page): Promise<void> {
 // openSupplierAdd — navigates into the suppliers area via the known entry point and
 // opens add (no page.goto).
 async function openSupplierAdd(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   await page.getByTestId('supplier-add-open').click();
+  // The spec inputs sit behind the modal's "Not in the list?" disclosure.
+  await page.getByRole('dialog').getByText(/not in the list\?/i).click();
 }
 
 // fillSpecAndBinding — pastes the spec into spec-input and the binding into
@@ -270,8 +275,16 @@ async function uploadSupplier(
   // supplier's card: credentials + Connect live there). This test only cares
   // whether it landed in the list, so it closes the modal itself — the area's main
   // body doesn't render while the modal is open.
-  await page.getByTestId('supplier-modal-close').click();
+  await closeModal(page);
   await expect(page.getByTestId('supplier-row-calendar')).toBeVisible();
+}
+
+// closeModal — the pasted spec is still typed in the form, so closing asks first ("you have unsaved
+// input — keep editing, or discard it"); the owner answers discard.
+async function closeModal(page: Page): Promise<void> {
+  await page.getByTestId('supplier-modal-close').click();
+  await page.getByRole('button', { name: 'discard what you typed' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 // assembleFilledSpec — form is already filled → validate → wait for a candidate →

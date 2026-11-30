@@ -100,9 +100,10 @@ test.describe('owner MCP client self-update (Q5 layer 2)', () => {
         expect(res.content?.[0]?.text ?? '', 'the reply reports the install').toMatch(/install|version/i);
 
         // (c) The package really landed in the throwaway prefix (npm global layout: <prefix>/lib/
-        // node_modules/<pkg>), proving fetch → install actually ran.
+        // node_modules/<pkg>), proving fetch → install actually ran. The package is published as
+        // `standmeet-mcp` since 655a031c9 (it was @standmeet/mcp-client when this spec was written).
         await expect(
-          access(join(prefix, 'lib', 'node_modules', '@standmeet', 'mcp-client')),
+          access(join(prefix, 'lib', 'node_modules', 'standmeet-mcp')),
           'the client package installed into the throwaway prefix',
         ).resolves.toBeUndefined();
 

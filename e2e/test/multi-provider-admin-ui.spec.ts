@@ -50,7 +50,7 @@ test.describe('provider book · the owner can see the book and edit it', () => {
 
   test('adding an entry from the form puts it in the list with its key set',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'providers');
+      await openBook(adminPage);
       await addProvider(adminPage, { label: UI_LABEL, model: UI_MODEL, key: 'sk-ui-000000000000' });
 
       const row = adminPage.getByTestId(`provider-row-${UI_LABEL}`);
@@ -63,7 +63,7 @@ test.describe('provider book · the owner can see the book and edit it', () => {
 
   test('making it default moves the badge; the old default keeps its row',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'providers');
+      await openBook(adminPage);
       const row = adminPage.getByTestId(`provider-row-${UI_LABEL}`);
       await expect(row).toBeVisible({ timeout: 5_000 });
       await adminPage.getByTestId(`provider-make-default-${UI_LABEL}`).click();
@@ -79,11 +79,12 @@ test.describe('provider book · the owner can see the book and edit it', () => {
 
   test('deleting the default is refused with a sentence, not a status code',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'providers');
+      await openBook(adminPage);
       const row = adminPage.getByTestId(`provider-row-${UI_LABEL}`);
       await expect(row.getByTestId('provider-default-badge')).toBeVisible({ timeout: 5_000 });
 
       await adminPage.getByTestId(`provider-delete-${UI_LABEL}`).click();
+      await adminPage.getByTestId(`provider-delete-${UI_LABEL}-confirm`).click();
 
       // Not "409", not "request failed" — the owner is told what to do about it.
       await expectErrorToast(adminPage, /make another one the default/i);
@@ -97,7 +98,7 @@ test.describe('provider book · the code modal reaches it', () => {
       // Move the default back onto claim's entry FIRST. If the picked entry were also the default,
       // the turn below would land on it either way and this test could not fail — a picker wired to
       // nothing would read exactly the same.
-      await gotoAdminSection(adminPage, 'providers');
+      await openBook(adminPage);
       await adminPage.getByTestId(`provider-make-default-${CLAIM_LABEL}`).click();
       await expect(
         adminPage.getByTestId(`provider-row-${CLAIM_LABEL}`).getByTestId('provider-default-badge'),
@@ -109,6 +110,8 @@ test.describe('provider book · the code modal reaches it', () => {
       await adminPage.getByTestId('code-input').fill('PROV-UI-001');
       await adminPage.getByTestId('code-label').fill('pointed at the second key');
 
+      // The provider select sits behind the "how the AI behaves" disclosure.
+      await adminPage.locator('summary').filter({ hasText: /how the AI behaves/i }).click();
       const picker = adminPage.getByTestId('code-field-provider');
       await expect(
         picker.locator('option', { hasText: UI_LABEL }),
@@ -138,6 +141,14 @@ async function initOwner(playwright: Playwright): Promise<void> {
     handle: OWNER.handle, fullName: OWNER.fullName,
   });
   await request.dispose();
+}
+
+// openBook —— the book (list + add form) sits behind the "more AIs" disclosure on the AI page; a
+// fresh visit to the page has it closed, so open it the way a person does.
+async function openBook(page: Page): Promise<void> {
+  await gotoAdminSection(page, 'providers');
+  await page.locator('summary').filter({ hasText: 'more AIs' }).click();
+  await expect(page.getByTestId('provider-list')).toBeVisible({ timeout: 5_000 });
 }
 
 // addProvider —— fill the "add an entry" row and submit. Endpoint points at the mock gateway so the

@@ -12,6 +12,7 @@
 // unnoticed. This drives the ACTUAL button and asserts it hits /connect.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 
 import { claim, login } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -43,8 +44,13 @@ test.describe('admin · GCal Authorize button hits the real connect endpoint (F-
 
   test('clicking "Authorize on Google" POSTs /connect (not a 404 /init)',
     async ({ adminPage: page }) => {
-      await page.getByTestId('admin-nav-suppliers').click();
-      const authorize = page.getByTestId('gcal-authorize');
+      await (await revealAdminNavItem(page, 'suppliers')).click();
+      // Google Calendar is one of the "Ready to connect" cards; its form sits behind the card's
+      // "connect" toggle, and Connect is the button that starts the OAuth dance.
+      const card = page.getByTestId('supplier-row-google-calendar');
+      await expect(card).toBeVisible({ timeout: 10_000 });
+      await card.getByTestId('supplier-connect-toggle').click();
+      const authorize = card.getByTestId('supplier-connect-button');
       await expect(authorize).toBeVisible({ timeout: 10_000 });
       // The button must POST the real OAuth-start endpoint and get 200. On the
       // old code it POSTed /init → 404 and this waitForResponse would time out.

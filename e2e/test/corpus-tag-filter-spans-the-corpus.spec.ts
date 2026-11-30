@@ -19,6 +19,7 @@
 // not.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
@@ -105,7 +106,7 @@ test.describe('corpus · tag filter spans the corpus, not one page', () => {
   test('a tagged entry past the loaded window is still found by its tag',
     async ({ adminPage: page }) => {
       test.setTimeout(180_000);
-      await page.getByTestId('admin-nav-wiki').click();
+      await (await revealAdminNavItem(page, 'wiki')).click();
       await page.waitForURL('**/admin/wiki**');
 
       // Pagination only exists on the grid view; the tree is a lazily-loaded hierarchy,
@@ -157,7 +158,7 @@ test.describe('corpus · tag filter spans the corpus, not one page', () => {
   test('picking a tag in tree view does not leave an unfiltered tree under a lit chip',
     async ({ adminPage: page }) => {
       test.setTimeout(180_000);
-      await page.getByTestId('admin-nav-wiki').click();
+      await (await revealAdminNavItem(page, 'wiki')).click();
       await page.waitForURL('**/admin/wiki**');
       await page.getByRole('button', { name: /tree/i }).click();
 

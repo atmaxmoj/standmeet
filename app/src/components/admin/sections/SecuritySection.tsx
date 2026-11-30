@@ -11,17 +11,23 @@ import type { ReactNode } from 'react';
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { ListPane } from '@/components/admin/ListPane';
 import { LoadMore } from '@/components/admin/LoadMore';
+import { useRequiredGate } from '@/components/admin/sections/focus-field';
 import { useIPBans, type IPBansHook, type BanView } from '@/lib/admin/use-ip-bans';
 import { totalLabel } from '@/lib/state/create-paged-store';
-import { useAction } from '@/lib/ui/use-action';
-import { useEffectErrorToast } from '@/lib/ui/toast';
+import { useAction, useActionState } from '@/lib/ui/use-action';
+import { useFocusAfterRemove } from '@/lib/ui/focus-after-remove';
+import { ID_INPUT, type IdInputProps } from '@/lib/ui/identifier-input';
+import { usePending } from '@/lib/ui/use-pending';
+import { useEffectErrorToast, useToast } from '@/lib/ui/toast';
 
 export function SecuritySection() {
   const t = useTranslations('adminShell.ipBans');
   const hook = useIPBans();
   useEffectErrorToast(hook.error);
+  // The root div is the section's subgrid (columns 3–12); the form's fields and every ban row
+  // sit on its tracks: address 3, reason next, the action ending on the last column.
   return (
-    <>
+    <div>
       <SectionHeader
         kicker={t('kickerSecurity')}
         slug="ip-bans"
@@ -30,60 +36,78 @@ export function SecuritySection() {
       <Intro />
       <BanForm onBan={hook.banIP} />
       <BansBody hook={hook} />
-    </>
+    </div>
   );
 }
 
-const monoTag = (chunks: ReactNode) => <span className="mono text-(--color-ink)">{chunks}</span>;
+const SUB = 'col-span-full grid grid-cols-subgrid';
+const SPAN_IP = 'col-span-full sm:col-span-4 lg:col-span-3';
+const SPAN_REASON = 'col-span-full sm:col-span-6 lg:col-span-5';
+const SPAN_END = 'col-span-full sm:col-span-2 sm:col-start-11 lg:col-start-9 justify-self-start sm:justify-self-end';
+
+const monoTag = (chunks: ReactNode) => <span className="mono text-small text-(--color-ink)">{chunks}</span>;
 
 function Intro() {
   const t = useTranslations('adminShell.ipBans');
   return (
-    <p className="reading-tight text-(--color-muted) mb-6 text-[15px] max-w-[54em]">
+    <p className="font-serif text-body text-(--color-muted) mb-8 lg:col-span-7">
       {t.rich('intro', { mono: monoTag })}
     </p>
   );
 }
 
+// BAN_REASON_ID —— the form's reason line; the flagged field lists it in aria-describedby.
+const BAN_REASON_ID = 'ban-reason-line';
+
 function BanForm({ onBan }: { onBan: IPBansHook['banIP'] }) {
   const t = useTranslations('adminShell.ipBans');
   const [ip, setIP] = useState('');
   const [reason, setReason] = useState('');
-  const run = useAction();
+  const [run, busy] = useActionState();
+  const pending = usePending(busy);
   const clearForm = useCallback(() => { setIP(''); setReason(''); }, []);
   // Only clear the inputs on success: clearForm runs after onBan resolves and before run's catch
   // — if it throws, the inputs stay so the owner can retry.
   const submit = useCallback(() => run(
     () => onBan({ ip: ip.trim(), reason: reason.trim() }).then(clearForm),
-    { success: t('banned') },
+    { key: 'ip-ban', success: t('banned') },
   ), [ip, reason, onBan, run, clearForm, t]);
+  // Ban stays pressable (MWG forms): with no address, the line under the form says so and focus
+  // goes to the address field.
+  const { missing, gate } = useRequiredGate(BAN_REASON_ID);
+  const tp = useTranslations('adminIntegrations.required');
   return (
-    <div className="flex flex-wrap items-end gap-3 mb-7" data-testid="ban-form">
-      <Field label={t('labelIp')} value={ip} onChange={setIP} placeholder="203.0.113.7" testid="ban-ip" />
-      <Field label={t('labelReason')} value={reason} onChange={setReason} placeholder={t('placeholderNote')} testid="ban-reason" />
+    <div className="grid grid-cols-subgrid items-end gap-y-4 mb-8" data-testid="ban-form">
+      <Field span={SPAN_IP} label={t('labelIp')} value={ip} onChange={setIP} placeholder="203.0.113.7" testid="ban-ip" keyboard={ID_INPUT} />
+      <Field span={SPAN_REASON} label={t('labelReason')} value={reason} onChange={setReason} placeholder={t('placeholderNote')} testid="ban-reason" />
       <button
         type="button"
         data-testid="ban-submit"
-        disabled={ip.trim() === ''}
-        onClick={() => void submit()}
-        className="mono text-[11px] tracking-[0.14em] uppercase bg-(--color-ink) text-(--color-paper) px-4 py-2 hover:bg-(--color-accent) transition-colors disabled:opacity-40"
+        {...pending.props(() => gate([{ key: 'banIp', testid: 'ban-ip', value: ip }], () => void submit()))}
+        className={`${SPAN_END} sm-pending sm-btn sm-btn-solid`}
       >
         {t('banIp')}
       </button>
+      <p id={BAN_REASON_ID} className="col-span-full mono text-meta text-(--color-accent)" data-testid="ban-reason-line">
+        {missing && tp(missing.key)}
+      </p>
     </div>
   );
 }
 
+// keyboard —— ID_INPUT for the address (typed exactly); the note keeps autocorrect.
 function Field({
-  label, value, onChange, placeholder, testid,
+  span, label, value, onChange, placeholder, testid, keyboard = {},
 }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder: string; testid: string;
+  span: string; label: string; value: string; onChange: (v: string) => void; placeholder: string; testid: string;
+  keyboard?: Partial<IdInputProps>;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">{label}</span>
+    <label className={`${span} flex flex-col gap-1`}>
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{label}</span>
       <input
-        className="sm-field-input min-w-[200px]"
+        {...keyboard}
+        className="sm-field-input min-w-0"
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
@@ -108,10 +132,10 @@ function BansBody({ hook }: { hook: IPBansHook }) {
 
 function BansList({ hook }: { hook: IPBansHook }) {
   return (
-    <ul className="flex flex-col gap-2" data-testid="ip-bans-list">
+    <ul className={`${SUB} list-none p-0 m-0 border-b border-(--color-rule)`} data-testid="ip-bans-list">
       {hook.bans.map((b) => (
-        <li key={b.id} data-testid={`ban-row-${b.ip}`}>
-          <BanRow ban={b} onUnban={hook.unbanIP} />
+        <li key={b.id} data-testid={`ban-row-${b.ip}`} className={SUB}>
+          <BanRow ban={b} hook={hook} />
         </li>
       ))}
     </ul>
@@ -121,41 +145,50 @@ function BansList({ hook }: { hook: IPBansHook }) {
 function EmptyBans() {
   const t = useTranslations('adminShell.ipBans');
   return (
-    <p className="reading italic text-(--color-muted)" data-testid="ip-bans-list">
+    <p className="font-serif text-body italic text-(--color-muted)" data-testid="ip-bans-list">
       {t('empty')}
     </p>
   );
 }
 
-function BanRow({ ban, onUnban }: { ban: BanView; onUnban: IPBansHook['unbanIP'] }) {
+type BanRowProps = { ban: BanView; hook: Pick<IPBansHook, 'banIP' | 'unbanIP'> };
+
+function BanRow({ ban, hook }: BanRowProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border border-(--color-rule) rounded-[3px] px-4 py-3">
-      <span className="min-w-0">
-        <span className="mono text-(--color-ink) text-[14px]">{ban.ip}</span>
-        {ban.reason && (
-          <span className="reading-tight text-[13px] text-(--color-muted) ml-3">{ban.reason}</span>
-        )}
-      </span>
-      <UnbanBtn ban={ban} onUnban={onUnban} />
+    <div data-row="ip-ban" className={`${SUB} items-baseline gap-y-1 py-3 border-t border-(--color-rule)`}>
+      <span className={`${SPAN_IP} mono text-(--color-ink) text-small min-w-0 break-all`}>{ban.ip}</span>
+      {ban.reason && (
+        <span className={`${SPAN_REASON} font-serif text-small text-(--color-muted)`}>{ban.reason}</span>
+      )}
+      <UnbanBtn ban={ban} hook={hook} />
     </div>
   );
 }
 
-function UnbanBtn({ ban, onUnban }: { ban: BanView; onUnban: IPBansHook['unbanIP'] }) {
-  // One-click unban → run wraps it up: success toasts, failure reports (no longer silent —
-  // the owner must know when the unban didn't take).
+function UnbanBtn({ ban, hook }: BanRowProps) {
+  // One-click unban → run wraps it up: failure reports (no longer silent — the owner must know
+  // when the unban didn't take). Success toasts with an undo that re-bans the same address and
+  // reason (the BundlePanel pattern: act at once, offer the way back instead of asking first).
   const t = useTranslations('adminShell.ipBans');
   const run = useAction();
-  const handle = useCallback(
-    () => run(() => onUnban(ban.id), { success: t('unbanned') }),
-    [onUnban, ban.id, run, t],
-  );
+  const toast = useToast();
+  const handle = useCallback(() => {
+    const undo = () => void run(() => hook.banIP({ ip: ban.ip, reason: ban.reason }), { key: `ban:${ban.ip}`, success: t('banned') });
+    return run(
+      () => hook.unbanIP(ban.id).then(() => { toast.success(t('unbanned'), { label: t('undo'), onClick: undo }); }),
+      { key: `unban:${ban.id}` },
+    );
+  }, [hook, ban, run, toast, t]);
+  // A second press while the unban runs is ignored; aria-busy + sm-pending show it is running.
+  const pending = usePending();
+  // The row leaves on success: focus goes to the next row's unban, never <body>.
+  const away = useFocusAfterRemove();
   return (
     <button
-      type="button"
+      type="button" ref={away.ref} data-remove=""
       data-testid={`unban-${ban.ip}`}
-      onClick={() => void handle()}
-      className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent) shrink-0"
+      {...pending.props(() => { away.arm(); return handle(); })}
+      className={`${SPAN_END} sm-pending sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)`}
     >
       {t('unban')}
     </button>

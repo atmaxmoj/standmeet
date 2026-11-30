@@ -79,8 +79,11 @@ test.describe('account · no mail supplier → double entry, and the consequence
       await page.getByTestId('account-email-new').fill(GOOD_EMAIL);
       await page.getByTestId('account-email-confirm').fill(TYPO_EMAIL);
 
-      // The save button must block —— when the two entries mismatch it shouldn't be clickable.
-      await expect(page.getByTestId('account-email-save')).toBeDisabled();
+      // The save button stays pressable (it is never greyed); pressing it with two different
+      // entries is refused in words, on the confirm field.
+      await page.getByTestId('account-email-save').click();
+      await expect(page.getByText(/addresses do not match/i).first()).toBeVisible();
+      await expect(page.getByTestId('account-email-confirm')).toHaveAttribute('aria-invalid', 'true');
 
       const request = await playwright.request.newContext();
       const { csrf } = await login(request, OWNER.email, OWNER.password);

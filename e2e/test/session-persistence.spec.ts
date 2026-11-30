@@ -7,7 +7,7 @@
 //   4. BYOAI → exit → back to long-scroll
 
 import { test, expect } from '@/fixtures/test';
-import type { Playwright } from '@playwright/test';
+import type { Page, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { createCode } from '@/fixtures/codes';
@@ -48,8 +48,8 @@ test.describe('session persistence: refresh + exit', () => {
       // its unmount window → click times out at 10s, a check-then-act race).
       await enterCodeSession(page, CODE);
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
-      // click exit
-      await page.getByRole('link', { name: 'exit session' }).click();
+      // click leave
+      await page.getByRole('link', { name: 'leave' }).click();
       // Exit navigates to /gate; session strip should be gone
       await page.waitForURL('**/gate', { timeout: 5_000 });
       await expect(page.getByTestId('session-strip')).toHaveCount(0, { timeout: 5_000 });
@@ -58,38 +58,39 @@ test.describe('session persistence: refresh + exit', () => {
   test('BYOAI session → refresh → session restored',
     async ({ page }) => {
       // Navigate to gate and submit BYOAI
-      await page.getByRole('link', { name: 'request access ↗' }).click();
-      await page.waitForURL('**/gate', { timeout: 10_000 });
-      await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
-      await page.getByTestId('byoai-key').fill('sk-ant-fake-key-persist');
-      await page.getByTestId('byoai-submit').click();
-      await page.waitForURL('**/', { timeout: 10_000 });
+      await submitBYOAI(page, 'sk-ant-fake-key-persist');
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
       // refresh
       await openReader(page, '/');
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
-      await expect(page.getByTestId('session-strip')).toContainText(/byoai/i);
+      await expect(page.getByTestId('session-strip')).toContainText(/your key/i);
     });
 
   test('BYOAI session → exit → back to long-scroll',
     async ({ page }) => {
       // Set up BYOAI session
-      await page.getByRole('link', { name: 'request access ↗' }).click();
-      await page.waitForURL('**/gate', { timeout: 10_000 });
-      await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
-      await page.getByTestId('byoai-key').fill('sk-ant-fake-key-persist2');
-      await page.getByTestId('byoai-submit').click();
-      await page.waitForURL('**/', { timeout: 10_000 });
+      await submitBYOAI(page, 'sk-ant-fake-key-persist2');
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
       // The BYOAI flow never triggers the name picker (it's code-mode only), so no dismiss is needed.
-      // exit navigates to /gate
-      await page.getByRole('link', { name: 'exit session' }).click();
+      // leave navigates to /gate
+      await page.getByRole('link', { name: 'leave' }).click();
       await page.waitForURL('**/gate', { timeout: 5_000 });
       await expect(page.getByTestId('session-strip')).toHaveCount(0, { timeout: 5_000 });
     });
 });
+
+// submitBYOAI —— from the homepage, take "I have a code · ask for one" to the gate and start a BYOAI
+// session. The endpoint and model sit under "advanced · endpoint and model", so open it to type the model.
+async function submitBYOAI(page: Page, key: string): Promise<void> {
+  await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
+  await page.waitForURL('**/gate', { timeout: 10_000 });
+  await page.getByTestId('byoai-provider').selectOption('anthropic');
+  await page.getByTestId('byoai-advanced').locator('summary').click();
+  await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
+  await page.getByTestId('byoai-key').fill(key);
+  await page.getByTestId('byoai-submit').click();
+  await page.waitForURL('**/', { timeout: 10_000 });
+}
 
 async function initOwner(playwright: Playwright): Promise<void> {
   resetInstance();

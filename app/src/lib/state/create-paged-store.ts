@@ -12,7 +12,7 @@
 // After a create or delete call reload(); after an in-place edit call patch(), so an edit on
 // page 3 does not throw the owner back to page 1.
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useMemo, type RefObject } from 'react';
 import { z } from 'zod';
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
@@ -20,6 +20,7 @@ import { adminAPI } from '@/lib/api/admin';
 import { APIError } from '@/lib/api/api-error';
 import { logger } from '@/lib/logger';
 import type { ResourceStatus } from '@/lib/state/status';
+import { useStoreErrorText } from '@/lib/ui/error-text';
 
 export type PageParams = Readonly<Record<string, string>>;
 
@@ -66,10 +67,13 @@ export function createPagedStore<S extends ItemSchema>(
   // of the old filter never appends to the new filter's list.
   const inner: Internal = { cursor: undefined, gen: 0 };
   return create<PagedState<T>>((set, get) => {
-    const fetchPage = async (reset: boolean): Promise<void> => {
+    // quiet —— a reload after a write keeps the loaded rows on screen (status stays 'ready') and swaps
+    // the new page in place, so React keeps the rows' DOM by key: scroll and focus survive. A filter
+    // change is not quiet: the old filter's rows are not an answer to the new one.
+    const fetchPage = async (reset: boolean, quiet = false): Promise<void> => {
       const gen = reset ? ++inner.gen : inner.gen;
       const cursor = reset ? undefined : inner.cursor;
-      set(reset ? { status: 'loading', error: null, errorStatus: null } : { loadingMore: true });
+      set(startPatch(reset, quiet && get().status === 'ready'));
       try {
         const resp = await adminAPI.get(pageURL(opts.path, get().params, cursor), page);
         if (gen !== inner.gen) return;
@@ -95,7 +99,7 @@ export function createPagedStore<S extends ItemSchema>(
       status: 'idle', items: [], total: null, params: opts.params ?? {}, hasMore: false, loadingMore: false,
       error: null, errorStatus: null,
       ensureLoaded: async () => { if (get().status === 'idle') await fetchPage(true); },
-      reload: () => fetchPage(true),
+      reload: () => fetchPage(true, true),
       loadMore: async () => {
         const s = get();
         if (s.hasMore && !s.loadingMore && s.status === 'ready') await fetchPage(false);
@@ -125,6 +129,15 @@ export function totalLabel(total: number | null, format: (n: number) => string):
 function appendNew<T extends { id: string }>(prev: readonly T[], next: readonly T[]): T[] {
   const seen = new Set(prev.map((it) => it.id));
   return [...prev, ...next.filter((it) => !seen.has(it.id))];
+}
+
+// startPatch —— the state a fetch starts from: a next page marks loadingMore; a first page shows
+// 'loading' unless it is a quiet refresh of rows already on screen.
+function startPatch<T>(reset: boolean, quiet: boolean): Partial<PagedState<T>> {
+  const first: Partial<PagedState<T>> = quiet
+    ? { error: null, errorStatus: null }
+    : { status: 'loading', error: null, errorStatus: null };
+  return reset ? first : { loadingMore: true };
 }
 
 function mergeParams(prev: PageParams, next: Partial<Record<string, string>>): PageParams {
@@ -161,9 +174,13 @@ export function useLoadMoreOnView(
 
 // usePaged —— read a paged store and load page 1 while it is idle. Depends on status, so a
 // store put back to idle re-arms (the same lesson as useResource).
+// The store keeps the failure as the server said it (for the log); a reader gets it in the page's
+// language (lib/ui/error-text), picked by its status — never the server's English (P-i18n).
 export function usePaged<T>(store: PagedStore<T>): PagedState<T> {
   const state = store();
   const { ensureLoaded, status } = state;
   useEffect(() => { void ensureLoaded(); }, [ensureLoaded, status]);
-  return state;
+  const error = useStoreErrorText()(state.error, state.errorStatus);
+  // Same identity while nothing changed, so a caller's effect keyed on the page does not re-run.
+  return useMemo(() => (error === state.error ? state : { ...state, error }), [state, error]);
 }

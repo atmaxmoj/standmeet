@@ -2,72 +2,78 @@
    booked-meeting card. Lives inside .bookCard; a faint divider at the top
    separates it from the event info.
    anti-SaaS: mono small-caps label + plain outlined button, vermillion on the
-   primary action only. */
+   primary action only. Spacing in rem on the 4/8/12 steps. */
 
 .prompt {
-  margin-top: 0.7em;
-  padding-top: 0.6em;
-  border-top: 1px dashed color-mix(in oklab, var(--color-accent) 35%, transparent);
+  margin-top: .75rem;
+  padding-top: .5rem;
+  border-top: 1px dashed var(--color-rule);
 }
 
 .kicker {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-muted);
-  margin-bottom: 0.5em;
+  margin-bottom: .5rem;
 }
 
 .choice {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
-  color: var(--color-accent);
+  color: var(--color-ink);
   background: transparent;
-  border: 1px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-ink) 45%, transparent);
   border-radius: 2px;
-  padding: 0.3em 0.7em;
+  padding: .25rem .5rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .choice:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 12%, transparent);
 }
 .choice:disabled { opacity: 0.5; cursor: default; }
 
 .otherRow {
   display: flex;
-  gap: 0.4em;
+  gap: .5rem;
   align-items: center;
-  margin: 0.5em 0;
+  margin: .5rem 0;
 }
 
 .otherInput {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-ink);
   background: var(--color-paper);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-muted);
   border-radius: 2px;
-  padding: 0.35em 0.5em;
+  padding: .25rem .5rem;
 }
-.otherInput:focus {
+/* The replacement focus ring: a 2px ink frame (>= 3:1), not the accent (errors use the accent). */
+.otherInput:focus-visible {
   outline: none;
-  border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+/* Forced colours drop box-shadow: an outline in the system ink stands in. */
+@media (forced-colors: active) {
+  .otherInput:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
 }
 
 .skip {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--color-muted);
   background: transparent;
   border: none;
-  padding: 0.2em 0;
+  padding: .25rem 0;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -77,7 +83,7 @@
 
 .done {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -85,7 +91,7 @@
 
 .error {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-accent);
-  margin-top: 0.4em;
+  margin-top: .25rem;
 }

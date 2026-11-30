@@ -43,6 +43,8 @@ test.describe('F-K-1 · outward API keys are managed from the admin panel, not o
   test('mint → the secret shows once and the list keeps only the prefix → revoke kills it',
     async ({ adminPage, playwright }) => {
       await openReader(adminPage, '/admin/api-mcp');
+      // The outward-API keys sit behind the page's "Other ways in" disclosure.
+      await adminPage.getByText('Other ways in', { exact: true }).click();
 
       // Positive control: the panel actually renders. Without this, every assertion
       // below would fail with "element not found", and the failure would get blamed
@@ -73,6 +75,7 @@ test.describe('F-K-1 · outward API keys are managed from the admin panel, not o
       // innerText, which read the still-empty shell — the same mistake made twice
       // tonight ([[red-in-the-wrong-place]]).
       await openReader(adminPage, '/admin/api-mcp');
+      await adminPage.getByText('Other ways in', { exact: true }).click();
       const revokeBtn = adminPage.getByTestId('api-key-revoke-panel-minted');
       await expect(revokeBtn, 'the key survived the reload and is listed')
         .toBeVisible({ timeout: 15_000 });
@@ -81,8 +84,9 @@ test.describe('F-K-1 · outward API keys are managed from the admin panel, not o
 
       // Revoke — this is the heart of this finding: after a leak, the owner can shut
       // it off themselves.
-      adminPage.once('dialog', (d) => { void d.accept(); });
+      // Revoking cannot be undone, so the row asks first, in the page: revoke → confirm.
       await revokeBtn.click();
+      await adminPage.getByTestId('api-key-revoke-confirm-panel-minted').click();
       await expect(async () => {
         expect(await facadeStatus(playwright, secret), 'the revoked key stops working').toBe(401);
       }).toPass({ timeout: 15_000 });

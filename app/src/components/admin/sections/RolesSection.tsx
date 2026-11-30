@@ -5,10 +5,12 @@
 
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 
-import { SectionHeader } from '@/components/admin/SectionHeader';
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
+import { HEADER_ACTION_CLS, SectionHeader } from '@/components/admin/SectionHeader';
 import { RoleCreateModal } from '@/components/admin/sections/roles/RoleCreateModal';
 import { RoleCorpusConfig } from '@/components/admin/sections/roles/RoleCorpusConfig';
 import { RoleToolsConfig } from '@/components/admin/sections/roles/RoleToolsConfig';
@@ -23,19 +25,33 @@ import { SelectField } from '@/components/atoms/SelectField';
 import { totalLabel } from '@/lib/state/create-paged-store';
 import { usePrompts, type PromptView } from '@/lib/admin/use-prompts';
 import {
-  isPublicRole, roleUpdatePayload, useRoles, type RolesHook, type RoleView, type WriteRoleInput,
+  roleUpdatePayload, useRoles, type RolesHook, type RoleView, type WriteRoleInput,
 } from '@/lib/admin/use-roles';
 import { useAction } from '@/lib/ui/use-action';
-import { useReportError } from '@/lib/ui/use-report-error';
 import { useEffectErrorToast } from '@/lib/ui/toast';
+
+const SUB = 'col-span-full grid grid-cols-subgrid';
 
 export function RolesSection() {
   const t = useTranslations('adminAccess');
   const hook = useRoles();
   const [creating, setCreating] = useState(false);
+  // One role is open at a time, named by its name: `?role=<name>` (a code card's role link) opens
+  // it on arrival, and a role just created opens itself.
+  const [open, setOpen] = useState<string | null>(useSearchParams().get('role'));
+  const createRole = useCallback(
+    async (input: WriteRoleInput) => {
+      const created = await hook.createRole(input);
+      setOpen(created.name);
+      return created;
+    },
+    [hook],
+  );
   useEffectErrorToast(hook.error);
+  // The root div is the section's subgrid (columns 3–12); each role under it is a subgrid too, so a
+  // role's name, every setting's label (2 tracks) and every setting's body (8) share column lines.
   return (
-    <>
+    <div>
       <SectionHeader
         kicker={t('roles.kicker')}
         slug="roles"
@@ -43,13 +59,13 @@ export function RolesSection() {
         action={<NewRoleBtn onClick={() => setCreating(true)} />}
       />
       <Intro />
-      <RolesBody hook={hook} />
+      <RolesBody hook={hook} open={open} onToggle={(name) => toggleRole(name, open, setOpen)} />
       <RoleCreateModalSlot
         open={creating}
         onClose={() => setCreating(false)}
-        createRole={hook.createRole}
+        createRole={createRole}
       />
-    </>
+    </div>
   );
 }
 
@@ -60,7 +76,7 @@ function NewRoleBtn({ onClick }: { onClick: () => void }) {
       type="button"
       data-testid="role-new"
       onClick={onClick}
-      className="mono text-[11px] tracking-[0.14em] uppercase bg-(--color-ink) text-(--color-paper) px-4 py-2 hover:bg-(--color-accent) transition-colors"
+      className={HEADER_ACTION_CLS}
     >
       {t('roles.new')}
     </button>
@@ -74,18 +90,12 @@ function RoleCreateModalSlot({
   onClose: () => void;
   createRole: RolesHook['createRole'];
 }) {
-  const report = useReportError();
-  // modal: success → returns RoleView (modal handles its own toast + close); failure → returns
-  // null after report, modal **stays open** so the owner sees the error, fixes it, and retries.
-  // createRole now throws, so this catches it in place and converts to the RoleView | null the modal expects.
-  const onCreate = useCallback(async (input: WriteRoleInput): Promise<RoleView | null> => {
-    try {
-      return await createRole(input);
-    } catch (e) {
-      report(e);
-      return null;
-    }
-  }, [createRole, report]);
+  // modal: success → returns RoleView (modal handles its own toast + close); failure → thrown to the
+  // modal, which says a taken name under the name field and reports anything else, and **stays
+  // open** so the owner sees the error, fixes it, and retries.
+  const onCreate = useCallback(
+    (input: WriteRoleInput): Promise<RoleView | null> => createRole(input), [createRole],
+  );
   return open ? <RoleCreateModal onClose={onClose} onCreate={onCreate} /> : null;
 }
 
@@ -97,7 +107,7 @@ function titleCount(hook: RolesHook): string {
 function Intro() {
   const t = useTranslations('adminAccess');
   return (
-    <p className="reading-tight text-(--color-muted) mb-6 text-[15px] max-w-[54em]">
+    <p className="font-serif text-body text-(--color-muted) mb-8 lg:col-span-7">
       {t.rich('roles.intro', { em: (chunks) => <em>{chunks}</em> })}
     </p>
   );
@@ -106,34 +116,71 @@ function Intro() {
 // RolesBody —— the three outcomes are handed to ListPane to sort out (F-N-7). This used to be
 // `loading ? skeleton : (length === 0 ? empty state : list)` — no error branch, so after a 500
 // the page would say "no roles yet" while the instance actually has three.
-function RolesBody({ hook }: { hook: RolesHook }) {
+type OpenProps = { open: string | null; onToggle: (name: string) => void };
+
+// toggleRole —— one role open at a time. Opening one closes the one above it, which can be a
+// thousand pixels tall, so after that render the pressed head is brought back into view
+// ('nearest': a head still on screen does not move).
+function toggleRole(name: string, open: string | null, setOpen: (v: string | null) => void): void {
+  setOpen(open === name ? null : name);
+  requestAnimationFrame(() => document.querySelector(`[data-testid="role-toggle-${name}"]`)?.scrollIntoView({ block: 'nearest' }));
+}
+
+function RolesBody({ hook, ...o }: { hook: RolesHook } & OpenProps) {
   return (
     <ListPane status={hook.status} count={hook.roles.length} empty={<EmptyRoles />}>
-      <RoleList hook={hook} />
+      <RoleList hook={hook} {...o} />
       <LoadMore page={hook.page} testid="roles-load-more" />
     </ListPane>
   );
 }
 
-function RoleList({ hook }: { hook: RolesHook }) {
+function RoleList({ hook, open, onToggle }: { hook: RolesHook } & OpenProps) {
   return (
     <ul
-      className="grid grid-cols-1 lg:grid-cols-2 gap-3.5"
+      className={`${SUB} list-none p-0 m-0`}
       data-testid="role-list"
     >
       {hook.roles.map((r) => (
-        <li key={r.id} data-testid={`role-row-${r.name}`}>
-          <RoleCard role={r} onDelete={hook.deleteRole} />
+        <li key={r.id} data-row="role"data-testid={`role-row-${r.name}`} className={`${SUB} border-t border-(--color-ink)`}>
+          <RoleRowHead role={r} open={open === r.name} onToggle={() => onToggle(r.name)} />
+          {open === r.name ? <RoleCard role={r} onDelete={hook.deleteRole} /> : null}
         </li>
       ))}
     </ul>
   );
 }
 
+// RoleRowHead —— a role closed is one row: its name (the toggle; aria-expanded carries open/closed,
+// sm-g-more draws ▸ / ▾ from it), one line of what it is for, and how many codes use it. The same
+// mechanism as a code's row.
+function RoleRowHead({ role, open, onToggle }: { role: RoleView; open: boolean; onToggle: () => void }) {
+  const t = useTranslations('adminAccess');
+  return (
+    <div className={`${SUB} gap-y-1 py-4 items-baseline`}>
+      <button
+        type="button" onClick={onToggle} aria-expanded={open} data-testid={`role-toggle-${role.name}`}
+        className="sm-hit col-span-4 lg:col-span-3 text-left font-serif text-lead truncate sm-g-more"
+      >
+        {role.name}
+      </button>
+      <span className="order-last lg:order-none col-span-full lg:col-span-5 font-serif text-small text-(--color-muted) truncate" data-testid={`role-summary-${role.name}`}>
+        {role.description || t('common.noneDash')}
+      </span>
+      <span className="col-span-2 flex flex-col items-end gap-1 mono text-meta text-(--color-muted)">
+        <span data-testid={`role-count-${role.name}`}>{t('roles.meta.activeCodes', { n: role.active_codes })}</span>
+        {role.is_builtin && (
+          <span className="tracking-[0.14em] uppercase" data-testid="role-system-pill">{t('common.systemPill')}</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 function EmptyRoles() {
   const t = useTranslations('adminAccess');
   return (
-    <p className="reading italic text-(--color-muted)" data-testid="role-list">
+    <p className="font-serif text-body italic text-(--color-muted)" data-testid="role-list">
       {t('roles.empty')}
     </p>
   );
@@ -143,8 +190,8 @@ function RoleCard({
   role, onDelete,
 }: { role: RoleView; onDelete: (id: string) => Promise<void> }) {
   return (
-    <article className="border border-(--color-rule) p-5 flex flex-col gap-2">
-      <RoleCardHead role={role} onDelete={onDelete} />
+    <article className={`${SUB} pb-8`}>
+      {role.is_builtin ? null : <RoleDeleteBtn role={role} onDelete={onDelete} />}
       <RoleDescriptionConfig role={role} />
       <RoleMetaGrid role={role} />
       <RolePromptRow role={role} />
@@ -177,8 +224,8 @@ function RolePromptRow({ role }: { role: RoleView }) {
     [role, roles, run, t],
   );
   return (
-    <label className="grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 items-baseline mt-1.5">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint)">
+    <label className="sm-adv-row">
+      <span className="sm-adv-label">
         {t('common.prompt')}
       </span>
       <RolePromptSelect role={role} prompts={hook.prompts} onPick={onPick} />
@@ -209,74 +256,39 @@ function RolePromptSelect({
   );
 }
 
-function RoleCardHead({
-  role, onDelete,
-}: { role: RoleView; onDelete: (id: string) => Promise<void> }) {
-  const t = useTranslations('adminAccess');
-  return (
-    <div className="flex justify-between items-baseline gap-2.5">
-      <div className="flex items-baseline gap-2 flex-wrap">
-        <h4 className="font-serif text-[18px]">{role.name}</h4>
-        {role.is_builtin && (
-          <span
-            className="mono text-[9px] tracking-[0.18em] uppercase text-(--color-violet)"
-            data-testid="role-system-pill"
-          >
-            {t('common.systemPill')}
-          </span>
-        )}
-      </div>
-      {!role.is_builtin && <RoleDeleteBtn role={role} onDelete={onDelete} />}
-    </div>
-  );
-}
-
 function RoleDeleteBtn({
   role, onDelete,
 }: { role: RoleView; onDelete: (id: string) => Promise<void> }) {
   const t = useTranslations('adminAccess');
   const run = useAction();
-  // delete is a one-click destructive action → both success/failure end with a toast (failure is
-  // no longer silent: the owner must know when the delete didn't take).
+  // delete cannot be undone (no trash) → it asks in place first; both success/failure end with a
+  // toast (the owner must know when the delete didn't take).
   const handleDelete = useCallback(
     () => run(() => onDelete(role.id), { success: t('roles.toast.deleted', { name: role.name }) }),
     [onDelete, role.id, role.name, run, t],
   );
   return (
-    <button
-      type="button"
-      data-testid={`role-delete-${role.name}`}
-      onClick={() => void handleDelete()}
-      className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-    >
-      {t('common.delete')}
-    </button>
+    <ConfirmDelete
+      label={t('common.delete')} name={role.name} testId={`role-delete-${role.name}`}
+      onConfirm={handleDelete}
+      className="col-span-full justify-self-end pb-3"
+    />
   );
 }
 
-// corpusMetaOf —— the "corpus" line on the card.
-//
-// The public identity **has no explicit list**: what it reads is whatever the owner has
-// published, decided note by note via each note's own toggle. Writing `0 URIs` for it would be
-// a lie ("reads nothing"), and writing `3 URIs` would be worse (that was the old secretly-seeded
-// second list, F-D-7). So this describes its actual scope instead.
 function RoleMetaGrid({ role }: { role: RoleView }) {
   const t = useTranslations('adminAccess');
   // Each cell carries a **stable id** (drives the testid, never translated) plus a translated
   // label and value — decoupling the two so a translated label can't shift a testid (F-N-3).
+  // The corpus line lives in the card's one corpus row (RoleCorpusConfig), not here a second time.
   const cells: ReadonlyArray<readonly [string, string, string, boolean]> = [
-    ['corpus', t('roles.meta.corpus'),
-      isPublicRole(role)
-        ? t('roles.meta.published')
-        : t('roles.meta.uris', { n: role.corpus_uris.length }),
-      false],
     ['skills', t('roles.meta.skills'), String(role.skill_ids.length), false],
     ['mcp', t('roles.meta.mcp'), t('roles.meta.servers', { n: role.mcp_server_ids.length }), false],
     ['codes', t('roles.meta.codes'),
       t('roles.meta.activeCodes', { n: role.active_codes }), role.active_codes > 0],
   ];
   return (
-    <div className="grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-1.5 mt-3 pt-2.5 border-t border-(--color-rule)/60 items-baseline">
+    <div className={`${SUB} gap-y-2 py-3 border-t border-(--color-rule)/60 items-baseline`}>
       {cells.map(([id, label, value, highlight]) => (
         <RoleMetaCell key={id} id={id} label={label} value={value} highlight={highlight} />
       ))}
@@ -289,11 +301,11 @@ function RoleMetaCell({
 }: { id: string; label: string; value: string; highlight: boolean }) {
   return (
     <>
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint)">
+      <span className="col-span-2 sm-adv-label">
         {label}
       </span>
       <span
-        className={`mono text-[11px] ${highlight ? 'text-(--color-accent)' : 'text-(--color-ink)'}`}
+        className={`col-span-4 sm:col-span-10 lg:col-span-8 mono text-meta ${highlight ? 'text-(--color-ink)' : 'text-(--color-muted)'}`}
         data-testid={`role-meta-${id}`}
       >
         {value}

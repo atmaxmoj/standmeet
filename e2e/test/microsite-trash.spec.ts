@@ -81,12 +81,10 @@ test.describe('microsites · delete goes to the trash; restore brings the page b
     });
 
   test('a restore whose slug a newer page took is refused, naming the slug', async () => {
-    await tool('microsite.create', { slug: 'dup', title: 'first dup' });
-    await tool('microsite.delete', { slug: 'dup' });
+    await tool('microsite.create', { slug: 'dup', title: 'first dup' }); await tool('microsite.delete', { slug: 'dup' });
     const old = (await trash()).find((p) => p.slug === 'dup');
     expect(old, 'the first dup is in the trash').toBeTruthy();
     await tool('microsite.create', { slug: 'dup', title: 'second dup' });
-
     await expect(restore(old?.id ?? ''), 'the refusal names the slug').rejects.toThrow(/dup/);
     expect((await trash()).map((p) => p.slug), 'the refused page stays in the trash').toContain('dup');
   });
@@ -113,8 +111,10 @@ test.describe('microsites · delete goes to the trash; restore brings the page b
     await tool('microsite.create', { slug: 'panelpage', title: 'panel page' });
     await gotoAdminSection(page, 'microsites');
     await page.getByTestId('microsite-delete-panelpage').click();
-    await expect(page.getByText(/trash for 90 days/i), 'the prompt says where it goes').toBeVisible();
-    await page.getByTestId('microsite-delete-confirm').click();
+    // A page delete never asks: it goes at once and the undo toast says where it went.
+    await expect(page.getByTestId('toast-success').filter({ hasText: /moved to the trash/i }),
+      'the toast says where it goes').toBeVisible();
+    await expect(page.getByTestId('toast-action'), 'and offers the undo').toBeVisible();
     await expect(page.getByTestId('microsite-delete-panelpage')).toHaveCount(0, { timeout: 15_000 });
 
     await gotoAdminSection(page, 'trash');

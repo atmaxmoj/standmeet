@@ -1,0 +1,143 @@
+/* Section-specific classes for the corpus group, on the window grid and the type scale. */
+
+/* The corpus tree (notes, inbox, outputs, how I think). Each row reserves one column and one
+   gutter inside its own left edge and the open/close toggle sits in that space, so the card starts
+   on the next column line. A toggle hung out of the row (left:-24px) sat half under the admin
+   sidebar on a fine pointer, and ran off the screen or covered the sidebar on touch.
+   The toggle is at least 24×24 on a fine pointer (the WCAG 2.5.8 minimum target), 44 on touch.
+   Nested levels keep the tree's own indent (LazyTree.module.css): depth is shown by indent, so
+   only root rows start on a column line (a note row's right-hand cells still do, see below). */
+.sm-corpus-tree-row { position: relative; padding-left: calc(var(--grid-col) + var(--grid-gutter)); }
+.sm-corpus-tree-toggle {
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: calc(var(--grid-col) + var(--grid-gutter));
+  min-height: 24px;
+  padding: 4px 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1;
+  text-align: center;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+}
+.sm-corpus-tree-toggle:hover { color: var(--color-ink); }
+/* Touch: a 44px target (the reserved space is over 44 wide at every width: at 320 it is
+   34.7 + 16 = 50.7px). */
+@media (pointer: coarse) {
+  .sm-corpus-tree-toggle { min-height: 44px; top: 4px; }
+}
+
+/* Whole-track cells for a row that cannot be a subgrid (a card in the tree or in the two-up
+   wall). The row's gap is the page gutter and each cell is N columns wide, so a cell that follows
+   one starts on the next column line, and a right-aligned pair both start and end on lines.
+   -w* is a fixed cell (its text truncates); -min* is a button (it grows if its label is longer,
+   which happens on a phone's narrow columns). */
+.sm-corpus-tracks { display: flex; align-items: baseline; column-gap: var(--grid-gutter); }
+.sm-corpus-w2 { flex: none; width: calc(2 * var(--grid-col) + var(--grid-gutter)); min-width: 0; }
+/* A track minimum and the coarse .sm-hit{min-width:44px} (globals.css, loaded later) set the same
+   property, so the .sm-hit compound raises specificity to win, and max() keeps the 44px floor. */
+.sm-corpus-min1, .sm-hit.sm-corpus-min1 { flex: none; min-width: max(44px, var(--grid-col)); white-space: nowrap; }
+.sm-corpus-min2, .sm-hit.sm-corpus-min2 {
+  flex: none; min-width: max(44px, calc(2 * var(--grid-col) + var(--grid-gutter))); white-space: nowrap;
+}
+
+/* A note row: what it says, who can read it. Narrow, the cells stack and
+   each names itself; the column heads show only when the cells sit side by side.
+   The card wall (two-up): each card decides for itself, on its own width (container `note`). */
+.sm-note-card { container: note / inline-size; }
+.sm-note-row { display: flex; flex-direction: column; gap: 12px; }
+.sm-note-heads { display: none; }
+@container note (min-width: 760px) {
+  .sm-note-row {
+    display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
+    column-gap: var(--grid-gutter); align-items: baseline;
+  }
+  .sm-note-main { grid-column: span 7; }
+  .sm-note-reach { grid-column: span 2; }
+  .sm-note-label { display: none; }
+}
+/* The tree decides once, on its root (container `notes`, CorpusLazyTree): the heads and every row,
+   at any depth, stack or sit side by side together, so the heads never show over stacked cells.
+   A tree card is not a container of its own. Side by side, "who can read" is a fixed two-column
+   track counted from the right edge, which every depth shares (a nested list indents only on the
+   left), so it starts on window column 11 at every depth; only the note column gives up the
+   indent. Side by side from a root of 850px, where a depth-0 card is about 760px
+   (the wall's own threshold). */
+.sm-corpus-tree { container: notes / inline-size; }
+.sm-corpus-tree .sm-note-card { container-type: normal; }
+@container notes (min-width: 850px) {
+  .sm-note-row {
+    --sm-note-track: calc(2 * var(--grid-col) + var(--grid-gutter));
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--sm-note-track);
+    column-gap: var(--grid-gutter); align-items: baseline;
+  }
+  .sm-note-heads { display: grid; }
+  .sm-note-label { display: none; }
+}
+
+/* Editing a note: the note on the left, "who can read" beside it on the right (window columns
+   10–12: the last three of the tree card's nine tracks, 4–12), so the one control for reach is
+   in view while the note is written, not after the
+   form. Narrow, the reach panel comes first, above the long form: it is first in the DOM (so Tab
+   order matches what is seen), and wide screens place it on the right with grid-column. */
+.sm-note-edit { container-type: inline-size; }
+.sm-note-edit-grid { display: flex; flex-direction: column; gap: 24px; }
+/* A narrow card being edited shows the editor in place of the row (the row's facts are in the form). */
+@container note (max-width: 759.98px) {
+  .sm-note-open .sm-note-row { display: none; }
+}
+@container notes (max-width: 849.98px) {
+  .sm-note-open .sm-note-row { display: none; }
+}
+/* The body box: at least 12 lines (8 on a phone), grows with the text, and stops at most of the screen so the
+   sticky save line below never hides the whole box (then it scrolls inside). */
+.sm-note-body { min-height: 12lh; max-height: 70svh; field-sizing: content; }
+@media (max-width: 767px) {
+  .sm-note-body { min-height: 8lh; max-height: 55svh; }
+}
+/* While a form with the sticky save line is open, scrolling (and focusing a field) stops short of
+   the line: grid-shell.css sums the line, any toast and (below lg) the section bar into one
+   scroll-padding on #admin-content. */
+/* Phone, a note open: the search and filters fold away so the editor's body starts high on the
+   screen with several lines above the save line. */
+@media (max-width: 767px) {
+  .sm-admin-main:has(.sm-note-open) .sm-notes-tools { display: none; }
+  /* with the tools gone the open card sits right under the header's rule; its own top rule would
+     stack a second, empty line under it */
+  .sm-admin-main:has(.sm-note-open) .sm-note-card.sm-note-open { border-top-width: 0; }
+}
+/* The form's last line: what is missing + cancel/save, kept in view while the body scrolls. */
+.sm-form-foot {
+  position: sticky; bottom: 0; z-index: var(--z-raised);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+  padding: 12px 0; background: var(--color-paper); border-top: 1px solid var(--color-rule);
+}
+/* A sticky `bottom` counts from the scroller's padding edge, so the scroller's bottom padding adds
+   to it. With a save line open, that padding is exactly what must stay clear under the line: none
+   on desktop (lg:py-8 left a 32px band of page text under it), and the 48px section bar below lg
+   (64 + a 48 offset put the line 112px up, with page text showing beneath it). */
+.sm-admin-main:has(.sm-form-foot) { padding-bottom: 0; }
+@media (max-width: 1023.98px) {
+  .sm-admin-main:has(.sm-form-foot) { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+}
+@container (min-width: 760px) {
+  .sm-note-edit-grid {
+    display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
+    column-gap: var(--grid-gutter); align-items: start;
+  }
+  .sm-note-edit-form { grid-column: 1 / span 6; grid-row: 1; }
+  .sm-note-edit-reach { grid-column: 7 / span 3; grid-row: 1; position: sticky; top: 16px; }
+  .sm-note-edit-reach > div { border-top: 0; padding-top: 0; margin-top: 0; }
+}
+/* On a phone a two-column source cell truncates "saved by your AI"; let it take its words. */
+@media (max-width: 639px) {
+  .sm-corpus-w2 { width: auto; flex: 0 1 auto; }
+}
+
+/* A run of words, chips or links that reads as one line of text: inline, not a flex row, so it
+   wraps like text and only its first item has an edge to place (on the column line). */
+.sm-corpus-run > * { margin-right: 8px; vertical-align: baseline; }
+.sm-corpus-run-wide > * { margin-right: 12px; vertical-align: baseline; }

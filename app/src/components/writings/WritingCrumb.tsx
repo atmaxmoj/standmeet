@@ -20,10 +20,10 @@ export function WritingCrumb({ node }: { node: TreeNode }) {
   const href = useCorpusHref();
   return (
     <>
-      <span className="text-(--color-faint)">{'▸'}</span>
+      <span className="text-(--color-faint)" aria-hidden="true">{'▸'}</span>
       <Link
         href={href({ genre: 'writing', slug: node.path })}
-        className="text-(--color-muted) hover:text-(--color-ink)"
+        className="sm-hit inline-flex items-center text-(--color-muted) hover:text-(--color-ink)"
       >
         {node.title}
       </Link>

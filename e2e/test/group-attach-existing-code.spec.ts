@@ -8,7 +8,7 @@
 // on that code exposes exactly the group's blocks → unbind → the session falls back to the role.
 
 import { test, expect } from '@/fixtures/test';
-import type { Page, Playwright } from '@playwright/test';
+import type { Locator, Page, Playwright } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
 import { gotoAdminSection, BLOCKS_SECTION } from '@/fixtures/navigate';
@@ -64,7 +64,7 @@ test.describe('owner flow · attach a group to an existing code', () => {
 
     // 3. Attach the group from the code card (the control that must exist).
     await gotoAdminSection(adminPage, 'codes');
-    const card = adminPage.getByTestId(`code-card-${code}`);
+    const card = await openCodeCard(adminPage, code);
     await card.getByTestId(`code-group-set-${code}`).selectOption(GROUP);
     await expect(card.getByTestId('code-expand'), 'the card now shows a bound group')
       .toBeVisible({ timeout: 10_000 });
@@ -94,10 +94,22 @@ async function issueCodeNoGroup(adminPage: Page): Promise<string> {
   await adminPage.getByRole('button', { name: /new code/i }).click();
   await adminPage.getByTestId('code-input').fill(code);
   await adminPage.getByTestId('code-label').fill('rebind');
+  // The group picker sits behind the "how the AI behaves" disclosure.
+  await adminPage.getByText(/how the AI behaves/i).click();
   await adminPage.getByTestId('code-bundle-select').selectOption('');
   await adminPage.getByTestId('code-create').click();
-  await expect(adminPage.getByTestId(`code-card-${code}`)).toBeVisible({ timeout: 10_000 });
+  await expect(adminPage.getByTestId(`code-row-${code}`)).toBeVisible({ timeout: 10_000 });
   return code;
+}
+
+// openCodeCard — a code is a collapsed row in the list; its card exists only after the row toggle (the
+// button named with the code) is pressed, and its group picker sits behind the card's "more ·" details.
+async function openCodeCard(adminPage: Page, code: string): Promise<Locator> {
+  await adminPage.getByRole('button', { name: code, exact: true }).click();
+  const card = adminPage.getByTestId(`code-card-${code}`);
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await card.getByText(/^more ·/).click();
+  return card;
 }
 
 // toolsFor — open a fresh visitor session on `code` and read back the tool names it was granted.

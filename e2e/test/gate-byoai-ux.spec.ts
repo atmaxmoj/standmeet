@@ -25,16 +25,20 @@ test.describe('gate BYOAI panel UX', () => {
 
   test('missing required fields → submit disabled',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       // Only fill provider, not key or model
       await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await expect(page.getByTestId('byoai-submit')).toBeDisabled();
+      // The submit is never disabled: pressing it with the key missing marks the key field and says so.
+      await page.getByTestId('byoai-submit').click();
+      await expect(page.getByTestId('byoai-key')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('byoai-fill-hint')).toBeVisible();
+      await expect(page).toHaveURL(/\/gate/);
     });
 
   test('key + model fields resist password-manager autofill (UX-8)',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       // A password-type key field trips the browser's login-form heuristic → it autofills a
       // saved email into `model` and a saved password into `key` (real-env UX-8). `new-password`
@@ -45,7 +49,7 @@ test.describe('gate BYOAI panel UX', () => {
 
   test('provider switch → key placeholder text changes',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       // Select anthropic
       await page.getByTestId('byoai-provider').selectOption('anthropic');
@@ -60,13 +64,20 @@ test.describe('gate BYOAI panel UX', () => {
 
   test('load models disabled until a key is entered',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await page.getByTestId('byoai-provider').selectOption('anthropic');
+      // "load models" is never disabled: with no key a press blames the key field (it cannot pull a list)…
+      await page.getByTestId('byoai-advanced').locator('summary').click();
       const loadBtn = page.getByTestId('byoai-load-models');
-      await expect(loadBtn).toBeDisabled();
+      await loadBtn.click();
+      await expect(page.getByTestId('byoai-key')).toHaveAttribute('aria-invalid', 'true');
+      // …and once a key is in, the same press goes to the provider instead of blaming the key.
       await page.getByTestId('byoai-key').fill('sk-ant-test-key');
-      await expect(loadBtn).toBeEnabled();
+      const listRequest = page.waitForRequest((r) => /models/.test(r.url()), { timeout: 10_000 });
+      await loadBtn.click();
+      await listRequest;
+      await expect(page.getByTestId('byoai-key')).toHaveAttribute('aria-invalid', 'false');
     });
 });
 

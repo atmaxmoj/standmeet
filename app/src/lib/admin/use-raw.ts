@@ -13,6 +13,7 @@ import { fetchListTotal } from '@/lib/api/list-total';
 import { onCorpusChanged } from '@/lib/admin/corpus-changed';
 import { createPagedStore, usePaged, type PagedState } from '@/lib/state/create-paged-store';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 // RawFilter —— tabs for the raw inbox. There used to also be an 'archived'
 // tab — it was **always empty**: the backend's list query always filtered
@@ -63,6 +64,11 @@ export interface RawHook {
   filter: RawFilter;
   setFilter: (f: RawFilter) => void;
   counts: Record<RawFilter, number> | undefined;
+  // countsFirstLoad —— the counts have never arrived and have not failed. The tab row grows (wraps)
+  // when they land, so what follows it waits (sm-hold). A re-read after a write is not a first load.
+  countsFirstLoad: boolean;
+  // countsFailed —— the first load failed: the slot says so and the box and the list come back.
+  countsFailed: boolean;
   submitting: boolean;
   submitError: string | null;
   addRaw: (input: CreateRawInput) => Promise<boolean>;
@@ -93,9 +99,10 @@ export function useRaw(): RawHook {
   const counts = useResource(rawCountsStore);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const errText = useErrorText();
   const addRaw = useCallback(
-    (input: CreateRawInput) => doAddRaw(input, setSubmitting, setSubmitError),
-    [],
+    (input: CreateRawInput) => doAddRaw(input, setSubmitting, (e) => setSubmitError(e === null ? null : errText(e))),
+    [errText],
   );
   const state = page.params.state ?? '';
   return {
@@ -103,6 +110,8 @@ export function useRaw(): RawHook {
     filter: RAW_FILTERS.find((f) => RAW_STATE[f] === state) ?? 'all',
     setFilter: (f) => page.setParams({ state: RAW_STATE[f] }),
     counts: counts.data,
+    countsFirstLoad: counts.data === undefined && counts.status !== 'error',
+    countsFailed: counts.data === undefined && counts.status === 'error',
     submitting,
     submitError,
     addRaw,
@@ -112,7 +121,7 @@ export function useRaw(): RawHook {
 async function doAddRaw(
   input: CreateRawInput,
   setSubmitting: (b: boolean) => void,
-  setErr: (m: string | null) => void,
+  setErr: (e: unknown) => void,
 ): Promise<boolean> {
   setSubmitting(true);
   setErr(null);
@@ -129,7 +138,7 @@ async function doAddRaw(
     onCorpusChanged();
     return true;
   } catch (e) {
-    setErr(e instanceof Error ? e.message : 'dump failed');
+    setErr(e);
     return false;
   } finally {
     setSubmitting(false);

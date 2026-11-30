@@ -3,9 +3,15 @@
 // through real values + a real ping from GET /api/admin/system.
 // The background jobs table hits the real GET /api/admin/stats/jobs (Monitor): only lists cron
 // jobs actually running.
+//
+// Layout: one column of blocks, each a subgrid of the section's tracks (columns 3–12) under its
+// heading. No boxes: a box's padding would start its words off the column line. Tables keep their
+// table elements (tests count `tr`) but are laid out as subgrid rows, so a column of the table is a
+// whole number of page tracks.
 
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
@@ -22,29 +28,33 @@ import {
   type SystemInfo, type ClusterRowView, type ResourceStatView,
 } from '@/lib/admin/use-system-info';
 import type { ResourceStatus } from '@/lib/state/status';
+import { useStamp } from '@/lib/ui/use-stamp';
+
+const SUB = 'col-span-full grid grid-cols-subgrid';
+const BLOCK = `${SUB} mb-12`;
+const HEAD = 'col-span-full mb-4';
+const ROW = `${SUB} items-baseline gap-y-1 py-2 border-b border-(--color-rule)`;
 
 export function SystemSection() {
   const t = useTranslations('adminShell.system');
   const { info, status } = useSystemInfo();
   return (
-    <>
+    <div>
       {/* The button that was in the top bar moved into UpgradePanel — it originally had no
           onClick, wasn't wired to anything, and there also needs to be room next to it to say
           the outcome (did the upgrade happen or not), which the top bar's slot couldn't fit. */}
       <SectionHeader kicker={t('kickerRuntime')} slug="system" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <UpgradePanel />
-        <InstanceSettingsPanel />
-        <DeploymentBlock info={info} />
-        <ResourcesBlock info={info} />
-        <ClusterBlock info={info} status={status} />
-        <SessionsPanel />
-        <JobsTable />
-        <HealthChecks info={info} />
-        <InferenceUsagePanel />
-        <SandboxPanel />
-      </div>
-    </>
+      <UpgradePanel />
+      <InstanceSettingsPanel />
+      <DeploymentBlock info={info} />
+      <ResourcesBlock info={info} />
+      <ClusterBlock info={info} status={status} />
+      <SessionsPanel />
+      <JobsTable />
+      <HealthChecks info={info} />
+      <InferenceUsagePanel />
+      <SandboxPanel />
+    </div>
   );
 }
 
@@ -52,17 +62,27 @@ function DeploymentBlock({ info }: { info: SystemInfo | null }) {
   const t = useTranslations('adminShell.system');
   const d = deployView(info);
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50" data-testid="system-terminal">
-      <AdminSectionHead className="mb-3">{t('deployment')}</AdminSectionHead>
-      <div className="border border-(--color-rule) rounded-[3px] p-3 bg-[color-mix(in_oklab,var(--color-ink)_6%,var(--color-paper))] mono text-[11.5px] leading-[1.7] text-(--color-muted)">
-        <div><span className="text-(--color-accent)">$</span> {t('statusCmd')}</div>
-        <div><span className="text-(--color-faint)">{t('treeBranch')}</span> {t('version')} <span className="text-(--color-ink)" data-testid="system-version">{d.version}</span></div>
-        <div><span className="text-(--color-faint)">{t('treeBranch')}</span> {t('cpus')} <span className="text-(--color-ink)">{d.cpus}</span></div>
-        <div><span className="text-(--color-faint)">{t('treeBranch')}</span> {t('publicIp')} <span className="text-(--color-ink)" data-testid="system-public-ip">{d.ip}</span></div>
-        <div><span className="text-(--color-faint)">{t('treeBranch')}</span> {t('uptime')} <span className="text-(--color-ink)" data-testid="system-uptime">{d.uptime}</span></div>
-        <div><span className="text-(--color-faint)">{t('treeLast')}</span> {t('migrations')} <span className="text-(--color-ink)">{t('migrationsPending')}</span></div>
-        <div className="mt-2"><span className="text-(--color-accent)">$</span> {t('ready')}<span className="animate-pulse">_</span></div>
+    <div className={BLOCK} data-testid="system-terminal">
+      <AdminSectionHead className={HEAD}>{t('deployment')}</AdminSectionHead>
+      <div className={`${SUB} gap-y-1 mono text-meta text-(--color-muted)`}>
+        <div className="col-span-full"><span className="text-(--color-ink)">$</span> {t('statusCmd')}</div>
+        <DeployLine glyph={t('treeBranch')} label={t('version')}><span data-testid="system-version">{d.version}</span></DeployLine>
+        <DeployLine glyph={t('treeBranch')} label={t('cpus')}>{d.cpus}</DeployLine>
+        <DeployLine glyph={t('treeBranch')} label={t('publicIp')}><span data-testid="system-public-ip">{d.ip}</span></DeployLine>
+        <DeployLine glyph={t('treeBranch')} label={t('uptime')}><span data-testid="system-uptime">{d.uptime}</span></DeployLine>
+        <DeployLine glyph={t('treeLast')} label={t('migrations')}>{t('migrationsPending')}</DeployLine>
+        <div className="col-span-full mt-2"><span className="text-(--color-ink)">$</span> {t('ready')}_</div>
       </div>
+    </div>
+  );
+}
+
+// One line of the status tree: the branch glyph and the name on one column line, the value on the next.
+function DeployLine({ glyph, label, children }: { glyph: string; label: string; children: ReactNode }) {
+  return (
+    <div className={SUB}>
+      <div className="col-span-3 lg:col-span-2"><span className="text-(--color-faint)">{glyph}</span> {label}</div>
+      <div className="col-span-3 sm:col-span-9 lg:col-span-8 text-(--color-ink) min-w-0 break-words">{children}</div>
     </div>
   );
 }
@@ -71,11 +91,9 @@ function ResourcesBlock({ info }: { info: SystemInfo | null }) {
   const t = useTranslations('adminShell.system');
   const stats = resourceStats(info);
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50" data-testid="system-resources">
-      <AdminSectionHead className="mb-3">{t('resources')}</AdminSectionHead>
-      <div className="grid grid-cols-2 gap-3">
-        {stats.map((s) => <ResourceStat key={s.labelKey} s={s} />)}
-      </div>
+    <div className={BLOCK} data-testid="system-resources">
+      <AdminSectionHead className={HEAD}>{t('resources')}</AdminSectionHead>
+      {stats.map((s) => <ResourceStat key={s.labelKey} s={s} />)}
     </div>
   );
 }
@@ -84,10 +102,10 @@ function ResourceStat({ s }: { s: ResourceStatView }) {
   const t = useTranslations('adminShell.system');
   const sub = s.subKey === 'pctUsed' ? t('res.pctUsed', { pct: s.pct ?? '' }) : t(`res.${s.subKey}`);
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-3 bg-(--color-surface)/30">
-      <div className="sm-smallcaps mb-1">{t(`res.${s.labelKey}`)}</div>
-      <div className="font-serif text-(--color-ink) text-[28px] tabular-nums leading-none">{s.value}</div>
-      <div className="mono text-[10px] text-(--color-muted) tracking-[0.06em] mt-1">{sub}</div>
+    <div className="col-span-3 lg:col-span-2 flex flex-col gap-1 pb-4">
+      <div className="sm-smallcaps">{t(`res.${s.labelKey}`)}</div>
+      <div className="font-serif text-(--color-ink) text-title tabular-nums">{s.value}</div>
+      <div className="mono text-meta text-(--color-muted) tracking-[0.06em]">{sub}</div>
     </div>
   );
 }
@@ -100,17 +118,13 @@ function ClusterBlock({ info, status }: { info: SystemInfo | null; status: Resou
   const t = useTranslations('adminShell.system');
   const rows = clusterRows(info);
   return (
-    <div
-      className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50"
-      data-testid="system-cluster"
-      data-status={status}
-    >
-      <AdminSectionHead className="mb-3">{t('cluster')}</AdminSectionHead>
+    <div className={BLOCK} data-testid="system-cluster" data-status={status}>
+      <AdminSectionHead className={HEAD}>{t('cluster')}</AdminSectionHead>
       <ListPane
         status={status}
         count={rows.length}
         empty={
-          <div className="mono text-[11px] text-(--color-faint)" data-testid="system-cluster-empty">
+          <div className="col-span-full mono text-meta text-(--color-faint)" data-testid="system-cluster-empty">
             {t('clusterEmpty')}
           </div>
         }
@@ -123,7 +137,7 @@ function ClusterBlock({ info, status }: { info: SystemInfo | null; status: Resou
 
 function ClusterList({ rows }: { rows: ClusterRowView[] }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={SUB}>
       {rows.map((r) => (
         <ClusterRow key={r.name} name={r.name} usage={r.usage} />
       ))}
@@ -133,33 +147,37 @@ function ClusterList({ rows }: { rows: ClusterRowView[] }) {
 
 function ClusterRow({ name, usage }: { name: string; usage: string }) {
   return (
-    <div
-      className="flex items-baseline justify-between gap-3 border-b border-(--color-rule)/40 pb-1.5"
-      data-testid={`cluster-row-${name}`}
-    >
-      <span className="font-serif text-[14px] text-(--color-ink)">{name}</span>
-      <span className="mono text-[11px] tabular-nums text-(--color-muted)">{usage}</span>
+    <div className={ROW} data-testid={`cluster-row-${name}`}>
+      <span className="col-span-full sm:col-span-4 font-serif text-small text-(--color-ink)">{name}</span>
+      <span className="col-span-full sm:col-span-8 lg:col-span-6 mono text-meta tabular-nums text-(--color-muted)">{usage}</span>
     </div>
   );
 }
 
+const JOB_COL = {
+  name: 'col-span-full sm:col-span-6 lg:col-span-4',
+  cell: 'col-span-2',
+};
+const TH = 'text-left font-normal';
+
 function JobsTable() {
   const t = useTranslations('adminShell.system');
   const { jobs } = useScheduledJobs();
-  const rows = jobRowViews(jobs);
+  const rows = jobRowViews(jobs, useStamp());
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50 lg:col-span-2" data-testid="system-jobs">
-      <AdminSectionHead className="mb-3">{t('backgroundJobs')}</AdminSectionHead>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="mono text-[9.5px] tracking-[0.2em] uppercase text-(--color-muted)">
-            <th className="text-left px-1.5 py-2 border-b border-(--color-rule) font-normal">{t('colJob')}</th>
-            <th className="text-left px-1.5 py-2 border-b border-(--color-rule) font-normal">{t('colSchedule')}</th>
-            <th className="text-left px-1.5 py-2 border-b border-(--color-rule) font-normal">{t('colLast')}</th>
-            <th className="text-left px-1.5 py-2 border-b border-(--color-rule) font-normal">{t('colStatus')}</th>
+    <div className={BLOCK} data-testid="system-jobs">
+      <AdminSectionHead className={HEAD}>{t('backgroundJobs')}</AdminSectionHead>
+      <table className={SUB}>
+        <caption className="sr-only">{t('backgroundJobs')}</caption>
+        <thead className={SUB}>
+          <tr className={`${ROW} mono text-meta tracking-[0.14em] uppercase text-(--color-muted)`}>
+            <th scope="col" className={`${TH} ${JOB_COL.name}`}>{t('colJob')}</th>
+            <th scope="col" className={`${TH} ${JOB_COL.cell}`}>{t('colSchedule')}</th>
+            <th scope="col" className={`${TH} ${JOB_COL.cell}`}>{t('colLast')}</th>
+            <th scope="col" className={`${TH} ${JOB_COL.cell}`}>{t('colStatus')}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className={SUB}>
           {rows.map((j) => (
             <JobRow key={j.name} name={j.name} schedule={j.schedule} last={j.last} status={j.status} />
           ))}
@@ -180,13 +198,13 @@ function ScheduleText({ schedule }: { schedule: string }) {
 
 function JobRow({ name, schedule, last, status }: { name: string; schedule: string; last: string; status: string }) {
   const t = useTranslations('adminShell.system');
-  const tone = status === 'ok' ? 'text-(--color-accent)' : 'text-(--color-amber)';
+  const tone = status === 'ok' ? 'text-(--color-ink)' : 'text-(--color-amber)';
   return (
-    <tr className="hover:bg-(--color-surface)/30">
-      <td className="px-1.5 py-2.5 border-b border-(--color-rule)/60 font-serif text-[15px]">{name}</td>
-      <td className="px-1.5 py-2.5 border-b border-(--color-rule)/60 mono text-[11.5px] tabular-nums text-(--color-muted)"><ScheduleText schedule={schedule} /></td>
-      <td className="px-1.5 py-2.5 border-b border-(--color-rule)/60 mono text-[11.5px] tabular-nums text-(--color-muted)">{last}</td>
-      <td className={`px-1.5 py-2.5 border-b border-(--color-rule)/60 mono text-[10px] tracking-[0.14em] uppercase ${tone}`}>{t('statusDot')} {status}</td>
+    <tr className={`${ROW} hover:bg-(--color-surface)/30`}>
+      <td className={`${JOB_COL.name} font-serif text-body`}>{name || t('noJobs')}</td>
+      <td className={`${JOB_COL.cell} mono text-meta tabular-nums text-(--color-muted)`}><ScheduleText schedule={schedule} /></td>
+      <td className={`${JOB_COL.cell} mono text-meta tabular-nums text-(--color-muted)`}>{last}</td>
+      <td className={`${JOB_COL.cell} mono text-meta tracking-[0.14em] uppercase ${tone}`}>{t('statusDot')} {status}</td>
     </tr>
   );
 }
@@ -194,21 +212,19 @@ function JobRow({ name, schedule, last, status }: { name: string; schedule: stri
 function HealthChecks({ info }: { info: SystemInfo | null }) {
   const t = useTranslations('adminShell.system');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50 lg:col-span-2" data-testid="system-health">
-      <AdminSectionHead className="mb-3">{t('healthChecks')}</AdminSectionHead>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {healthList(info).map((c) => (
-          <HealthRow key={c.name} name={c.name} status={c.ok ? 'ok' : 'down'}
-            detail={c.detailKey ? t(c.detailKey) : c.detail} />
-        ))}
-      </div>
+    <div className={BLOCK} data-testid="system-health">
+      <AdminSectionHead className={HEAD}>{t('healthChecks')}</AdminSectionHead>
+      {healthList(info).map((c) => (
+        <HealthRow key={c.name} name={c.name} status={c.ok ? 'ok' : 'down'}
+          detail={c.detailKey ? t(c.detailKey) : c.detail} />
+      ))}
     </div>
   );
 }
 
 function healthTone(status: string): { dot: string; text: string } {
   return status === 'ok'
-    ? { dot: 'bg-(--color-accent)', text: 'text-(--color-accent)' }
+    ? { dot: 'bg-(--color-ink)', text: 'text-(--color-ink)' }
     : { dot: 'bg-(--color-amber)', text: 'text-(--color-amber)' };
 }
 
@@ -218,14 +234,12 @@ function HealthRow({ name, status, detail }: { name: string; status: string; det
     // health-row-<name> —— the whole row for one dependency (name + description + status). Name
     // and description are two separate divs, so searching by innerText line only gets the name;
     // what the guard needs to check is exactly **the sentence in the description** (F-S-3).
-    <div data-testid={`health-row-${name}`}
-      className="flex items-baseline gap-3 pb-2 border-b border-(--color-rule)/60">
-      <span data-testid="health-dot" className={`inline-block w-[6px] h-[6px] rounded-full ${tone.dot} shrink-0 relative top-[1px]`} />
-      <div className="flex-1">
-        <div className="font-serif text-[15px] text-(--color-ink)">{name}</div>
-        <div className="mono text-[10px] text-(--color-muted) mt-0.5">{detail}</div>
-      </div>
-      <span className={`mono text-[10px] tracking-[0.14em] uppercase ${tone.text}`}>{status}</span>
+    // The dot hangs in the gutter, so the name starts on the column line.
+    <div data-testid={`health-row-${name}`} className={`${ROW} relative`}>
+      <span data-testid="health-dot" className={`absolute -left-3 top-4 w-1.5 h-1.5 rounded-full ${tone.dot}`} />
+      <div className="col-span-full sm:col-span-4 lg:col-span-3 font-serif text-body text-(--color-ink)">{name}</div>
+      <div className="col-span-full sm:col-span-6 lg:col-span-5 mono text-meta text-(--color-muted)">{detail}</div>
+      <span className={`col-span-full sm:col-span-2 sm:justify-self-end mono text-meta tracking-[0.14em] uppercase ${tone.text}`}>{status}</span>
     </div>
   );
 }

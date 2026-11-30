@@ -14,8 +14,14 @@
 import { fetchInstance } from '@/lib/api/instance';
 import { fetchWikiTreeStats, fetchWritingsPage } from '@/lib/api/public';
 import { fetchMicrosites } from '@/lib/api/microsites';
+import { ownerFirstName } from '@/components/visitor/owner-name';
+import { instanceAskTier } from '@/lib/visitor/ask-tier';
+
+import { titled } from '@/lib/page-metadata';
 
 import { GateClient } from '@/app/gate/gate-client';
+
+export const generateMetadata = titled('page', 'meta.title.gate');
 
 export default async function GatePage() {
   // Fetch anonymously (no token) — these numbers/pages say exactly how much a person
@@ -27,9 +33,13 @@ export default async function GatePage() {
   return (
     <GateClient
       handle={instance.handle}
+      ownerName={ownerFirstName(instance.name, instance.handle)}
       canDeliverCodes={instance.can_deliver_codes}
+      askTier={instanceAskTier(instance.public_chat)}
       publicWiki={Math.max(wikiStats.entries - wikiStats.gated, 0)}
-      publicWritings={writings.writings.length}
+      // A locked essay still lists for everyone (title + excerpt, empty body), so the anonymous
+      // page is not the count: "open to everyone" counts only the essays not marked private.
+      publicWritings={writings.writings.filter((w) => w.visibility !== 'private').length}
       pages={pages}
     />
   );

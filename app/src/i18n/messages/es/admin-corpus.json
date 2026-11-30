@@ -1,6 +1,22 @@
 {
+  "editorToolbar": {
+    "bold": "bold",
+    "italic": "italic",
+    "strike": "strikethrough",
+    "code": "code",
+    "link": "link",
+    "linkLabel": "Link address",
+    "linkApply": "apply",
+    "linkBad": "Start the address with https://, http:// or mailto:."
+  },
+  "formCheck": {
+    "bodyRequired": "Write something first.",
+    "assetKind": "kind of file"
+  },
+  "tree": { "open": "open {name}", "close": "close {name}" },
   "view": { "tree": "árbol", "grid": "cuadrícula", "groupLabel": "vista de lista" },
   "assets": {
+    "fileRefused": "That file was not accepted. It must be a PNG, JPEG, GIF, WebP or AVIF image, an MP4 or WebM video, or a PDF, and what is inside must match its type.",
     "reuseToggle": "reutilizar del grupo",
     "reuseHide": "ocultar grupo",
     "poolEmpty": "no hay otros recursos en tu grupo",
@@ -50,13 +66,18 @@
     "body": "cuerpo",
     "tagsLabel": "etiquetas (separadas por comas)",
     "noneRoot": "— ninguno (raíz) —",
-    "deleteX": "eliminar ×"
+    "deleteX": "eliminar",
+    "needBoth": "Add a title and some words to save.",
+    "needTitle": "Add a title to save.",
+    "needBody": "Write some words to save."
   },
   "form": {
     "title": "título",
     "parent": "nodo padre (opcional)",
     "parentSearch": "buscar por título",
-    "entryHeading": "la nota misma (cuerpo, archivos, etiquetas)"
+    "entryHeading": "la nota misma (cuerpo, archivos, etiquetas)",
+    "moreAll": "more: cover line, colour, tags",
+    "moreTags": "more: tags"
   },
   "seoEditor": {
     "heading": "landing público (la url se deriva del título)",
@@ -76,43 +97,44 @@
     "empty": "Sin entradas de wiki aún. Use + entrada nueva, promueva de /admin/raw o llamar a MCP <tool>promote_to_wiki</tool>.",
     "dotPublic": "● público",
     "dotPrivate": "● privado",
-    "edit": "editar ↗",
-    "promoteToOutput": "promover → salida ↗",
-    "viewLive": "ver ↗"
+    "edit": "editar",
+    "promoteToOutput": "promover → salida",
+    "viewLive": "ver"
   },
   "output": {
     "slugPath": "/output/'<'slug>",
     "intro": "Las salidas son artefactos de acceso público ensamblados a partir de sus entradas de wiki — PDF descargables, ensayos web independientes, decks de inversor. Cada obtiene su propia landing SEO en <code>{slugPath}</code>. Tres visibilidades: <ink>público</ink> (abierto a cualquiera, en sitemap), <amber>sin listar</amber> (solo visible con código), <violet>privado</violet> (solo alcances de código específicos, nunca indexado).",
-    "newPdf": "+ pdf imán de plomo",
-    "newEssay": "+ ensayo web",
+    "newOutput": "new output",
     "empty": "Sin entradas de salida aún. Use + nueva salida, promueva de /admin/wiki o llamar a MCP <tool>promote_wiki_to_output</tool>.",
     "coverKicker": "salida · {visibility}",
     "views": "0 vistas",
     "downloads": "0 descargas",
     "pathPrefix": "/output/",
     "edit": "editar",
-    "previewLive": "vista previa ↗"
+    "previewLive": "vista previa"
   },
   "raw": {
     "untitled": "(untitled)",
     "quickDump": "descarga rápida",
     "dumpHint": "pegue un pensamiento · luego promueva",
     "dumpOrigin": "admin · o mcp",
+    "dumpSource": "source (optional)",
+    "dumpSourceMcp": "your AI",
     "dumping": "descargando…",
-    "dump": "descargar ↵",
+    "dump": "descargar",
     "unindexedHint": "raw permanece sin indexar hasta promover",
     "empty": "Sin entradas sin procesar aún. Envíe una desde un cliente MCP (herramienta raw_dump).",
     "flaggedPrivateBadge": "· marcado privado",
-    "promoteToWiki": "promover → wiki ↗",
+    "promoteToWiki": "promover → wiki",
     "edit": "editar",
     "delete": "eliminar",
     "flaggedPrivateField": "marcado privado (excluido del chat público)"
   },
   "writings": {
-    "newWriting": "＋ escritura nueva",
+    "newWriting": "+ escritura nueva",
     "intro": "Escrituras curadas por el propietario. Use el editor de bloques a continuación — escriba `/` para un menú de bloques o entregue a Claude a través de la herramienta MCP `writing_create`. Se guarda como markdown canónico de ambas formas.",
     "composer": "compositor · {slug}",
-    "backToList": "← volver a lista",
+    "backToList": "volver a lista",
     "empty": "Sin escrituras aún.",
     "coverHue": "matiz de portada",
     "hueAmber": "ámbar",
@@ -120,16 +142,16 @@
     "hueAcid": "ácido",
     "parent": "padre (árbol de lectura)",
     "currentParent": "padre actual",
-    "publishImmediately": "publicar inmediatamente",
+    "publishImmediately": "put on your page",
     "coverImage": "imagen de portada (opcional)",
     "chooseCover": "elegir imagen",
     "noImg": "sin imagen",
     "clear": "limpiar"
   },
   "obsidianBar": {
-    "export": "↓ exportar a obsidian",
+    "export": "exportar a obsidian",
     "importing": "importando…",
-    "import": "↑ importar desde obsidian",
+    "import": "importar desde obsidian",
     "working": "trabajando…",
     "result": "{created} nuevo · {updated} actualizado · {deleted} eliminado · {skipped} omitido",
     "errors": "· {count, plural, one {# error} other {# errores}}"
@@ -149,7 +171,9 @@
     "manualMode": "○ modo manual",
     "importExport": "importar / exportar",
     "help": "La importación elige la carpeta de su bóveda de Obsidian (wiki / subjectivity / raw / writings) e inserta las notas de corpus coincidentes por su ruta de bóveda. La exportación descarga su corpus como una bóveda de markdown + frontmatter.",
-    "noSync": "Sin sincronización en vivo, sin observador de archivos — estas dos acciones son todo el mecanismo, y ninguno se ejecuta a menos que lo ejecute."
+    "noSync": "Sin sincronización en vivo, sin observador de archivos — estas dos acciones son todo el mecanismo, y ninguno se ejecuta a menos que lo ejecute.",
+    "neverImported": "never imported",
+    "lastImport": "last import · {date} · {new} new · {updated} updated · {deleted} deleted · {skipped} unchanged"
   },
   "kicker": {
     "raw": "corpus · bandeja de entrada",
@@ -168,7 +192,9 @@
     "drafts": "{n, plural, one {# borrador} other {# borradores}}"
   },
   "action": {
-    "create": "crear",
+    "createEssay": "create essay",
+    "createNote": "create note",
+    "createOutput": "create output",
     "promote": "promover",
     "saveEntry": "guardar entrada"
   },
@@ -200,6 +226,7 @@
     "fieldSlug": "slug",
     "fieldTitle": "título",
     "fieldExcerpt": "extracto",
+    "moreCoverListing": "cover and listing",
     "fieldCoverHeadline": "titular de portada",
     "fieldTags": "etiquetas",
     "coverPreviewAlt": "vista previa de portada",
@@ -230,6 +257,7 @@
     "placeholder": "¿Qué tienes en mente? Admite Markdown.",
     "poolShow": "+ imagen de la biblioteca",
     "poolHide": "ocultar la biblioteca",
+    "poolLabel": "image from your files",
     "submit": "publicar",
     "rolesLabel": "visible para estos roles",
     "vis": { "private": "privada", "public": "pública", "roles": "roles" },
@@ -244,7 +272,8 @@
     "confirmDelete": "¿Eliminar esta publicación? Se queda 90 días en la papelera, desde donde puedes restaurarla.",
     "posted": "Publicada",
     "deleted": "Publicación eliminada",
-    "trashGroup": "publicaciones"
+    "trashGroup": "publicaciones",
+    "pickCodes": "Pick which codes can read it."
   },
   "trash": {
     "kicker": "corpus · eliminado",
@@ -268,5 +297,86 @@
   "savedLine": {
     "saved": "guardado",
     "savedUnpinned": "guardado — anular la publicación también lo eliminó de {sections}"
+  },
+  "reach": {
+    "heading": "who can read",
+    "me": "only me",
+    "codes": "people with a code",
+    "all": "everyone",
+    "codesLine": "People holding a code can read it.",
+    "keepOutHint": "To keep one code out of it, open that code's card in <link>codes</link> and use “keep out of this code”.",
+    "allLine": "Anyone can ask about it, without a code, and read it on your page.",
+    "more": "more"
+  },
+  "notes": {
+    "subtitle": "Your AI answers from these. Each note says who can read it.",
+    "saved": "Saved <i>{title}</i>. Ask your page about it to see whether your AI uses it.",
+    "askAsVisitor": "see it as a visitor",
+    "done": "done",
+    "loading": "loading your notes…",
+    "opening": "opening the note…",
+    "all": "all {n}",
+    "allPlain": "all",
+    "tierCount": "{tier} {n}",
+    "colNote": "note",
+    "tags": "tags",
+    "footnote": "A note can reach further than the note above it: one that everyone can read stays readable under a note only people with a code can read. When that happens, the row says so.",
+    "further": "reaches further than the note above it",
+    "errorTitle": "Your notes didn't load.",
+    "errorBody": "Your notes are safe; the page couldn't reach them. Reload to try again.",
+    "emptyTitle": "No notes yet.",
+    "underIt": "{n} under it",
+    "written": "written {date}",
+    "delete": "delete"
+  },
+  "inbox": {
+    "subtitle": "What you jotted down and haven't sorted yet.",
+    "intro": "Only you can read what's here, and your AI doesn't use it. When something is ready, turn it into a note and choose who can read it. Leaving things here is fine.",
+    "emptyTitle": "Your inbox is empty.",
+    "promoteLead": "Give it a title. The note starts as <b>people with a code</b>; you can change who can read it in notes.",
+    "fromAI": "saved by your AI",
+    "fromObsidian": "from Obsidian · {path}",
+    "fromHere": "written here",
+    "alreadyNote": "already a note",
+    "seeNotes": "see notes",
+    "fromOther": "from {source}"
+  },
+  "states": {
+    "failedBody": "Nothing is lost; the page couldn't reach it. Reload to try again.",
+    "outputsFailed": "Your outputs didn't load.",
+    "thinkFailed": "These didn't load.",
+    "thinkEmpty": "Nothing here yet.",
+    "outputsEmpty": "No outputs yet.",
+    "thinkReach": "who can read: <b>only me</b> · your AI uses it to answer",
+    "obsidianNote": "A note that disappears from your Obsidian folder lands here on the next import, so nothing vanishes without a trace.",
+    "kind": {
+      "wiki": "note",
+      "raw": "inbox",
+      "output": "output",
+      "subjectivity": "how I think",
+      "writing": "essay",
+      "post": "post"
+    }
+  },
+  "essays": {
+    "intro": "Long writing for people to read. Each essay has two things of its own: is it finished, and who can read it.",
+    "empty": "No essays yet. Write the first one, or ask Claude to write one for you.",
+    "finished": "state",
+    "whoCanRead": "who can read",
+    "state": {
+      "draft": "draft",
+      "onPage": "on your page"
+    },
+    "tier": {
+      "onlyMe": "only me",
+      "code": "people with a code",
+      "everyone": "everyone"
+    },
+    "draftWhy": "Nobody else can read a draft, not even with a code.",
+    "afterPublish": "When it goes on your page: {tier}.",
+    "everyoneWhy": "Anyone who finds your page can read all of it.",
+    "teaserLabel": "Without a code, they read:",
+    "noTeaser": "You have not written what they read instead. They see the title and a line saying it needs a code.",
+    "accessNote": "Who can read it stays {tier} when you save. Saving changes only what you changed."
   }
 }

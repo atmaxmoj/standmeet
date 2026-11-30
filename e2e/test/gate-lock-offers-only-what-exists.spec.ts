@@ -117,7 +117,8 @@ test.describe('gate · a refusal names a way out only when there is one', () => 
         await answered;
       }
 
-      const err = page.getByTestId('code-panel').getByTestId('gate-error');
+      // The locked refusal has its own face (`gate-locked`): title + one way forward.
+      const err = page.getByTestId('code-panel').getByTestId('gate-locked');
       await expect(
         err, 'past the threshold the code door refuses, and says so under the input',
       ).toBeVisible({ timeout: 15_000 });
@@ -135,7 +136,7 @@ test.describe('gate · a refusal names a way out only when there is one', () => 
 // sendNote — fills out and submits that form like a human would. It collapses on every
 // /gate navigation, so each note has to be expanded first.
 async function sendNote(page: Page, i: number): Promise<void> {
-  const open = page.getByRole('button', { name: /write a note/i });
+  const open = page.getByRole('button', { name: /ask for a code/i });
   if (await open.isVisible()) {
     await open.click();
   }

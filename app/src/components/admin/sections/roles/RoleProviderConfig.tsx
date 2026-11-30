@@ -9,7 +9,7 @@
 // immediate full PUT write-back (via roleUpdatePayload, other fields untouched).
 
 import { useTranslations } from 'next-intl';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 
 import { ProviderSelect } from '@/components/admin/atoms/ProviderSelect';
 import {
@@ -28,17 +28,20 @@ export function RoleProviderConfig({ role }: { role: RoleView }) {
     ),
     [role, roles, run, t],
   );
+  const captionId = useId();
   return (
-    <div className="grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-1 items-start mt-0.5">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <span id={captionId} className="sm-adv-label">
         {t('common.provider')}
       </span>
-      <div className="flex flex-col gap-1.5 min-w-0">
+      <div className="flex flex-col gap-2 min-w-0">
+        {/* The row's visible caption on the left names the select (aria-labelledby). */}
         <ProviderSelect
           value={role.provider_id}
           onChange={(providerID) => save({ provider_id: providerID })}
           inheritLabel={t('roleCreate.providerDefault')}
           testid={`role-provider-${role.name}`}
+          labelledBy={captionId}
         />
         <GaugeToggle role={role} save={save} />
       </div>
@@ -50,18 +53,24 @@ function GaugeToggle({
   role, save,
 }: { role: RoleView; save: (patch: Partial<WriteRoleInput>) => void }) {
   const t = useTranslations('adminAccess');
+  const helpId = useId();
+  // The box sits on the column line with a short label after it; the long text is help below.
   return (
-    <label className="flex items-start gap-2 cursor-pointer">
-      <input
-        type="checkbox"
-        className="mt-0.5 shrink-0"
-        checked={role.gas_metered}
-        onChange={(e) => save({ gas_metered: e.target.checked })}
-        data-testid={`role-gas-metered-${role.name}`}
-      />
-      <span className="reading-tight text-[11px] text-(--color-muted)">
+    <>
+      <label className="sm-hit inline-flex items-center gap-2 cursor-pointer self-start">
+        <input
+          type="checkbox"
+          className="shrink-0"
+          checked={role.gas_metered}
+          onChange={(e) => save({ gas_metered: e.target.checked })}
+          aria-describedby={helpId}
+          data-testid={`role-gas-metered-${role.name}`}
+        />
+        <span className="font-serif text-small text-(--color-ink)">{t('common.gasShort')}</span>
+      </label>
+      <p id={helpId} className="sm-adv-help">
         {t('roleGas.help')}
-      </span>
-    </label>
+      </p>
+    </>
   );
 }

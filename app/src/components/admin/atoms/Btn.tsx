@@ -33,7 +33,9 @@ export function Btn(props: Props) {
       type={props.type ?? 'button'}
       onClick={props.onClick}
       disabled={props.disabled}
-      className={cls}
+      // sm-hit spelled on the tag too (the .sm-btn atom is already 44px under a coarse pointer), so a
+      // scan of the tag sees the touch size without resolving the helper.
+      className={`sm-hit ${cls}`}
       data-testid={props.testid}
     >
       {props.children}

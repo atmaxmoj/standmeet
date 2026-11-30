@@ -36,7 +36,9 @@
 // version of the gold pattern), fixtures/ is left untouched.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Page } from '@/fixtures/test';
+import type { Locator } from '@playwright/test';
 
 import { claim, login } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -167,13 +169,15 @@ interface MailMsg { to: string[]; subject: string }
 
 // ─── UI assemble drivers (no page.goto; click admin-nav-suppliers → add) ───
 
-// openByCategory — enters the suppliers area, clicks "add", picks a card by seam
-// (openapi: the spec-driven candidate card; protocol: a built-in protocol card). Returns
-// that card's locator for the following form fill / connect steps.
-async function openAddCard(page: Page, seam: string) {
-  await page.getByTestId('admin-nav-suppliers').click();
+// openAddModal — enters the suppliers area, clicks "add" and opens the "not in the list?" disclosure
+// (an openapi supplier is assembled from its API description there; there is no per-seam tile any
+// more). Returns the modal: the cards on the page behind it own the same supplier-field-* /
+// supplier-connect-button / supplier-status testids, so every step is scoped to it.
+async function openAddModal(page: Page): Promise<Locator> {
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.getByTestId('supplier-add-open').click();
-  await page.getByTestId(`supplier-card-${seam}`).click();
+  await page.getByText(/not in the list\?/i).click();
+  return page.getByRole('dialog');
 }
 
 // assembleOpenAPI — submits spec+binding (supplier-spec-input/submit) → (if multiple
@@ -186,33 +190,33 @@ async function assembleOpenAPI(
   },
 ): Promise<ConnRef> {
   const before = await supplierIdSet(request);
-  await openAddCard(page, opts.seam);
+  const modal = await openAddModal(page);
   // spec / binding are two separate fields; validate and assemble are two separate buttons
   // (after F-C-21 there's only one implementation left).
-  await page.getByTestId('supplier-spec-input').fill(JSON.stringify(opts.spec));
-  await page.getByTestId('supplier-binding-input').fill(JSON.stringify(opts.binding));
-  await page.getByTestId('supplier-spec-submit').click();
-  await expect(page.getByTestId('supplier-candidate')).toBeVisible();
+  await modal.getByTestId('supplier-spec-input').fill(JSON.stringify(opts.spec));
+  await modal.getByTestId('supplier-binding-input').fill(JSON.stringify(opts.binding));
+  await modal.getByTestId('supplier-spec-submit').click();
+  await expect(modal.getByTestId('supplier-candidate')).toBeVisible();
   // The selector only appears when there's more than one scheme (§7 decision #3). A
   // single-scheme spec doesn't show it, and the auth_scheme that assembly submits is taken
   // from the derived form's first entry — which is the only one. So: "pick it if it's there,
   // otherwise it's already the one."
-  await pickSchemeIfOffered(page, opts.scheme);
+  await pickSchemeIfOffered(modal, opts.scheme);
   for (const [k, v] of Object.entries(opts.fields)) {
-    await page.getByTestId(`supplier-field-${k}`).fill(v);
+    await modal.getByTestId(`supplier-field-${k}`).fill(v);
   }
   // After assembling, the modal **doesn't close**: the ingest form gives way to the new
   // supplier's card (credentials + Connect have always been that card's job). Closing it
   // would leave the owner on a list row they can't connect from — a SupplierList row only
   // has seam/status/delete.
-  await page.getByTestId('supplier-assemble-button').click();
-  await page.getByTestId('supplier-connect-button').click();
+  await modal.getByTestId('supplier-assemble-button').click();
+  await modal.getByTestId('supplier-connect-button').click();
   // Dance: the whole page navigates away to the provider's consent page and back
   // (waitForURL might match early just because we're already on /admin/suppliers — the
   // polling in newSupplier absorbs the delay before the callback lands in storage).
   // Non-dance: connects in place, status flips straight to connected.
   if (opts.needsDance) await page.waitForURL('**/admin/suppliers**');
-  else await expect(page.getByTestId('supplier-status')).toHaveText(/connected|已连接/i);
+  else await expect(modal.getByTestId('supplier-status')).toHaveText(/connected|已连接/i);
   return newSupplier(request, before, opts.seam);
 }
 
@@ -221,10 +225,10 @@ async function assembleOpenAPI(
 // the candidate renders, the selector may not be mounted yet, so count() could read 0 when
 // it's about to appear. Wait first for it to either "appear or be confirmed absent", then
 // decide.
-async function pickSchemeIfOffered(page: Page, scheme?: string): Promise<void> {
+async function pickSchemeIfOffered(modal: Locator, scheme?: string): Promise<void> {
   if (!scheme) return;
-  const select = page.getByTestId('supplier-scheme-select');
-  await expect(page.getByTestId('supplier-cred-form')).toBeVisible();
+  const select = modal.getByTestId('supplier-scheme-select');
+  await expect(modal.getByTestId('supplier-cred-form')).toBeVisible();
   if (await select.count() > 0) await select.selectOption(scheme);
 }
 

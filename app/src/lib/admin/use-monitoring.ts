@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import { adminAPI, SettingsViewSchema, type MonitoringUpdateInput } from '@/lib/api/admin';
 import { sessionStore } from '@/lib/admin/use-admin-session';
 import { useResource } from '@/lib/state/create-resource-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export interface MonitoringSwitch {
   enabled: boolean;
@@ -22,7 +23,9 @@ export interface MonitoringSwitch {
 export function useMonitoringSwitch(): MonitoringSwitch {
   const session = useResource(sessionStore);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The failure itself; said in the page's language on the way out (error-text).
+  const [failure, setError] = useState<unknown>(null);
+  const errText = useErrorText();
 
   // The current value comes straight from /me (defaulting to on, matching the column default), so
   // there is no second copy of the state to drift: the switch shows what the last save persisted.
@@ -36,13 +39,13 @@ export function useMonitoringSwitch(): MonitoringSwitch {
     enabled,
     loading: session.status === 'idle' || session.status === 'loading',
     saving,
-    error: error ?? session.error,
+    error: failure === null ? session.error : errText(failure),
     toggle,
   };
 }
 
 async function save(
-  next: boolean, setSaving: (b: boolean) => void, setErr: (m: string | null) => void,
+  next: boolean, setSaving: (b: boolean) => void, setErr: (e: unknown) => void,
 ): Promise<void> {
   setSaving(true);
   setErr(null);
@@ -54,7 +57,7 @@ async function save(
     await adminAPI.put('/monitoring', body, SettingsViewSchema);
     await sessionStore.getState().refresh();
   } catch (e) {
-    setErr(e instanceof Error ? e.message : 'save failed');
+    setErr(e);
   } finally {
     setSaving(false);
   }

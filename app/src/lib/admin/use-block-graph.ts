@@ -46,21 +46,29 @@ function mermaidNodeID(id: string): string {
 }
 
 // mermaidSource —— a left-to-right flowchart of the dependency graph: an edge consumer → provider
-// for every requires-seam some node provides. Every node is declared (so an unconnected block
-// still shows), and each node's label is its real id. Pure, so the fiber view stays a thin render.
-export function mermaidSource(nodes: readonly GraphNode[]): string {
-  const provider = new Map<string, string>(); // seam → provider id
+// for every provider of every requires-seam (two calendars both provide `calendar`, so booking
+// gets an arrow to each). Every node is declared (so an unconnected block still shows).
+// labelOf names each node (the caller passes the block's title); the default is the id.
+// isService marks the services (dashed box) apart from the tools. Pure, so the fiber view stays
+// a thin render.
+export function mermaidSource(
+  nodes: readonly GraphNode[],
+  labelOf: (id: string) => string = (id) => id,
+  isService: (id: string) => boolean = () => false,
+): string {
+  const providers = new Map<string, string[]>(); // seam → provider ids
   for (const n of nodes) {
-    if (n.provides) provider.set(n.provides, n.id);
+    if (n.provides) providers.set(n.provides, [...(providers.get(n.provides) ?? []), n.id]);
   }
-  const lines = ['graph LR'];
+  const lines = ['graph LR', '  classDef service stroke-dasharray:5 4'];
   for (const n of nodes) {
-    lines.push(`  ${mermaidNodeID(n.id)}["${n.id}"]`);
+    // A double quote would end mermaid's quoted label; #quot; is its entity for one.
+    const cls = isService(n.id) ? ':::service' : '';
+    lines.push(`  ${mermaidNodeID(n.id)}["${labelOf(n.id).replace(/"/g, '#quot;')}"]${cls}`);
   }
   for (const n of nodes) {
     for (const seam of n.requires) {
-      const p = provider.get(seam);
-      if (p) lines.push(`  ${mermaidNodeID(n.id)} --> ${mermaidNodeID(p)}`);
+      for (const p of providers.get(seam) ?? []) lines.push(`  ${mermaidNodeID(n.id)} --> ${mermaidNodeID(p)}`);
     }
   }
   return lines.join('\n');

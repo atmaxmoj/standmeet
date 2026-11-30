@@ -46,7 +46,7 @@ test.describe('admin · access requests page on the server', () => {
     await gotoAdminSection(page, 'requests');
     await expect(page.getByTestId('requests-list')).toContainText('asker-1');
     await expect.poll(() => rows(page)).toBe(50);
-    await expect(page.getByText(`${OPEN} new`), 'the server total').toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }), 'the server total').toHaveText(`requests · ${OPEN} waiting`);
     await expect(page.getByTestId('badge-requests'), 'the badge counts every open one').toHaveText(String(OPEN));
     await page.getByTestId('requests-load-more').click();
     await expect(page.getByTestId('requests-list')).toContainText(`asker-${OPEN}`);
@@ -58,6 +58,6 @@ test.describe('admin · access requests page on the server', () => {
     await page.getByTestId('requests-filters').getByRole('button', { name: 'closed' }).click();
     await expect(page.getByTestId('requests-list')).toContainText('closed-1');
     await expect.poll(() => rows(page)).toBe(CLOSED);
-    await expect(page.getByText(`${CLOSED} total`)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`requests · ${CLOSED} closed`);
   });
 });

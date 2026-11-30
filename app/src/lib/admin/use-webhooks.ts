@@ -14,7 +14,7 @@ import { adminAPI } from '@/lib/api/admin';
 import { logger } from '@/lib/logger';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
 import type { ResourceStatus } from '@/lib/state/status';
-import { ago, stampMinute } from '@/lib/ui/format-time';
+import type { Stamp } from '@/lib/ui/use-stamp';
 
 // Go marshals an empty slice as null; normalize once at the entrance.
 function list<T extends z.ZodTypeAny>(item: T) {
@@ -98,9 +98,11 @@ export const webhooksStore = create<WebhooksState>((set, get) => ({
     set({ secret: r.secret });
     refreshEndpoints();
   },
+  // The PATCH answer goes straight into the list (the use-skills pattern), so the switch shows the
+  // server's state the moment busy ends — no old → new flicker while a refetch runs.
   setEnabled: async (id, enabled) => {
-    await adminAPI.patch(`/webhooks/${id}`, { enabled }, z.object({ endpoint: EndpointSchema }));
-    refreshEndpoints();
+    const { endpoint } = await adminAPI.patch(`/webhooks/${id}`, { enabled }, z.object({ endpoint: EndpointSchema }));
+    endpointsStore.getState().mutate((prev) => (prev ?? []).map((e) => (e.id === id ? endpoint : e)));
   },
   rotate: async (id) => {
     set({ secret: (await adminAPI.post(`/webhooks/${id}/rotate_secret`, {}, SecretSchema)).secret });
@@ -155,6 +157,7 @@ function useLogPolling(open: string | null): void {
 export interface WebhooksHook {
   endpoints: { status: ResourceStatus; data: Endpoint[] };
   types: EventType[];
+  typesStatus: ResourceStatus;
   secret: string | null;
   open: string | null;
   deliveries: { status: ResourceStatus; data: Delivery[] };
@@ -177,9 +180,24 @@ export function useWebhooks(): WebhooksHook {
   return {
     endpoints: { status: endpoints.status, data: endpoints.data ?? [] },
     types: types.data ?? [],
+    typesStatus: types.status,
     secret, open, deliveries: { status: logStatus, data: deliveries },
     error: endpoints.error ?? types.error,
   };
+}
+
+// WebhookIssue —— what the advanced overview says about webhooks when one needs the owner: an address
+// that keeps failing (the sentence key `webhooksFailing`) or one that was switched off
+// (`webhooksOff`), and how many. null while all is well or not yet read.
+export interface WebhookIssue { key: 'webhooksFailing' | 'webhooksOff'; n: number }
+
+export function useWebhookIssue(): WebhookIssue | null {
+  const endpoints = useResource(endpointsStore);
+  useEffect(() => { void endpointsStore.getState().refresh(); }, []);
+  const rows = endpoints.data ?? [];
+  const failing = rows.filter((e) => e.enabled && (e.failing_since ?? '') !== '').length;
+  const off = rows.filter((e) => !e.enabled).length;
+  return failing > 0 ? { key: 'webhooksFailing', n: failing } : off > 0 ? { key: 'webhooksOff', n: off } : null;
 }
 
 // ── pure view helpers (tested in use-webhooks.test.ts) ───────
@@ -195,7 +213,7 @@ export interface EndpointRowView {
   reason: string;
 }
 
-export function endpointRowView(e: Endpoint): EndpointRowView {
+export function endpointRowView(e: Endpoint, stamp: Pick<Stamp, 'ago'>): EndpointRowView {
   const failing = e.failing_since ?? '';
   let status: EndpointStatus = 'on';
   let reason = '';
@@ -204,7 +222,7 @@ export function endpointRowView(e: Endpoint): EndpointRowView {
     reason = e.disabled_reason;
   } else if (failing !== '') {
     status = 'failing';
-    reason = ago(failing);
+    reason = stamp.ago(failing);
   }
   return { id: e.id, url: e.url, types: e.event_types.join(', '), status, reason };
 }
@@ -220,16 +238,29 @@ export interface DeliveryRowView {
   jobHref: string;
 }
 
-export function deliveryRowView(d: Delivery): DeliveryRowView {
+export function deliveryRowView(d: Delivery, stamp: Pick<Stamp, 'minute'>): DeliveryRowView {
   return {
     key: String(d.job_id),
     state: d.state,
     attempt: d.attempt,
     event: d.event_id,
-    when: stampMinute(d.created_at),
+    when: stamp.minute(d.created_at),
     lastError: d.errors.at(-1)?.error ?? '',
     jobHref: `/admin/tasks?job=${d.job_id}`,
   };
+}
+
+// groupEventTypes —— the event picker's order: groups by the part before the first dot, groups by
+// that prefix, the types inside a group by id. The server's list comes in no fixed order, so this
+// is the only place the order is made.
+export interface EventGroup { prefix: string; types: EventType[] }
+export function groupEventTypes(types: readonly EventType[]): EventGroup[] {
+  const by = new Map<string, EventType[]>();
+  types.forEach((ty) => by.set(ty.type.split('.')[0]!, [...(by.get(ty.type.split('.')[0]!) ?? []), ty]));
+  return [...by.keys()].sort().map((prefix) => ({
+    prefix,
+    types: by.get(prefix)!.sort((a, b) => a.type.localeCompare(b.type)),
+  }));
 }
 
 // toggleType —— the picked event types after one checkbox changes, in a stable order.

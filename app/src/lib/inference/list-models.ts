@@ -28,7 +28,35 @@ export interface ListModelsInput {
 }
 
 const ListModelsResponseSchema = z.object({ models: z.array(z.string()) });
-const ErrorEnvelopeSchema = z.object({ error: z.object({ message: z.string().optional() }).optional() });
+const ErrorEnvelopeSchema = z.object({
+  error: z.object({ message: z.string().optional(), code: z.string().optional() }).optional(),
+});
+
+// ModelListError —— the server's message (for the owner's panel, unchanged) plus its error code, which
+// a visitor-facing panel words in the page's language instead of showing the English sentence.
+export class ModelListError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+  }
+}
+
+// MODEL_ERROR_KEY —— the backend's infra/providermodels codes → the gate's
+// gate.byoai.modelErrors.* keys. Anthropic has no list (no_model_list): fill in the model under
+// advanced. Any other code, or none, says the list did not come.
+const MODEL_ERROR_KEY: Partial<Record<string, ModelErrorKey>> = {
+  no_model_list: 'fill',
+  endpoint_required: 'endpoint',
+  endpoint_blocked: 'blocked',
+  provider_unreachable: 'unreachable',
+  models_forbidden: 'forbidden',
+  models_rate_limited: 'busy',
+};
+
+type ModelErrorKey = 'fill' | 'endpoint' | 'blocked' | 'unreachable' | 'forbidden' | 'busy' | 'none';
+
+export function modelErrorKey(code: string): ModelErrorKey {
+  return MODEL_ERROR_KEY[code] ?? 'none';
+}
 
 // listOwnerModels —— the owner's side: **sends no key**.
 //
@@ -50,17 +78,18 @@ export async function listModels(input: ListModelsInput): Promise<string[]> {
     body: JSON.stringify(input),
   });
   if (!res.ok) {
-    throw new Error(await readErrorMessage(res));
+    throw await readError(res);
   }
   const body = await safeJson(res, ListModelsResponseSchema);
   return body.models;
 }
 
-async function readErrorMessage(res: Response): Promise<string> {
+async function readError(res: Response): Promise<ModelListError> {
+  const fallback = `list models failed: ${res.status}`;
   try {
     const body = await safeJson(res, ErrorEnvelopeSchema);
-    return body.error?.message ?? `list models failed: ${res.status}`;
+    return new ModelListError(body.error?.message ?? fallback, body.error?.code ?? '');
   } catch {
-    return `list models failed: ${res.status}`;
+    return new ModelListError(fallback, '');
   }
 }

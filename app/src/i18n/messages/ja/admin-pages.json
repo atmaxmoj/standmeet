@@ -6,7 +6,6 @@
     "empty": "no pins yet — this section is hidden on the page.",
     "unpin": "unpin",
     "add": "+ pin a published entry",
-    "close": "× close",
     "noneToPin": "nothing to pin — publish a corpus entry first."
   },
   "saveBar": {
@@ -51,7 +50,7 @@
     "verifyFailed": "このドメインを検証できませんでした。もう一度お試しください。",
     "inputPlaceholder": "yourdomain.com",
     "checking": "確認中…",
-    "verifyDns": "dns を検証 ↗",
+    "verifyDns": "dns を検証",
     "badgeUnset": "○ 未設定 · デフォルトを使用",
     "badgeVerified": "● 検証済み · ライブ",
     "badgePending": "◐ 許可リストに追加中…",
@@ -145,29 +144,28 @@
     "rename": "rename",
     "renamed": "renamed to /p/{slug}",
     "saveName": "save",
-    "nameSaved": "✓ saved",
+    "nameSaved": "saved",
     "slugPrefix": "/p/",
-    "publish": "build + publish →",
+    "publish": "build + publish",
     "published": "Page published",
+    "publishingKeepOpen": "publishing — keep this tab open until it's live",
     "buildRunning": "building…",
     "buildBuilt": "built",
     "buildFailed": "build failed",
-    "buildPreview": "プレビューをビルド →",
-    "newPage": "＋ 新規ページ",
+    "newPage": "+ 新規ページ",
     "homepage": {
       "title": "あなたのホームページ",
-      "hint": "/ で配信されるページ — 他のマイクロサイトと同様に編集",
-      "edit": "ホームページを編集 →"
+      "hint": "/ で配信されるページ — 他のマイクロサイトと同様に編集"
     },
     "previewEmpty": "まだビルドがありません — ビルドしてプレビュー",
     "homepageBadge": "ホームページ",
     "edit": "編集",
-    "backToList": "← すべてのページ",
+    "backToList": "すべてのページ",
     "viewCode": "コード",
     "viewSplit": "分割",
     "viewRender": "レンダー",
     "addFile": "ファイルを追加",
-    "needSlug": "↑ まずページ名を入力",
+    "needSlug": "まずページ名を入力",
     "staged": "ビルド完了 — 下にプレビュー",
     "stagingLabel": "ステージングプレビュー — まだ公開されていません",
     "boundNone": "なし",
@@ -179,6 +177,8 @@
     "byoaiVoid": "byok · decided by the code",
     "takeDown": "take down",
     "tookDown": "/p/{slug} is no longer served",
+    "putBack": "put it back",
+    "backLive": "/p/{slug} is live again",
     "delete": "delete",
     "deleted": "/p/{slug} is gone",
     "byoaiNote": "Applies only when nobody presents a code. A reader arriving with a code is scoped by that code, and this setting does not apply.",
@@ -214,7 +214,14 @@
     "seoUpdated": "SEO を更新しました",
     "seoTitlePlaceholder": "ページタイトル（ブラウザタブ + 検索）",
     "seoDescPlaceholder": "検索結果用の一行説明",
-    "seoImagePlaceholder": "シェアカード画像 URL（og:image）"
+    "seoImagePlaceholder": "シェアカード画像 URL（og:image）",
+    "seoTitleLabel": "title in search results",
+    "seoDescLabel": "description in search results",
+    "seoImageLabel": "picture when the link is shared",
+    "pageNameLabel": "short name",
+    "trashed": "/p/{slug} moved to the trash",
+    "restore": "restore",
+    "restored": "/p/{slug} is back"
   },
   "assets": {
     "searchPlaceholder": "ファイル名で検索",
@@ -224,11 +231,16 @@
     "delete": "削除",
     "deleted": "ゴミ箱に移動しました（90 日間保持）",
     "upload": "アセットを追加",
+    "uploading": "uploading…",
     "uploaded": "アセットを追加しました",
-    "kicker": "リソース · アセット"
+    "kicker": "リソース · アセット",
+    "count": "{n, plural, one {# file} other {# files}}",
+    "unused": "not used anywhere",
+    "usedBy": "in use by {n, plural, one {# note or page} other {# notes and pages}}"
   },
   "data": {
     "slugPath": "/p/{slug}",
+    "docFrom": "from {author} · {date}",
     "intro": "各マイクロサイトには、訪問者が書き込める独自のデータストアがあります（投票集計、申込シートなど）。開いて内容を確認したり、ドキュメントを削除したり、ストアを空にできます。",
     "empty": "まだマイクロサイトはありません。ページを作成するとデータストアが表示されます。",
     "error": "マイクロサイトを読み込めませんでした。再読み込みしてください。",
@@ -241,10 +253,82 @@
     "pending": "確認待ち",
     "approve": "承認",
     "approved": "承認しました。訪問者に表示されます",
-    "clear": "ストアを空にする",
+    "clear": "すべての項目を消去",
     "cleared": "ストアを空にしました",
     "delete": "削除",
     "docDeleted": "ドキュメントを削除しました",
     "kicker": "リソース · データ"
+  },
+  "writingCheck": {
+    "needBoth": "Add a short name and a title to save.",
+    "needSlug": "Add a short name to save.",
+    "needTitle": "Add a title to save."
+  },
+  "pagesView": {
+    "intro": "Pages people land on. Your homepage is one of them. For each page, two questions: which version is live now, and who can open it.",
+    "empty": "No pages yet besides your homepage. A page lives at its own address, /p/short-name — for one person, one event, one talk.",
+    "columns": {
+      "page": "page",
+      "live": "what's live",
+      "who": "who can open",
+      "actions": ""
+    },
+    "homeAddress": "served at /",
+    "face": {
+      "live": {
+        "state": "live",
+        "why": "Visitors see the version from {date}.",
+        "cta": "edit"
+      },
+      "building": {
+        "state": "building",
+        "why": "A new version is being built. Visitors still see the live one.",
+        "cta": "watch it"
+      },
+      "ready": {
+        "state": "ready, not live",
+        "why": "A new version is built and waiting. Visitors still see the old one.",
+        "cta": "look, then publish"
+      },
+      "failed": {
+        "state": "build failed",
+        "why": "The newest build did not finish, so it is not live. Open the page to see why. Visitors still see the live version, if there is one.",
+        "cta": "fix and try again"
+      },
+      "off": {
+        "state": "not live",
+        "why": "Visitors can't open it. The page and its versions are kept.",
+        "cta": "put it live"
+      },
+      "default": {
+        "state": "the starter page",
+        "why": "Visitors see the built-in homepage until you publish your own.",
+        "cta": "make your own"
+      }
+    },
+    "who": {
+      "everyone": "everyone",
+      "everyoneAndCodes": "everyone, and people with {codes}",
+      "codes": "people with {codes}",
+      "nobody": "nobody yet",
+      "nobodyWhy": "Bind a code to it, or open it to everyone below."
+    }
+  },
+  "seeAs": {
+    "intro": "Pick who you are, and see what that person sees when they arrive.",
+    "chooseWho": "who are you?",
+    "noCode": "No code",
+    "noCodeLine": "someone who found your page",
+    "codeLine": "{code} · until {date}",
+    "codeLineNoEnd": "{code} · no end date",
+    "ownKey": "Their own key",
+    "ownKeyLine": "no code, pays for their own AI",
+    "frameTitle": "what they see first",
+    "noCodeBanner": "no code",
+    "noCodeState": "only with their own key",
+    "noCodeWhy": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "canRead": "They can read: {scope}.",
+    "scopeOwnKey": "only what everyone can read",
+    "scopeCode": "what the role {role} allows"
   }
 }

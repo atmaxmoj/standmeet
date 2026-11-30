@@ -78,8 +78,7 @@ test.describe('gate code panel UX polish', () => {
     await initOwner(playwright);
   });
 
-  test('code input normalizes to uppercase',
-    async ({ page }) => {
+  test('code input normalizes to uppercase', async ({ page }) => {
       await openGate(page);
       const codeInput = page.getByTestId('gate-code');
       await codeInput.fill('gateux-001');
@@ -87,19 +86,17 @@ test.describe('gate code panel UX polish', () => {
       await expect(codeInput).toHaveValue('GATEUX-001');
     });
 
-  test('wrong code → the panel says the code is invalid',
-    async ({ page }) => {
+  test('wrong code → the panel says the code is invalid', async ({ page }) => {
       await submitCode(page, 'BOGUS-CODE');
       await expect(page.getByTestId('code-panel').getByTestId('gate-error'))
-        .toHaveText(/no such access code/i, { timeout: 5_000 });
+        .toHaveText(/no such code/i, { timeout: 5_000 });
     });
 
-  test('a REVOKED code says it was revoked, not that it never existed',
-    async ({ page }) => {
+  test('a REVOKED code says it was revoked, not that it never existed', async ({ page }) => {
       await submitCode(page, REVOKED_CODE);
       const said = await gateErrorText(page);
-      expect(said, '这张码存在过,不许说它从来没有过').not.toContain('no such access code');
-      expect(said, '说出下一步:去要一张新的').toMatch(/revoked/);
+      expect(said, '这张码存在过,不许说它从来没有过').not.toMatch(/no such code/i);
+      expect(said, '说出这张码被关掉了').toMatch(/turned this code off/i);
     });
 
   // F-A-23 -- a real code, just out of quota, gets reported as "UNKNOWN CODE".
@@ -116,8 +113,7 @@ test.describe('gate code panel UX polish', () => {
       expect(said, '把后端那句写给访客的话原样说出来').toMatch(/full|no more names/);
     });
 
-  test('submit → checking state → button text changes',
-    async ({ page }) => {
+  test('submit → checking state → button text changes', async ({ page }) => {
       await submitCode(page, CODE);
       await page.waitForURL(CODED_LANDING, { timeout: 10_000 });
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
@@ -134,12 +130,13 @@ test.describe('gate code panel UX polish', () => {
       // innerText comes back uppercase -- the assertion cares about which code is
       // named, not the letter case, so lowercase both sides before comparing.
       const said = (await strip.innerText()).toLowerCase();
-      expect(said, '顶栏说出这张码的标签').toContain('gate ux test');
-      expect(said, '拿到了真标签就不该再退回兜底').not.toContain('invited');
+      // By design the label is the owner's private note about who got the code: the strip names
+      // the code itself and says "invited", and never shows the label to the visitor.
+      expect(said, '顶栏说出这张码本身').toContain(CODE.toLowerCase());
+      expect(said, '这张码的标签是 owner 的私人备注,不给访客看').not.toContain('gate ux test');
     });
 
-  test('code + visitor name → session carries name',
-    async ({ page }) => {
+  test('code + visitor name → session carries name', async ({ page }) => {
       await openGate(page);
       await page.getByTestId('gate-code').fill(CODE);
       await page.getByTestId('gate-visitor-name').fill('Bob Smith');
@@ -160,6 +157,12 @@ test.describe('gate code panel UX polish', () => {
       // does not clobber a value the visitor already put there); what this case asks is
       // whether the PANEL took it.
       await expect(page.getByTestId('gate-code')).toHaveValue(CODE);
+      // The panel is live once React has attached to the field; a press before that is the browser's
+      // own form submit, which reloads the page and empties it.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-testid="gate-code"]');
+        return el !== null && Object.keys(el).some((k) => k.startsWith('__reactProps'));
+      });
       await page.getByTestId('gate-code-submit').click();
       await page.waitForURL(CODED_LANDING, { timeout: 10_000 });
       // The name proves the second, silent half: had it been swallowed too, the code would

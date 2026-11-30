@@ -2,15 +2,18 @@
   "common": {
     "brand": "standmeet",
     "writings": "writings",
-    "backToWritings": "← back to writings",
-    "read": "read →",
-    "readMinutes": "{minutes} min read"
+    "read": "read",
+    "readMinutes": "{minutes} min read",
+    "withCode": "· with a code"
   },
   "breadcrumb": {
-    "back": "← writing"
+    "back": "writing",
+    "label": "breadcrumb"
   },
   "tree": {
-    "head": "writing"
+    "head": "writing",
+    "lockedMark": "· code",
+    "lockedSr": "needs a code"
   },
   "cover": {
     "tag": "essay · standmeet",
@@ -21,7 +24,10 @@
     "linkedFrom": "linked from",
     "privateEssay": "private essay",
     "lockedBody": "This essay is gated; ask for an invite code.",
-    "requestInvite": "request an invite code →"
+    "requestInvite": "request an invite code",
+    "haveCode": "I have a code",
+    "table": "table",
+    "tableUnder": "table · {heading}"
   },
   "cards": {
     "leadNo": "no. 01 · {date}",
@@ -33,25 +39,40 @@
     "orSkipTheReading": "or skip the reading",
     "askHeading": "Ask the AI directly",
     "askBody": "Everything you'd read here, said back to you in the owner's voice. The chat covers ground he hasn't written up yet, and answers from the corpus rather than the archive.",
-    "openTheChat": "open the chat →",
+    "openTheChat": "open the chat",
     "ifYouOnlyReadTwo": "if you only read two",
     "chat": "chat",
     "essays": "essays",
     "title": "Writings",
     "lede": "The corpus, surfaced. Each essay is the expanded version of something I've been thinking through — you can ask the AI about any of these directly.",
     "browseByTag": "browse by tag",
-    "clear": "× clear · showing {filtered} of {total}",
+    "clear": "clear filter",
+    "showing": "showing {filtered} of {total}",
     "all": "all",
     "empty": "No essays yet.",
     "mostRecent": "most recent",
     "archive": "archive",
     "filteredBy": "filtered by",
-    "essayCount": "{count, plural, one {# essay} other {# essays}}"
+    "essayCount": "{count, plural, one {# essay} other {# essays}}",
+    "scrollLoading": "loading…",
+    "scrollEnd": "end of archive",
+    "scrollMore": "scroll for more"
   },
   "editor": {
     "slashNoMatch": "no match",
     "crosslink": "cross-link",
-    "crosslinkNoMatch": "no match · type a slug to create",
-    "crosslinkHint": "↑↓ navigate · ↵ insert · esc to cancel"
+    "crosslinkNoMatch": "no match · type a short name to create",
+    "crosslinkHint": "↑↓ navigate · ↵ insert · esc to cancel",
+    "slash": {
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "p": "Paragraph",
+      "ul": "Bullet list",
+      "ol": "Numbered list",
+      "quote": "Blockquote",
+      "code": "Code block",
+      "hr": "Divider"
+    }
   }
 }

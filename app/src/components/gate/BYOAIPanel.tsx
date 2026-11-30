@@ -1,9 +1,10 @@
 // BYOAIPanel — gate "no code? BYOAI": left-side explanation + right-side
 // provider/key form.
 //
-// All 4 fields (provider / endpoint / model / key) submit together: endpoint
-// auto-fills when a preset is picked (custom requires manual entry), model is
-// always typed by hand or fetched via "Load models". e2e selectors:
+// All 4 fields (provider / endpoint / model / key) submit together. The visitor picks a
+// provider and pastes a key; endpoint fills from the preset, and the model is taken from the
+// provider's own list once the key is in. Endpoint and model sit under "advanced"
+// (BYOAIAdvanced: open it to type either by hand). e2e selectors:
 // byoai-provider / byoai-endpoint / byoai-model / byoai-key /
 // byoai-load-models / byoai-model-select / byoai-submit.
 //
@@ -14,7 +15,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -22,18 +23,25 @@ import {
 } from '@standmeet/sdk-core';
 
 import { SelectField } from '@/components/atoms/SelectField';
+import { BYOAIAdvanced } from '@/components/gate/BYOAIAdvanced';
 import { KeyRow } from '@/components/gate/BYOAIKeyRow';
-import { ModelLoaderRow } from '@/components/inference/ModelLoaderRow';
+import { isValid, ReadyRow, type SlotMsg } from '@/components/gate/BYOAIReadyRow';
+import {
+  firstMissing, hintOf, invalidAria, markOf, pressOf, reveal, type HintKey, type Need, type Press,
+} from '@/components/gate/byoai-blame';
 import {
   initialProviderForm, setEndpoint, setModel, switchProvider,
   EMPTY_DEFAULTS, type ProviderFormState,
 } from '@/lib/inference/provider-form';
 import { useModelList, type ModelListHook } from '@/lib/inference/use-model-list';
+import { modelErrorKey } from '@/lib/inference/list-models';
 import { postGateHref } from '@/lib/gate/code-panel-logic';
 import type { GateHook } from '@/lib/gate/use-gate';
+import { usePendingSubmit } from '@/lib/ui/use-pending';
 
 type Props = {
   hook: GateHook;
+  handle: string;
 };
 
 const INITIAL_PROVIDER = 'anthropic';
@@ -47,7 +55,7 @@ function initialForm(): ProviderFormState {
   return initialProviderForm(INITIAL_PROVIDER, defaultsFor(INITIAL_PROVIDER));
 }
 
-export function BYOAIPanel({ hook }: Props) {
+export function BYOAIPanel({ hook, handle }: Props) {
   const router = useRouter();
   const [form, setForm] = useState<ProviderFormState>(initialForm);
   const [apiKey, setApiKey] = useState('');
@@ -60,14 +68,24 @@ export function BYOAIPanel({ hook }: Props) {
   // failed** (the `/gate` code error, the SSRF rejection in the suppliers modal sits right
   // under the URL field, and the F-G-6 comment in this same file makes the same point).
   // This spot broke that convention, and picked the easiest-to-miss alternative.
+  // Worded here from the server's error code, never its English sentence (round 25 T4).
   const [modelError, setModelError] = useState<string | null>(null);
-  const onModelError = useCallback((m: string) => setModelError(m), []);
+  const tm = useTranslations('gate.byoai.modelErrors');
+  // listCode —— the code the last model-list request failed with, read by the press that asked
+  // (a blocked endpoint blames the endpoint field, a refused key the key field).
+  const listCode = useRef('');
+  const onModelError = useCallback((_m: string, code: string) => {
+    listCode.current = code;
+    setModelError(tm(modelErrorKey(code)));
+  }, [tm]);
   const models = useModelList(onModelError);
   // Ask the browser "can this origin store a key" only after mount (F-D-14). The SSR
   // frame assumes a normal deployment, otherwise every https visitor would see a flash
   // of a warning that doesn't apply to them.
   const [canStore, setCanStore] = useState(true);
-  useEffect(() => setCanStore(keyStorageAvailable()), []);
+  // The question the visitor carried (?q=) shows on the gate's first screen when no key can be
+  // stored (gate-client HeroQuestion), not down here beside the reason.
+  useEffect(() => { setCanStore(keyStorageAvailable()); }, []);
 
   const onProvider = useCallback((name: string) => {
     setForm((prev) => switchProvider(prev, name, defaultsFor(name)));
@@ -76,13 +94,44 @@ export function BYOAIPanel({ hook }: Props) {
     // leaving it up would suggest the newly picked provider fails too.
     setModelError(null);
   }, [models]);
-  const onEndpoint = useCallback((v: string) => setForm((p) => setEndpoint(p, v)), []);
+  // A new endpoint makes the old endpoint's model-list rejection stale: the slot goes back to the
+  // fill hint, which names what is missing now.
+  const onEndpoint = useCallback((v: string) => { setForm((p) => setEndpoint(p, v)); setModelError(null); }, []);
   const onModel = useCallback((v: string) => setForm((p) => setModel(p, v)), []);
-
-  const onSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    await trySubmit({ form, apiKey, hook, router });
-  }, [apiKey, form, hook, router]);
+  // Tesler: the provider's own list names the model. When it arrives and no model is set yet,
+  // the first one is taken; the visitor can still change it under "advanced".
+  const options = models.state.options;
+  useEffect(() => setForm((p) => firstModel(p, firstOf(options))), [options]);
+  const onKeyBlur = useCallback(
+    () => autoLoad(models, { provider: form.provider, endpoint: form.endpoint, key: apiKey }),
+    [models, form.provider, form.endpoint, apiKey],
+  );
+  // press —— presses that found something missing, and the field each blamed (the SDK ByokPanel
+  // firstMissing / reveal pattern). The button is never greyed to block an unfinished form; a press
+  // blames the first missing field in form order — key, then endpoint, then model (the model only
+  // after asking the provider's list). That field turns invalid, is described by the status line,
+  // and takes focus after the render that marked it, with "advanced" opened when it holds the field
+  // (MWG accessible-error-announcement). The line says what to fill in.
+  const [press, setPress] = useState<Press>({ n: 0, need: '' });
+  // LOAD MODELS with no key is a press that blames the key, like a submit (marked, focused, said once).
+  const blameKey = useCallback(() => setPress((p) => ({ n: p.n + 1, need: 'key', load: true })), []);
+  const load = useLoadOrPoint(models, { provider: form.provider, endpoint: form.endpoint, key: apiKey }, setModelError, blameKey);
+  const tried = press.n > 0;
+  const endpointId = useId();
+  const modelId = useId();
+  const values = { key: apiKey, endpoint: form.endpoint, model: form.model, '': '' };
+  const mark = markOf(press, firstMissing(apiKey, form.endpoint, form.model), values);
+  const blameId = { key: load.keyId, endpoint: endpointId, model: modelId, '': '' }[press.need];
+  const statusId = `${load.keyId}-status`;
+  useEffect(() => reveal(blameId, statusId), [press, blameId, statusId]);
+  // usePendingSubmit ignores a repeat press while the session starts; the button is never disabled.
+  const { onSubmit } = usePendingSubmit(useCallback(async () => {
+    listCode.current = '';
+    const model = await modelOrFirst(form.model, models, { provider: form.provider, endpoint: form.endpoint, key: apiKey });
+    const now = { key: apiKey, endpoint: form.endpoint, model, '': '' };
+    setPress((p) => pressOf(p.n + 1, firstMissing(apiKey, form.endpoint, model), listCode.current, now));
+    await trySubmit({ form: { ...form, model }, apiKey, hook, router, canStore });
+  }, [apiKey, form, hook, router, canStore, models]));
 
   return (
     <section id="byoai" data-testid="byoai-panel">
@@ -95,14 +144,19 @@ export function BYOAIPanel({ hook }: Props) {
           When a component moves to a new home, its markup travels with it — the
           layout width it was designed against does not. */}
       <div className="@container">
-        <div className="grid grid-cols-1 @md:grid-cols-[1fr_2fr] gap-10">
+        {/* Ten tracks with the page gutter: on the gate, where this block is columns 2–11, they
+            are the page's own columns — the headline takes three, the form seven. */}
+        <div className="grid grid-cols-1 @md:grid-cols-10 gap-x-(--grid-gutter) gap-y-12 [&>*]:min-w-0 [&>*:first-child]:@md:col-span-3 [&>*:last-child]:@md:col-span-7">
           <BYOAIHeadline />
           <BYOAIForm
             form={form} onProvider={onProvider}
             onEndpoint={onEndpoint} onModel={onModel}
-            apiKey={apiKey} setApiKey={setApiKey}
-            onSubmit={onSubmit} busy={hook.byoai.busy} error={hook.byoai.error}
+            apiKey={apiKey} setApiKey={setApiKey} onKeyBlur={onKeyBlur} handle={handle}
+            keyId={load.keyId} onLoad={load.onLoad}
+            onSubmit={onSubmit} busy={hook.byoai.busy} error={hook.byoai.error} tried={tried} mark={mark}
+            hint={hintOf(press, mark)}
             models={models} modelError={modelError} canStore={canStore}
+            endpointId={endpointId} modelId={modelId}
           />
         </div>
       </div>
@@ -114,19 +168,22 @@ function BYOAIHeadline() {
   const t = useTranslations('gate');
   return (
     <div>
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-3 flex items-baseline gap-2">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-3 flex items-baseline gap-2">
         <span>{t('common.noCode')}</span>
         <span className="text-(--color-faint)">·</span>
-        <span className="text-(--color-accent)">BYOAI</span>
+        <span className="text-(--color-muted)">{t('byoai.kicker')}</span>
       </div>
-      <h2 className="font-serif text-(--color-ink) text-[28px] font-normal tracking-[-0.015em] leading-[1.1]">
-        {t('byoai.headline')}<span className="text-(--color-accent)">.</span>
+      <h2 className="font-serif text-(--color-ink) text-title font-normal tracking-[-0.015em]">
+        {t('byoai.headline')}<span className="text-(--color-ink)">.</span>
       </h2>
-      <p className="reading text-(--color-muted) mt-3 text-[15.5px]">
+      <p className="font-serif text-body text-(--color-ink) mt-3" data-testid="byoai-for-who">
+        {t('byoai.forWho')}
+      </p>
+      <p className="font-serif text-body text-(--color-muted) mt-2">
         {t('byoai.lede')}
       </p>
-      <ul className="mt-5 mono text-[10.5px] tracking-[0.06em] leading-[1.85] text-(--color-muted)">
-        <li><span className="text-(--color-faint)">·</span> {t('byoai.bulletKey')}</li>
+      {/* "stays in this browser · stored encrypted" is said once, at the key field (BYOAIKeyRow). */}
+      <ul className="mt-5 mono text-meta tracking-[0.06em] text-(--color-muted)">
         <li><span className="text-(--color-faint)">·</span> {t('byoai.bulletPays')}</li>
         <li><span className="text-(--color-faint)">·</span> {t('byoai.bulletPrivate')}</li>
       </ul>
@@ -141,9 +198,19 @@ type FormProps = {
   onModel: (v: string) => void;
   apiKey: string;
   setApiKey: (v: string) => void;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
+  onKeyBlur: () => void;
+  // keyId / onLoad —— the key field's id, and LOAD MODELS: loads, or with no key says why and
+  // focuses the key field.
+  keyId: string;
+  onLoad: () => void;
+  handle: string;
+  onSubmit: (e: React.FormEvent) => void;
   busy: boolean;
   error: string | null;
+  tried: boolean;
+  // mark —— the field a press blamed, while still missing: it is invalid, described by the status line.
+  mark: Need;
+  hint: HintKey;
   models: ModelListHook;
   // modelError — the `LOAD MODELS` rejection, pinned under that button instead
   // of the viewport corner (UX-82).
@@ -151,10 +218,15 @@ type FormProps = {
   // canStore — whether this browser can store a key (F-D-14). If it can't, the
   // whole BYOAI path is a dead end.
   canStore: boolean;
+  endpointId: string;
+  modelId: string;
 };
 
 function BYOAIForm(p: FormProps) {
-  const ph = placeholdersFor(p.form.provider);
+  const t = useTranslations('gate.byoai');
+  const ph = placeholdersFor(p.form.provider, t('keyPlaceholder'));
+  const message = useNewest(p.modelError, p.error);
+  const statusId = `${p.keyId}-status`;
   return (
     // autoComplete off on the form + new-password on the key (below) stop the browser's
     // login-form heuristic autofilling a saved email→model / password→key (UX-8).
@@ -166,30 +238,35 @@ function BYOAIForm(p: FormProps) {
           truncates the endpoint and crushes `LOAD MODELS` into API KEY. Actually
           lowering its footprint needs collapsing or restructuring the page, both of
           which change interaction and tests and are out of scope for the design lane. */}
+      <InsecureOriginNote canStore={p.canStore} handle={p.handle} />
       <ProviderRow value={p.form.provider} onChange={p.onProvider} />
-      <EndpointRow value={p.form.endpoint} onChange={p.onEndpoint} placeholder={ph.endpoint} />
-      <ModelRow
-        value={p.form.model} onChange={p.onModel}
-        models={p.models}
-        loadDisabled={p.apiKey.trim() === ''}
-        modelError={p.modelError}
-        onLoad={() => void p.models.load({
-          provider: p.form.provider, endpoint: p.form.endpoint, key: p.apiKey,
-        })}
-      />
       <KeyRow
-        value={p.apiKey} onChange={p.setApiKey}
+        id={p.keyId}
+        value={p.apiKey} onChange={p.setApiKey} onBlur={p.onKeyBlur}
         placeholder={ph.key}
         keyPrefix={ph.keyPrefix}
+        invalid={p.mark === 'key'} statusId={statusId}
       />
-      {/* This message used to land in the shared error line at the very bottom of the
-          page — over a thousand pixels from the form that failed, while the visitor's
-          eyes are on the button. Now it's pinned next to its own submit key (F-G-6). */}
-      <BYOAIError message={p.error} />
-      <InsecureOriginNote canStore={p.canStore} />
+      <div className="mt-5">
+        {/* LOAD MODELS is never greyed for an empty key: a press says why in the slot beside the
+            submit (ReadyRow) and moves focus to the key field (onLoad in BYOAIPanel). */}
+        <BYOAIAdvanced
+          endpoint={p.form.endpoint} onEndpoint={p.onEndpoint} endpointPlaceholder={ph.endpoint}
+          endpointId={p.endpointId} endpointAria={invalidAria(p.mark === 'endpoint', statusId)}
+          model={p.form.model} onModel={p.onModel}
+          models={p.models}
+          loadDisabled={false}
+          onLoad={p.onLoad}
+          modelId={p.modelId} modelAria={invalidAria(p.mark === 'model', statusId)}
+        />
+      </div>
+      {/* Both rejections (LOAD MODELS, UX-82; the submit, F-G-6) land in the one reserved slot
+          beside the submit, outside the fold, where the visitor's eyes are. The newer replaces
+          the older, so the fields sit close to the submit and nothing moves. */}
       <ReadyRow
         apiKey={p.apiKey} endpoint={p.form.endpoint} model={p.form.model}
-        busy={p.busy} canStore={p.canStore}
+        busy={p.busy} canStore={p.canStore} tried={p.tried} message={message} statusId={statusId}
+        hint={p.hint} live={p.mark === ''}
       />
     </form>
   );
@@ -197,31 +274,36 @@ function BYOAIForm(p: FormProps) {
 
 // InsecureOriginNote — this page was opened over http from another machine, so this
 // browser **has no** `crypto.subtle`, and the key has nowhere to be stored (F-D-14).
-// It appears **above** the button, with the button also disabled: when a path is a
-// dead end, the visitor shouldn't fill out the whole form only to hit "try again" —
-// that message would be a lie here, retrying can never succeed.
+// It is the panel's first line, before any field: when a path is a dead end, the visitor
+// shouldn't fill out the whole form only to hit "try again" — retrying can never succeed.
 // It states the way out (ask the owner for an https address), not a transient state.
-function InsecureOriginNote({ canStore }: { canStore: boolean }) {
+function InsecureOriginNote({ canStore, handle }: { canStore: boolean; handle: string }) {
   const t = useTranslations('gate.byoai');
   return canStore ? null : (
-    <p
-      className="mono text-[10.5px] tracking-[0.06em] leading-[1.7] text-(--color-accent) mt-4"
-      data-testid="byoai-insecure-origin"
-    >
-      {t('insecureOrigin')}
-    </p>
+    <div className="mb-6">
+      <p className="mono text-meta tracking-[0.06em] text-(--color-accent)" data-testid="byoai-insecure-origin">
+        {t('insecureOrigin', { handle })}
+      </p>
+    </div>
   );
 }
 
-function BYOAIError({ message }: { message: string | null }) {
-  return message === null ? null : (
-    <p
-      className="mono text-[10.5px] tracking-[0.16em] uppercase text-(--color-accent) mt-4"
-      data-testid="byoai-error"
-    >
-      {message}
-    </p>
-  );
+
+// useNewest —— the model-list rejection and the submit rejection share one slot. Whichever arrived
+// last shows; it leaves when its own message clears.
+function useNewest(model: string | null, submit: string | null): SlotMsg {
+  const [newest, setNewest] = useState<SlotMsg>(null);
+  useEffect(() => setNewest((cur) => slotMsg(model, 'byoai-model-error', cur)), [model]);
+  useEffect(() => setNewest((cur) => slotMsg(submit, 'byoai-error', cur)), [submit]);
+  return newest;
+}
+
+function slotMsg(text: string | null, testid: string, cur: SlotMsg): SlotMsg {
+  return text !== null ? { text, testid } : dropOwn(cur, testid);
+}
+
+function dropOwn(cur: SlotMsg, testid: string): SlotMsg {
+  return cur?.testid === testid ? null : cur;
 }
 
 interface Placeholders {
@@ -236,11 +318,12 @@ const EMPTY_PRESET: InferencePreset = {
   name: '', label: '', baseUrl: '', keyPrefix: '',
 };
 
-function placeholdersFor(provider: string): Placeholders {
+// pasteKey —— the key field's words when the provider has no known key prefix (i18n).
+function placeholdersFor(provider: string, pasteKey: string): Placeholders {
   const preset = lookupPreset(provider) ?? EMPTY_PRESET;
   return {
     endpoint: epPlaceholder(preset.baseUrl),
-    key: keyPlaceholder(preset.keyPrefix),
+    key: keyPlaceholder(preset.keyPrefix, pasteKey),
     keyPrefix: preset.keyPrefix,
   };
 }
@@ -249,21 +332,23 @@ function epPlaceholder(baseUrl: string): string {
   return baseUrl === '' ? 'https://your-endpoint.example.com' : baseUrl;
 }
 
-function keyPlaceholder(keyPrefix: string): string {
-  return keyPrefix === '' ? 'paste your key' : `${keyPrefix}…`;
+function keyPlaceholder(keyPrefix: string, pasteKey: string): string {
+  return keyPrefix === '' ? pasteKey : `${keyPrefix}…`;
 }
 
 function ProviderRow({ value, onChange }: { value: string; onChange: (p: string) => void }) {
   const t = useTranslations('gate.byoai');
+  const id = useId();
   return (
     <>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
+      <label htmlFor={id} className="block mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2">
         {t('chooseModel')}
-      </div>
+      </label>
       {/* This used to be `provider-pick is-on` — a near-black solid fill, the heaviest
           block of color on the whole gate page (UX-36). A "pick a provider" dropdown
           shouldn't outweigh the "get in" action. Switched to the app-wide dropdown. */}
       <SelectField
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         testid="byoai-provider"
@@ -278,152 +363,65 @@ function ProviderRow({ value, onChange }: { value: string; onChange: (p: string)
   );
 }
 
-function EndpointRow({
-  value, onChange, placeholder,
-}: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  const t = useTranslations('gate.byoai');
-  return (
-    <>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
-        {t('endpoint')}
-      </div>
-      <div className="flex items-baseline gap-3 border-b border-(--color-rule) pb-1 mb-5">
-        <input
-          type="url"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          data-testid="byoai-endpoint"
-          autoComplete="off"
-          spellCheck={false}
-          className="flex-1 bg-transparent mono py-2 reading text-(--color-ink) placeholder:text-(--color-faint) text-[14.5px] tracking-[0.02em]"
-        />
-      </div>
-    </>
-  );
+// firstOf / firstModel — the first model of a loaded list, taken only while none is set.
+function firstOf(options: readonly string[] | null): string {
+  return (options ?? [''])[0] ?? '';
 }
 
-const MODEL_INPUT_CLASS =
-  'flex-1 bg-transparent mono py-2 reading text-(--color-ink) ' +
-  'placeholder:text-(--color-faint) text-[14.5px] tracking-[0.02em]';
-
-function ModelRow({
-  value, onChange, models, onLoad, loadDisabled, modelError,
-}: {
-  value: string; onChange: (v: string) => void;
-  models: ModelListHook; onLoad: () => void; loadDisabled: boolean;
-  modelError: string | null;
-}) {
-  const t = useTranslations('gate.byoai');
-  return (
-    <>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
-        {t('model')}
-      </div>
-      <ModelLoaderRow
-        value={value} onChange={onChange}
-        models={models} onLoad={onLoad}
-        testidPrefix="byoai"
-        loadDisabled={loadDisabled}
-        // flex-wrap: `LOAD MODELS` sits beside the input, and this panel now also
-        // lives in the reader's 380px right rail — without wrapping, the button gets
-        // clipped outside the container and readers can't click it at all.
-        className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-(--color-rule) pb-1"
-        inputClassName={MODEL_INPUT_CLASS}
-      />
-      <ModelError message={modelError} />
-    </>
-  );
+function firstModel(p: ProviderFormState, first: string): ProviderFormState {
+  return p.model === '' ? setModel(p, first) : p;
 }
 
-// ModelError — the `LOAD MODELS` rejection, **pinned next to that button** (UX-82).
-// The slot reserves its bottom margin even with no error, so the section below
-// doesn't jump when an error appears.
-function ModelError({ message }: { message: string | null }) {
-  return message === null ? <div className="mb-5" /> : (
-    <p
-      className="mono text-[10.5px] tracking-[0.06em] leading-[1.7] text-(--color-accent) mt-2 mb-5"
-      data-testid="byoai-model-error"
-    >
-      {message}
-    </p>
-  );
-}
-
-function ReadyRow({
-  apiKey, endpoint, model, busy, canStore,
-}: {
-  apiKey: string; endpoint: string; model: string; busy: boolean; canStore: boolean;
-}) {
-  const trimmedKey = apiKey.trim();
-  // When the browser can't store a key, "fields all filled" doesn't count as ready —
-  // `ready · using ●●●●99c2` used to render even though not a single byte of the
-  // ciphertext had actually been persisted (the same screen's second lie, F-D-14).
-  const valid = isValid(trimmedKey, endpoint, model) && canStore;
-  return (
-    <div className="mt-4 mono text-[10px] tracking-[0.06em] text-(--color-muted) flex items-baseline justify-between gap-3 flex-wrap">
-      <ReadyHint valid={valid} apiKey={trimmedKey} canStore={canStore} />
-      <SubmitButton disabled={!valid || busy} busy={busy} />
-    </div>
-  );
-}
-
-function isValid(key: string, endpoint: string, model: string): boolean {
-  return key.length > 12 && endpoint.trim() !== '' && model.trim() !== '';
-}
-
-// ReadyHint — when the browser can't store a key, this whole line yields to the
-// vermillion note above it (F-D-14). Leaving it up would be a third lie: all three
-// fields are filled, yet it would still shout "fill endpoint, model + key" — telling
-// the visitor to redo work that's already done and wouldn't help anyway.
-function ReadyHint(
-  { valid, apiKey, canStore }: { valid: boolean; apiKey: string; canStore: boolean },
+// useLoadOrPoint — LOAD MODELS stays enabled. With a key it loads; with none it blames the key
+// (blameKey: the slot beside the submit says "key first", the key field is marked and takes focus).
+function useLoadOrPoint(
+  models: ModelListHook,
+  input: { provider: string; endpoint: string; key: string },
+  setError: (m: string | null) => void,
+  blameKey: () => void,
 ) {
-  const t = useTranslations('gate.byoai');
-  return !canStore
-    ? <span />
-    : valid
-      ? <span>{t('readyUsing')} <MaskedKey value={apiKey} /></span>
-      : <span className="text-(--color-faint)">{t('fillHint')}</span>;
+  const keyId = useId();
+  const onLoad = useCallback(() => {
+    setError(null);
+    input.key.trim() === '' ? blameKey() : void models.load(input);
+  }, [models, input, setError, blameKey]);
+  return { keyId, onLoad };
 }
 
-function MaskedKey({ value }: { value: string }) {
-  const tail = value.slice(-4);
-  return (
-    <span className="mono text-[11px] tracking-[0.04em] text-(--color-muted)">
-      {Array.from({ length: 12 }).map((_, i) => <span key={i} className="keydot" />)}
-      <span className="ml-1 text-(--color-ink)">{tail}</span>
-    </span>
-  );
+// autoLoad — once a key is in (on leaving the key field), ask the provider for its models,
+// unless a list is already loaded or the key is too short to be one.
+function autoLoad(models: ModelListHook, input: { provider: string; endpoint: string; key: string }): void {
+  const ready = models.state.options === null && input.key.trim().length > 12;
+  ready && void models.load(input);
 }
 
-function SubmitButton({ disabled, busy }: { disabled: boolean; busy: boolean }) {
-  const t = useTranslations('gate.byoai');
-  return (
-    <button
-      type="submit"
-      disabled={disabled}
-      data-testid="byoai-submit"
-      className="mono text-[11px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-4 py-2.5 hover:bg-(--color-accent) transition-colors disabled:opacity-40 shrink-0"
-    >
-      {busy ? t('warmingUp') : t('submit')}
-    </button>
-  );
+// modelOrFirst —— the model to send: the one set, or with a key and an endpoint in and no list yet,
+// the first of the provider's list fetched in this press (a visitor who pastes a key and presses
+// Enter still starts). Without an endpoint there is no list to ask; the press blames the endpoint.
+async function modelOrFirst(
+  model: string, models: ModelListHook, input: { provider: string; endpoint: string; key: string },
+): Promise<string> {
+  return needsList(model, input, models) ? firstOf(await models.load(input)) : model;
+}
+
+function needsList(model: string, input: { endpoint: string; key: string }, models: ModelListHook): boolean {
+  return firstMissing(input.key, input.endpoint, model) === 'model' && models.state.options === null;
 }
 
 // trySubmit — a wrapper that only submits once the form is fully filled; kept at
-// file scope so the onSubmit useCallback stays at complexity 1. Invalid input is a
-// plain noop — the UI already disables the submit button, this is a second guard.
+// file scope so the onSubmit useCallback stays at complexity 1. Invalid input sends
+// nothing — the hint beside the button says what is missing (ReadyHint).
 async function trySubmit(args: {
   form: ProviderFormState;
   apiKey: string;
   hook: GateHook;
   router: ReturnType<typeof useRouter>;
+  canStore: boolean;
 }): Promise<void> {
   const key = args.apiKey.trim();
   const endpoint = args.form.endpoint.trim();
   const model = args.form.model.trim();
-  const ready = isValid(key, endpoint, model);
+  const ready = isValid(key, endpoint, model) && args.canStore;
   ready && (await runBYOAISubmit(
     { provider: args.form.provider, endpoint, model, key },
     args.hook, args.router,

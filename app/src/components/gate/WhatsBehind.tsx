@@ -14,19 +14,19 @@ interface BehindRow {
 // useRows — the three lines of copy come from the message catalog. Each key is
 // written out explicitly (not assembled via template strings), so grep can find
 // them, and a scan can still find them when a second language is added later.
-function useRows(): BehindRow[] {
+function useRows(handle: string): BehindRow[] {
   const t = useTranslations('gate.whatsBehind');
   return [
-    { kicker: '01', label: t('chatLabel'), body: t('chatBody') },
+    { kicker: '01', label: t('chatLabel'), body: t('chatBody', { handle }) },
     { kicker: '02', label: t('sliceLabel'), body: t('sliceBody') },
-    { kicker: '03', label: t('recordLabel'), body: t('recordBody') },
+    { kicker: '03', label: t('recordLabel'), body: t('recordBody', { handle }) },
   ];
 }
 
-export function WhatsBehind() {
-  const rows = useRows();
+export function WhatsBehind({ handle }: { handle: string }) {
+  const rows = useRows(handle);
   return (
-    <ol className="mt-12 space-y-6">
+    <ol className="mt-12 space-y-6 list-none p-0">
       {rows.map((r) => <Row key={r.kicker} row={r} />)}
     </ol>
   );
@@ -34,16 +34,14 @@ export function WhatsBehind() {
 
 function Row({ row }: { row: BehindRow }) {
   return (
-    <li className="grid grid-cols-[28px_1fr] gap-5">
-      <span className="mono text-[11px] tracking-[0.16em] text-(--color-faint) tabular-nums pt-1.5">
+    <li className="grid grid-cols-1 md:grid-cols-10 gap-x-(--grid-gutter) gap-y-1">
+      <span className="md:col-span-1 mono text-meta tracking-[0.16em] text-(--color-faint) tabular-nums">
         {row.kicker}
       </span>
-      <div>
-        <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-ink) mb-1.5">
-          {row.label}
-        </div>
-        <p className="reading text-(--color-muted) text-[15.5px]">{row.body}</p>
+      <div className="md:col-span-2 mono text-meta tracking-[0.2em] uppercase text-(--color-ink)">
+        {row.label}
       </div>
+      <p className="md:col-span-7 font-serif text-body text-(--color-muted)">{row.body}</p>
     </li>
   );
 }

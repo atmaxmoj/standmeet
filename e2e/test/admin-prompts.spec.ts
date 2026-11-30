@@ -11,7 +11,6 @@ import type { Page, Playwright } from '@playwright/test';
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
-import { expectErrorToast } from '@/fixtures/toast';
 
 const OWNER = {
   email: 'prompts-admin@example.com',
@@ -56,7 +55,9 @@ test.describe('admin prompts', () => {
     await expect(modal).not.toBeVisible({ timeout: 5_000 });
     const created = adminPage.getByTestId('prompt-row-recruiter-facing');
     await expect(created).toBeVisible();
+    // Deleting asks first, in place: delete → confirm.
     await created.getByTestId('prompt-delete-recruiter-facing').click();
+    await created.getByTestId('prompt-delete-recruiter-facing-confirm').click();
     await expect(created).toHaveCount(0, { timeout: 5_000 });
   });
 
@@ -73,11 +74,14 @@ test.describe('admin prompts', () => {
       await expect(adminPage.getByTestId(`prompt-row-${DUP_NAME}`))
         .toBeVisible({ timeout: 5_000 });
 
-      // Same name again → 409 surfaces as an error toast, modal stays open.
+      // Same name again → 409 is said right under the name field (marked invalid), not as a
+      // toast; the modal stays open.
       await createPrompt(adminPage, DUP_NAME, 'second with this name');
-      await expectErrorToast(adminPage, /already|exist|duplicate|taken|conflict|fail/i);
+      const modal = adminPage.getByTestId('prompt-create-modal');
+      await expect(modal.getByText(/already exists/i)).toBeVisible();
+      await expect(modal.getByTestId('prompt-field-name')).toHaveAttribute('aria-invalid', 'true');
       await expect(
-        adminPage.getByTestId('prompt-create-modal'),
+        modal,
         'create modal stays open on failure (not closed as if it saved)',
       ).toBeVisible();
       await adminPage.keyboard.press('Escape'); // tidy up for sibling tests

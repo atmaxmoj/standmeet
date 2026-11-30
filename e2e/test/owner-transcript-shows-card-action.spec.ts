@@ -57,7 +57,7 @@ test.describe('F-B-9 · the owner reads what the visitor did on the card', () =>
       await ctx.close();
 
       await gotoAdminSection(adminPage, 'conversations');
-      await adminPage.getByText(VISITOR, { exact: true }).click();
+      await adminPage.getByRole('button', { name: `read it: ${VISITOR}` }).click();
       const modal = adminPage.getByTestId('transcript-body');
       await expect(modal).toBeVisible({ timeout: 10_000 });
       // First prove the conversation really is in this modal, otherwise the assertions below are
@@ -97,7 +97,6 @@ async function enterChat(page: Page, code: string): Promise<void> {
   );
   await page.getByTestId('visitor-name-input').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('visitor-name-input').fill(VISITOR);
-  await page.getByTestId('visitor-email-input').fill('tess@example.com');
   await page.getByTestId('visitor-name-submit').click();
   await session;
   await expect(page.getByTestId('chatroom')).toBeVisible({ timeout: 5_000 });

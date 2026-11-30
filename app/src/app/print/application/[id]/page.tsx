@@ -14,10 +14,12 @@ import { ResumePuckRender } from '@/components/admin/resume-page/ResumePuckRende
 import '@/app/print/application/[id]/print.css';
 import { wireToResumeContent } from '@/lib/admin/draft-wire';
 import { fetchPrintPayload, type PrintPayloadWire } from '@/lib/admin/print-payload';
+import { titled } from '@/lib/page-metadata';
 
 // Force dynamic — never cache; the token in the URL would defeat caching
 // anyway, and the data is one-shot from Redis.
 export const dynamic = 'force-dynamic';
+export const generateMetadata = titled('page', 'meta.title.print');
 
 interface SearchParams {
   t?: string;

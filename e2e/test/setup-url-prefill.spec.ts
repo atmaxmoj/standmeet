@@ -18,7 +18,8 @@ test.describe('first-run setup · PUBLIC URL prefilled from the browser origin',
     await page.waitForURL(/\/setup\?t=/, { timeout: 10_000 });
 
     const origin = await page.evaluate(() => window.location.origin);
-    await expect(page.getByTestId('public-url'), 'public URL prefilled with the current origin')
-      .toHaveValue(origin);
+    // The address is now shown as a line of text (AddressLine), not an input; it holds the prefilled value.
+    await expect(page.getByTestId('public-url-shown'), 'public URL prefilled with the current origin')
+      .toHaveText(origin);
   });
 });

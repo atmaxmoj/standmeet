@@ -6,7 +6,7 @@
 // v1 is a single-owner instance —— the public page hangs directly off root /, with
 // no handle in the URL.
 
-import { type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 
 const APP_BASE = process.env['APP_BASE_URL'] ?? 'http://localhost:38127';
 
@@ -144,11 +144,64 @@ async function submitVisitorName(page: Page, name?: string): Promise<void> {
 // feature is missing, or because it walked into the wrong screen?" has one answer.
 export const BLOCKS_SECTION = 'blocks';
 
-// gotoAdminSection —— click a section's nav link in the admin sidebar.
+// NAV_GROUP_OF / NAV_ADVANCED —— where each section sits in the sidebar. A mirror of
+// `app/src/lib/admin/nav.ts` (NAV_GROUPS), which is the source: a section added or moved there
+// must be added or moved here, or `gotoAdminSection` throws on it by name.
+const NAV_GROUP_OF: Record<string, string> = {
+  dashboard: 'today',
+  wiki: 'corpus', raw: 'corpus', writings: 'corpus', posts: 'corpus', output: 'corpus',
+  subjectivity: 'corpus', assets: 'corpus', trash: 'corpus',
+  codes: 'doors', requests: 'doors', microsites: 'pages', data: 'pages', embeds: 'pages', preview: 'pages',
+  conversations: 'visits', monitor: 'visits', notify: 'visits',
+  providers: 'settings', 'api-mcp': 'settings', suppliers: 'settings', account: 'settings',
+  roles: 'settings', prompts: 'settings', skills: 'settings', blocks: 'settings', blockMap: 'settings',
+  webhooks: 'settings', tasks: 'settings', 'ip-bans': 'settings', obsidian: 'settings', system: 'settings',
+  sources: 'jobs', listings: 'jobs', drafts: 'jobs', applications: 'jobs', 'screen-assistant': 'jobs',
+};
+const NAV_ADVANCED = new Set([
+  'posts', 'output', 'subjectivity', 'assets', 'advanced',
+  'roles', 'prompts', 'skills', 'blocks', 'blockMap', 'webhooks', 'tasks', 'ip-bans', 'obsidian', 'system',
+]);
+
+// revealAdminNavItem —— bring a section's sidebar item into view the way a person does, and return
+// it. The sidebar lists only the sections of the group the owner is in, and a group's advanced
+// sections sit behind one "advanced" disclosure. So: if the item is not showing, click its group's
+// head (that opens the group, landing on its first section), then open the disclosure when the
+// section is an advanced one. A spec that asserts on a sidebar item calls this first.
+// adminNavPlace —— where a section sits: its group, the group's first section (where the group's
+// head leads), whether it is behind the advanced disclosure, and whether it is its group's only
+// section (then the group's head IS its entry: the sidebar lists no item under it).
+export function adminNavPlace(slug: string): { group: string; first: string; advanced: boolean; solo: boolean } {
+  const group = NAV_GROUP_OF[slug];
+  if (group === undefined) throw new Error(`adminNavPlace: "${slug}" is not in NAV_GROUP_OF (mirror of nav.ts)`);
+  const members = Object.keys(NAV_GROUP_OF).filter((s) => NAV_GROUP_OF[s] === group);
+  return { group, first: members[0]!, advanced: NAV_ADVANCED.has(slug), solo: members.length === 1 };
+}
+
+// ADMIN_NAV_SLUGS —— every section the sidebar can reach, in sidebar order.
+export const ADMIN_NAV_SLUGS: readonly string[] = Object.keys(NAV_GROUP_OF);
+
+export async function revealAdminNavItem(page: Page, slug: string): Promise<Locator> {
+  const place = adminNavPlace(slug);
+  const head = page.getByTestId(`admin-nav-group-${place.group}`);
+  if (place.solo) return head;
+  const item = page.getByTestId(`admin-nav-${slug}`);
+  if (await item.isVisible()) return item;
+  await head.click();
+  if (place.advanced && !(await item.isVisible())) {
+    // The disclosure, not the settings item "what these are" (slug `advanced`, same testid).
+    await page.locator('details[data-testid="admin-nav-advanced"] > summary').click();
+  }
+  await item.waitFor({ state: 'visible', timeout: 10_000 });
+  return item;
+}
+
+// gotoAdminSection —— reach a section through the admin sidebar: open its group (and the advanced
+// disclosure) when its item is not showing, then click the item.
 // Matched by testid (data-testid="admin-nav-<slug>"), unaffected by design changing
 // the label / reordering the sidebar.
 export async function gotoAdminSection(page: Page, slug: string): Promise<void> {
-  await page.getByTestId(`admin-nav-${slug}`).click();
+  await (await revealAdminNavItem(page, slug)).click();
   // Wait for the URL to actually land, don't just click the link and move on.
   // Previously most tests looked for something specific to the target page as their
   // first step (which waits on its own), so this gap stayed hidden. After the landing

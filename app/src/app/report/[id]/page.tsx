@@ -13,6 +13,9 @@
 // feeds it to the iframe.
 
 import { ReportArtifactPage } from '@/components/page/ReportArtifactPage';
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.report');
 
 interface PageProps {
   params: Promise<{ id: string }>;

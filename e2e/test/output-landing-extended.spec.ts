@@ -26,7 +26,7 @@ test.describe('output landing extended cases', () => {
   test('nonexistent output slug → locked view',
     async ({ page }) => {
       await openReader(page, '/output/nonexistent-output-slug-xyz');
-      await expect(page.getByText('This output requires an access code'))
+      await expect(page.getByRole('heading', { name: 'This piece is for people with a code' }))
         .toBeVisible({ timeout: 5_000 });
     });
 });

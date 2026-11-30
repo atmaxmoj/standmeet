@@ -11,6 +11,7 @@
 
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { useRef, type RefObject } from 'react';
 
 import { FilePicker } from '@/components/admin/atoms/FilePicker';
 import type { useToast } from '@/lib/ui/toast';
@@ -29,7 +30,7 @@ export function CoverImagePicker({ value, onChange, onPending, toast }: Props) {
   const t = useTranslations('adminCorpus.writings');
   return (
     <label className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('coverImage')}
       </span>
       <Row value={value} onChange={onChange} onPending={onPending} toast={toast} />
@@ -38,6 +39,8 @@ export function CoverImagePicker({ value, onChange, onPending, toast }: Props) {
 }
 
 function Row({ value, onChange, onPending, toast }: Props) {
+  // clear hides itself once the cover is gone: focus goes to the picker, never <body>.
+  const picker = useRef<HTMLInputElement>(null);
   return (
     <div className="flex items-center gap-3">
       <Preview url={value.url} />
@@ -45,8 +48,9 @@ function Row({ value, onChange, onPending, toast }: Props) {
         onPicked={onChange}
         onPending={onPending}
         onError={(msg) => toast.error(msg)}
+        inputRef={picker}
       />
-      <ClearMaybe value={value} onChange={onChange} />
+      <ClearMaybe value={value} onChange={(v) => { onChange(v); picker.current?.focus(); }} />
     </div>
   );
 }
@@ -72,7 +76,7 @@ function PreviewImg({ url }: { url: string }) {
 function PreviewEmpty() {
   const t = useTranslations('adminCorpus.writings');
   return (
-    <div className="w-20 h-12 border border-(--color-rule) flex items-center justify-center mono text-[9px] text-(--color-faint) uppercase">
+    <div className="w-20 h-12 border border-(--color-rule) flex items-center justify-center mono text-meta text-(--color-faint) uppercase">
       {t('noImg')}
     </div>
   );
@@ -82,16 +86,19 @@ interface PickerInputProps {
   onPicked: (v: CoverAssetState) => void;
   onPending: (p: PendingFile) => void;
   onError: (msg: string) => void;
+  inputRef: RefObject<HTMLInputElement | null>;
 }
 
-function PickerInput({ onPicked, onPending, onError }: PickerInputProps) {
+function PickerInput({ onPicked, onPending, onError, inputRef }: PickerInputProps) {
   const t = useTranslations('adminCorpus.writings');
   const tw = useTranslations('adminCorpus.writingForm');
   return (
     <FilePicker
       label={t('chooseCover')}
+      kind="outline"
       testid="writing-field-cover-image"
       accept="image/*"
+      inputRef={inputRef}
       onPick={(files) => handlePick(files, onPicked, onPending, onError, tw('noFileSelected'))}
     />
   );
@@ -135,7 +142,7 @@ function ClearBtn({ onChange }: { onChange: (v: CoverAssetState) => void }) {
     <button
       type="button"
       onClick={() => onChange({ id: '', url: '' })}
-      className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
+      className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink) hover:underline underline-offset-4"
     >
       {t('clear')}
     </button>

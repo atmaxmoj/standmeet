@@ -9,13 +9,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
 import { HelpTip } from '@/components/admin/HelpTip';
-import { ListPane } from '@/components/admin/ListPane';
+import { HoldSkeleton, ListPane } from '@/components/admin/ListPane';
 import { BlockConfigForm } from '@/components/admin/sections/suppliers/BlockConfigForm';
 import { Toggle } from '@/components/atoms/Toggle';
 import {
-  useBlocks, dependencyHint,
+  useBlocks, useConfigurableBlocks, dependencyHint, blockLabel,
   type BlockRow, type BlocksHook,
 } from '@/lib/admin/use-blocks';
 import { useBlockGraph } from '@/lib/admin/use-block-graph';
@@ -39,10 +40,9 @@ export function BlocksPanel() {
   const relied: RowRelied = (id) => nodes.find((n) => n.id === id)?.required_by ?? [];
   return (
     <section
-      className="crosshair border border-(--color-rule) rounded-sm bg-(--color-surface)/30 p-5"
+      className="sg-panel"
       data-testid="blocks-panel"
     >
-      <span className="ch-tl" /><span className="ch-br" />
       <Header />
       <Body hook={hook} relied={relied} />
     </section>
@@ -52,12 +52,12 @@ export function BlocksPanel() {
 function Header() {
   const t = useTranslations('adminIntegrations.blockPanel');
   return (
-    <div className="mb-4">
-      <AdminSectionHead aside={t('kicker')}>
+    <div className="sg-panel">
+      {/* The help mark closes the heading line, so it ends on the last column line. */}
+      <AdminSectionHead aside={<>{t('kicker')}<HelpTip id="block" text={t('help.block')} label={t('help.block')} term={t('kicker')} opens="left" /></>}>
         {t('heading')}
-        <HelpTip id="block" text={t('help.block')} label={t('help.block')} />
       </AdminSectionHead>
-      <p className="mt-2 text-sm text-(--color-muted)">
+      <p className="sg-prose">
         {t('intro')}
       </p>
     </div>
@@ -76,7 +76,8 @@ function Body({ hook, relied }: { hook: BlocksHook; relied: RowRelied }) {
       status={hook.status}
       count={hook.rows.length}
       empty={<Msg text={t('empty')} />}
-      skeleton={<Msg text={t('loading')} />}
+      // sm-hold: the tool list loads late; the panels after it wait, so it never pushes them down.
+      skeleton={<HoldSkeleton><Msg text={t('loading')} /></HoldSkeleton>}
     >
       <BlockList hook={hook} relied={relied} />
     </ListPane>
@@ -85,7 +86,7 @@ function Body({ hook, relied }: { hook: BlocksHook; relied: RowRelied }) {
 
 function Msg({ text, accent = false }: { text: string; accent?: boolean }) {
   return (
-    <p className={`mono text-xs ${accent ? 'text-(--color-accent)' : 'text-(--color-muted)'}`}>
+    <p className={`mono text-meta ${accent ? 'text-(--color-accent)' : 'text-(--color-muted)'}`}>
       {text}
     </p>
   );
@@ -101,7 +102,7 @@ function available(row: BlockRow): boolean {
 
 function BlockList({ hook, relied }: { hook: BlocksHook; relied: RowRelied }) {
   return (
-    <ul className="divide-y divide-(--color-rule)/60">
+    <ul className="sg-panel sg-list">
       {hook.rows.filter(available).map((row) => (
         <BlockItem key={row.id} row={row} hook={hook} reliedBy={relied(row.id)} />
       ))}
@@ -112,89 +113,100 @@ function BlockList({ hook, relied }: { hook: BlocksHook; relied: RowRelied }) {
 function BlockItem(
   { row, hook, reliedBy }: { row: BlockRow; hook: BlocksHook; reliedBy: readonly string[] },
 ) {
-  const hint = dependencyHint(row);
+  const tb = useTranslations('adminIntegrations.blockPanel');
+  const hint = dependencyHint(row, tb);
   const [configuring, setConfiguring] = useState(false);
   return (
-    <li className="py-3" data-testid={`block-row-${row.id}`}>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm text-(--color-ink)">{blockLabel(row)}</span>
-            <OriginBadge row={row} />
-            <KindBadge row={row} />
+    <li className="sg-row sg-rule" data-row="block"data-testid={`block-row-${row.id}`}>
+      {/* The block's name and notes on six tracks; its three controls end on the last column line. */}
+      <div className="sg-row is-center sg-inline-sm">
+        <div className="sg-4">
+          {/* P-switch: the name on the left, the switch right after it. */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div id={nameId(row)} className="truncate font-serif text-body text-(--color-ink)">{blockLabel(row)}</div>
+            <EnableToggle row={row} hook={hook} reliedBy={reliedBy} />
           </div>
-          {hint && <p className="mt-0.5 mono text-[10px] text-(--color-accent)">{hint}</p>}
+          {/* Always mounted; only the text changes, so a new hint is announced. */}
+          <p role="status" className="mt-1 mono text-meta text-(--color-accent)">{hint ?? ''}</p>
           <ReliedLock row={row} reliedBy={reliedBy} />
         </div>
-        <ConfigureBtn row={row} open={configuring} onToggle={() => setConfiguring((v) => !v)} />
-        <EnableToggle row={row} hook={hook} reliedBy={reliedBy} />
-        <DeleteBtn row={row} hook={hook} reliedBy={reliedBy} />
+        <div className="sg-2 flex items-center gap-2">
+          <OriginBadge row={row} />
+          <KindBadge row={row} />
+        </div>
+        <span className="sg-2 sg-end">
+          <ConfigureBtn row={row} open={configuring} onToggle={() => setConfiguring((v) => !v)} />
+        </span>
+        <div className="sg-2 sg-end flex items-center gap-4">
+          <DeleteBtn row={row} hook={hook} reliedBy={reliedBy} />
+        </div>
       </div>
       {configuring && <BlockConfigForm id={row.id} onClose={() => setConfiguring(false)} />}
     </li>
   );
 }
 
-// ReliedLock —— the reason a block's Active toggle is locked: the blocks that rely on it. Shown
-// only when something does; a block nothing relies on toggles freely.
+// ReliedLock —— the reason a block's Active toggle is locked: a supplier is switched by connecting it
+// on its own card, and a block relied upon would break the blocks that rely on it. Shown only when
+// the toggle is locked; the toggle points at it with aria-describedby (lockId).
+type LockKey = 'supplierLock' | 'reliedLock';
+
+function lockKey(row: BlockRow, reliedBy: readonly string[]): LockKey | null {
+  const order: readonly [boolean, LockKey][] = [[row.kind === 'supplier', 'supplierLock'], [reliedBy.length > 0, 'reliedLock']];
+  return order.find(([on]) => on)?.[1] ?? null;
+}
+
+const lockId = (row: BlockRow): string => `block-lock-${row.id}`;
+// The visible name line; the enable switch is named by it (aria-labelledby).
+const nameId = (row: BlockRow): string => `block-name-${row.id}`;
+
+const LOCK_TESTID: Record<LockKey, string> = { supplierLock: 'block-supplier-lock-', reliedLock: 'block-relied-lock-' };
+
 function ReliedLock({ row, reliedBy }: { row: BlockRow; reliedBy: readonly string[] }) {
   const t = useTranslations('adminIntegrations.blockPanel');
-  return reliedBy.length > 0
-    ? (
-      <p data-testid={`block-relied-lock-${row.id}`} className="mt-0.5 mono text-[10px] text-(--color-muted)">
-        {t('reliedLock', { who: reliedBy.join(', ') })}
-      </p>
-    )
-    : null;
+  const key = lockKey(row, reliedBy);
+  return key === null ? null : (
+    <p id={lockId(row)} data-testid={`${LOCK_TESTID[key]}${row.id}`} className="mt-1 mono text-meta text-(--color-muted)">
+      {t(key, { who: reliedBy.join(', ') })}
+    </p>
+  );
 }
 
 // ConfigureBtn — opens the block's own settings.
 //
-// Offered on every block row rather than on a list of "blocks we know have
-// settings": which blocks are configurable is the blocks' business, and a frontend list
-// of them is one more place that has to be edited when a block gains a field. A block
-// with nothing to configure renders an empty form, which is a truthful and cheap answer.
+// Offered only on a block that declares settings. Which blocks those are is the backend's answer
+// (GET /blocks/config), not a frontend list, so a block that gains a field gains the button with
+// no frontend change. A block with no settings has no button: opening one showed the raw "no such
+// configurable block" error over an empty panel.
 function ConfigureBtn(
   { row, open, onToggle }: { row: BlockRow; open: boolean; onToggle: () => void },
 ) {
   const t = useTranslations('adminIntegrations.blocks');
-  return row.kind === 'block'
+  const configurable = useConfigurableBlocks();
+  return configurable.includes(row.id)
     ? (
       <button
         type="button"
         data-testid="block-configure"
         aria-expanded={open}
         onClick={onToggle}
-        className="mono text-[10px] shrink-0 text-(--color-muted) hover:text-(--color-accent)"
+        aria-label={`${t('settings')} ${blockLabel(row)}`}
+        className="sm-hit inline-flex items-center mono text-meta shrink-0 text-(--color-muted) hover:text-(--color-ink)"
       >
-        {t('settings')}
+        <span className="sm-g-more">{t('settings')}</span>
       </button>
     )
     : <span className="shrink-0" aria-hidden />;
 }
 
-// blockLabel — what this row is called.
-//
-// A built-in block's id already reads like a human sentence (`mail.send`), so rendering
-// the id directly has always looked fine; an owner-written skill's id is a UUID, so that row
-// is left with a block of hex — right next to the toggle and the delete button, forcing the
-// owner to decide enable/delete on a name they can't recognize. The same skill already has a
-// name on /admin/skills.
-//
-// `title` has been in this table's schema all along (the dock button dropdown uses it); this
-// panel had just never read it.
-function blockLabel(row: BlockRow): string {
-  return row.title === undefined || row.title === '' ? row.id : row.title;
-}
-
 const BADGE_BASE =
-  'inline-flex items-center px-1.5 py-0.5 border rounded-sm mono ' +
-  'text-[10px] tracking-[0.04em] lowercase leading-[1.3]';
+  'inline-flex items-center px-2 border rounded-sm mono ' +
+  'text-meta tracking-[0.04em] lowercase';
 
 function OriginBadge({ row }: { row: BlockRow }) {
   const tone =
     row.origin === 'owner'
-      ? 'text-(--color-accent) border-(--color-accent)/50'
+      ? 'text-(--color-ink) border-(--color-ink)/50'
       : 'text-(--color-muted) border-(--color-rule)';
   return <span className={`${BADGE_BASE} ${tone}`} data-testid={`origin-${row.id}`}>{row.origin}</span>;
 }
@@ -212,8 +224,9 @@ function EnableToggle(
 ) {
   const report = useReportError();
   // Locked for a supplier (connect/disconnect happens on its card) OR when something relies on this
-  // block — disabling a relied-upon block would break its dependents (the relied-lock).
-  const locked = row.kind === 'supplier' || reliedBy.length > 0;
+  // block — disabling a relied-upon block would break its dependents (the relied-lock). ReliedLock
+  // shows the reason under the name, and the switch names it with aria-describedby.
+  const locked = lockKey(row, reliedBy) !== null;
   // Pessimistic toggle: store-driven (no optimistic mutate), only moves once the server
   // confirms. Never swallow a failure (the old `void` swallowed it → a "disabled" block
   // could still be live, a safety hole); no success toast either — the toggle moving is
@@ -222,12 +235,13 @@ function EnableToggle(
     <Toggle
       on={row.enabled}
       disabled={locked}
+      describedBy={locked ? lockId(row) : undefined}
       // Row-scoped rather than id-suffixed: the row already carries the id, and a
       // block id with a dot in it (`corpus.retrieval`) reads badly concatenated into
       // a testid. Nothing depended on the old spelling.
       testid="block-enabled-toggle"
-      label={blockLabel(row)}
-      onToggle={() => { void hook.setEnabled(row.id, !row.enabled).catch(report); }}
+      labelledBy={nameId(row)}
+      onToggle={() => hook.setEnabled(row.id, !row.enabled).catch(report)}
     />
   );
 }
@@ -236,24 +250,17 @@ function DeleteBtn(
   { row, hook, reliedBy }: { row: BlockRow; hook: BlocksHook; reliedBy: readonly string[] },
 ) {
   const run = useAction();
-  const t = useTranslations('adminIntegrations.common');
   const tc = useTranslations('adminIntegrations.blockPanel');
-  // Locked while something relies on this block: delete drops its schema irreversibly, so a
-  // relied-upon block must not be removable (the backend refuses it too — this keeps the control
-  // from lying). The reason is already shown by ReliedLock, so the title carries it here.
-  const relied = reliedBy.length > 0;
-  return row.deletable
+  // Delete drops the block's schema irreversibly → it asks in place first. While something relies
+  // on the block it is not offered at all (the backend refuses it too); ReliedLock, visible under
+  // the name, already says why — the reason used to hide in a hover title on a greyed ✕.
+  return row.deletable && reliedBy.length === 0
     ? (
-      <button
-        type="button"
-        data-testid={`delete-${row.id}`}
-        disabled={relied}
-        title={relied ? tc('reliedLock', { who: reliedBy.join(', ') }) : tc('removeTitle')}
-        onClick={() => { void run(() => hook.remove(row.id), { success: tc('removedToast') }); }}
-        className="w-6 shrink-0 text-(--color-muted) hover:text-(--color-accent) transition-colors disabled:opacity-40 disabled:hover:text-(--color-muted)"
-      >
-        {t('close')}
-      </button>
+      <ConfirmDelete
+        label={tc('removeTitle')} name={blockLabel(row)} testId={`delete-${row.id}`}
+        onConfirm={() => run(() => hook.remove(row.id), { key: `block-remove:${row.id}`, success: tc('removedToast') })}
+        className="shrink-0"
+      />
     )
-    : <span className="w-6 shrink-0" aria-hidden />;
+    : <span className="shrink-0" aria-hidden />;
 }

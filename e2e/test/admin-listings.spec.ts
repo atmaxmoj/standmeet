@@ -27,7 +27,7 @@ test.describe('admin listings list', () => {
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'listings');
       await adminPage.waitForURL('**/admin/listings', { timeout: 5_000 });
-      await expect(adminPage.getByText(/no listings in pool/i)).toBeVisible();
+      await expect(adminPage.getByText('No jobs today.')).toBeVisible();
     });
 
   test('fetched jobs appear in the list',
@@ -52,10 +52,11 @@ test.describe('admin listings list', () => {
       await gotoAdminSection(adminPage, 'listings');
       await adminPage.waitForURL('**/admin/listings', { timeout: 5_000 });
 
-      // The header's "· N in pool" is this section's own reported count; take it as the ground truth.
+      // The header's "· N today" is this section's own reported count (the pool is one day's
+      // jobs); take it as the ground truth.
       const header = adminPage.getByTestId('section-header');
-      await expect(header).toContainText(/\d+ in pool/, { timeout: 10_000 });
-      const inPool = Number(/(\d+) in pool/.exec(await header.innerText())?.[1] ?? '0');
+      await expect(header).toContainText(/[1-9]\d* today/, { timeout: 10_000 });
+      const inPool = Number(/(\d+) today/.exec(await header.innerText())?.[1] ?? '0');
       expect(inPool, '池子必须先真有东西，否则下面那条断言不会红').toBeGreaterThan(0);
 
       const badge = adminPage.getByTestId('badge-listings');

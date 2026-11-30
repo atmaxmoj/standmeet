@@ -13,9 +13,19 @@ const noAsk = (): void => undefined;
 export function LiveTranscript({ token }: { token: string }) {
   const t = useChatT('live');
   const { state, dialogs } = useLiveTranscript(token);
-  if (state === 'invalid') {
-    return <p className="smc-live-invalid" data-testid="live-invalid">{t('invalid')}</p>;
-  }
+  // The status region is mounted from the first load, so "not valid" is read when it replaces it.
+  return (
+    <>
+      <div role="status">
+        {state === 'invalid' ? <p className="smc-live-invalid" data-testid="live-invalid">{t('invalid')}</p> : null}
+      </div>
+      {state === 'invalid' ? null : <LiveBody state={state} dialogs={dialogs} />}
+    </>
+  );
+}
+
+function LiveBody({ state, dialogs }: Pick<ReturnType<typeof useLiveTranscript>, 'state' | 'dialogs'>) {
+  const t = useChatT('live');
   return (
     <section className="smc-live" data-testid="live-transcript">
       <header className="smc-live-heading">{t('heading')}</header>

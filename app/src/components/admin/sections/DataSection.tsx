@@ -11,8 +11,11 @@
 import { useState } from 'react';
 
 import { useTranslations } from 'next-intl';
+import { z } from 'zod';
 
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { LoadMore } from '@/components/admin/LoadMore';
+import { LoadRegion } from '@/components/admin/ListPane';
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { ListSkeleton } from '@/components/skeletons/ListSkeleton';
 import {
@@ -23,13 +26,15 @@ import {
 import { totalLabel, type PagedState } from '@/lib/state/create-paged-store';
 import { isPending, useMicrositeStore, type StoreDoc } from '@/lib/admin/use-microsite-store';
 import { useAction } from '@/lib/ui/use-action';
+import { useStamp } from '@/lib/ui/use-stamp';
 import { ApproveButton, PendingMark, StoreRules } from '@/components/admin/sections/DataStoreRules';
 
 export function DataSection() {
   const t = useTranslations('adminPages.data');
   const page = useAllMicrosites();
+  // One root element: the shell makes it a subgrid of the window's columns 3–12.
   return (
-    <>
+    <div>
       <SectionHeader
         kicker={t('kicker')}
         slug="data"
@@ -37,23 +42,24 @@ export function DataSection() {
       />
       <Intro />
       <Body page={page} />
-    </>
+    </div>
   );
 }
 
 function Intro() {
   const t = useTranslations('adminPages.data');
   return (
-    <p className="reading text-[14.5px] text-(--color-muted) mb-6 max-w-[54em]">
+    <p className="font-serif text-body text-(--color-muted) mb-6 lg:col-span-7">
       {t('intro')}
     </p>
   );
 }
 
 function Body({ page }: { page: PagedState<MicrositeSummary> }) {
+  // One LoadRegion at one position for loading and error: the failure is announced in place.
   const map = {
-    loading: <ListSkeleton count={3} />,
-    error: <ErrorBlock message={page.error ?? ''} />,
+    loading: <LoadRegion><ListSkeleton count={3} /></LoadRegion>,
+    error: <LoadRegion><ErrorBlock message={page.error ?? ''} /></LoadRegion>,
     empty: <EmptyState />,
     list: <><StoreList rows={page.items} /><LoadMore page={page} testid="data-load-more" /></>,
   } as const;
@@ -62,7 +68,7 @@ function Body({ page }: { page: PagedState<MicrositeSummary> }) {
 
 function ErrorBlock({ message }: { message: string }) {
   return (
-    <p className="mono text-[11px] text-(--color-accent) mt-8" data-testid="data-error">
+    <p className="mono text-meta text-(--color-accent) mt-8" data-testid="data-error">
       {message}
     </p>
   );
@@ -71,7 +77,7 @@ function ErrorBlock({ message }: { message: string }) {
 function EmptyState() {
   const t = useTranslations('adminPages.data');
   return (
-    <p className="reading-tight italic text-(--color-muted) mt-8" data-testid="data-empty">
+    <p className="font-serif text-body italic text-(--color-muted) mt-8 lg:col-span-7" data-testid="data-empty">
       {t('empty')}
     </p>
   );
@@ -79,7 +85,7 @@ function EmptyState() {
 
 function StoreList({ rows }: { rows: readonly MicrositeSummary[] }) {
   return (
-    <div data-testid="data-list" className="flex flex-col gap-2">
+    <div data-testid="data-list" className="grid grid-cols-subgrid border-b border-(--color-rule)">
       {rows.map((p) => <StoreRow key={p.id} page={p} />)}
     </div>
   );
@@ -91,15 +97,18 @@ function StoreRow({ page }: { page: MicrositeSummary }) {
   const t = useTranslations('adminPages.data');
   const [open, setOpen] = useState(false);
   return (
-    <div className="border border-(--color-rule) rounded-[3px]">
+    // A row per page, split by a hairline (no box: its padding would start the words off the line).
+    // The title starts on the first column; the path ends on the last.
+    <div className="col-span-full grid grid-cols-subgrid border-t border-(--color-rule)">
       <button
         type="button"
         data-testid={`data-open-${page.slug}`}
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-baseline justify-between gap-3 px-4 py-3 text-left hover:bg-(--color-surface)/40"
+        className="sm-hit col-span-full grid grid-cols-subgrid gap-y-1 items-baseline py-3 text-left hover:bg-(--color-surface)/40"
       >
-        <span className="font-serif text-[16px] text-(--color-ink)">{page.title}</span>
-        <span className="mono text-[10px] text-(--color-faint)">{t('slugPath', { slug: page.slug })}</span>
+        <span className="col-span-full lg:col-span-6 font-serif text-body text-(--color-ink)"><span className="sm-g-more">{page.title}</span></span>
+        <span className="col-span-full lg:col-span-4 lg:justify-self-end mono text-meta text-(--color-faint)">{t('slugPath', { slug: page.slug })}</span>
       </button>
       {open ? <StoreView slug={page.slug} /> : null}
     </div>
@@ -109,15 +118,15 @@ function StoreRow({ page }: { page: MicrositeSummary }) {
 function StoreView({ slug }: { slug: string }) {
   const store = useMicrositeStore(slug);
   const map = {
-    loading: <Loading />,
-    error: <StoreError />,
+    loading: <LoadRegion><Loading /></LoadRegion>,
+    error: <LoadRegion><StoreError /></LoadRegion>,
     empty: <StoreEmpty />,
     list: <DocList slug={slug} store={store} />,
   } as const;
   return (
-    <div className="border-t border-(--color-rule) px-4 py-3" data-testid={`data-store-${slug}`}>
+    <div className="col-span-full grid grid-cols-subgrid border-t border-(--color-rule)/60 py-3" data-testid={`data-store-${slug}`}>
       <StoreRules slug={slug} store={store} />
-      {map[pickStoreState(store)]}
+      <div className="col-span-full">{map[pickStoreState(store)]}</div>
     </div>
   );
 }
@@ -139,17 +148,17 @@ function Loading() {
 
 function StoreError() {
   const t = useTranslations('adminPages.data');
-  return <p className="mono text-[11px] text-(--color-accent)">{t('storeError')}</p>;
+  return <p className="mono text-meta text-(--color-accent)">{t('storeError')}</p>;
 }
 
 function StoreEmpty() {
   const t = useTranslations('adminPages.data');
-  return <p className="reading-tight italic text-(--color-muted)">{t('storeEmpty')}</p>;
+  return <p className="font-serif text-body italic text-(--color-muted)">{t('storeEmpty')}</p>;
 }
 
 function DocList({ slug, store }: { slug: string; store: Store }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       <ClearButton slug={slug} store={store} />
       {store.docs.map((d) => <DocRow key={d.id} doc={d} store={store} />)}
       <LoadMore page={store.page} testid={`data-docs-load-more-${slug}`} />
@@ -160,16 +169,13 @@ function DocList({ slug, store }: { slug: string; store: Store }) {
 function ClearButton({ slug, store }: { slug: string; store: Store }) {
   const t = useTranslations('adminPages.data');
   const run = useAction();
+  // Clearing wipes every document the page collected, with no trash → it asks in place first.
   return (
     <div className="flex justify-end">
-      <button
-        type="button"
-        data-testid={`data-clear-${slug}`}
-        onClick={() => void run(() => store.clear().then(store.reload), { success: t('cleared') })}
-        className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-      >
-        {t('clear')}
-      </button>
+      <ConfirmDelete
+        label={t('clear')} name={t('slugPath', { slug })} testId={`data-clear-${slug}`}
+        onConfirm={() => run(() => store.clear().then(store.reload), { success: t('cleared') })}
+      />
     </div>
   );
 }
@@ -177,21 +183,69 @@ function ClearButton({ slug, store }: { slug: string; store: Store }) {
 function DocRow({ doc, store }: { doc: StoreDoc; store: Store }) {
   return (
     <div
-      data-testid={`data-doc-${doc.id}`}
-      className="flex items-start justify-between gap-3 border border-(--color-rule)/60 rounded-[3px] px-3 py-2"
+      data-row="data-doc"data-testid={`data-doc-${doc.id}`}
+      className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-x-6 gap-y-2 border-t border-(--color-rule)/60 py-2 mt-2"
     >
       <div className="min-w-0 flex-1">
-        <span className="mono text-[9.5px] tracking-[0.14em] uppercase text-(--color-faint)">
-          {doc.collection}
-        </span>
-        {isPending(doc) ? <PendingMark /> : null}
-        <pre className="mono text-[11px] text-(--color-ink) whitespace-pre-wrap break-words mt-1 overflow-x-auto">
-          {JSON.stringify(doc.doc)}
-        </pre>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint)">
+            {doc.collection}
+          </span>
+          {isPending(doc) ? <PendingMark /> : null}
+          {/* Approve sits with the tag it answers; the row's right end holds delete alone, so it
+              ends on the last column line. */}
+          {isPending(doc) ? <ApproveButton doc={doc} store={store} /> : null}
+        </div>
+        <DocFields doc={doc.doc} />
+        <DocFrom doc={doc.doc} />
       </div>
-      {isPending(doc) ? <ApproveButton doc={doc} store={store} /> : null}
+      {/* On a phone delete sits under the document, so it never squeezes it. */}
       <DeleteDocButton doc={doc} store={store} />
     </div>
+  );
+}
+
+// A document is the page's own JSON plus the keys the host stamps on it (`_author`, `_created_at`,
+// `_status`). The page's keys show as name/value pairs; the host's keys become one "from … · date"
+// line. Anything that is not an object shows no fields.
+const DocBodySchema = z.record(z.string(), z.unknown()).catch({});
+const DocMetaSchema = z.object({
+  _author: z.object({ name: z.string().catch(''), kind: z.string().catch('') }).catch({ name: '', kind: '' }),
+  _created_at: z.string().catch(''),
+}).catch({ _author: { name: '', kind: '' }, _created_at: '' });
+
+// authorOf —— the writer's name; a write with no name says who kind of writer it was (agent, owner).
+function authorOf(a: { name: string; kind: string }): string {
+  return a.name || a.kind;
+}
+
+function valueText(v: unknown): string {
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}
+
+function DocFields({ doc }: { doc: unknown }) {
+  const fields = Object.entries(DocBodySchema.parse(doc)).filter(([k]) => !k.startsWith('_'));
+  return (
+    <dl className="mt-1 flex flex-col gap-1">
+      {fields.map(([k, v]) => (
+        <div key={k} className="flex flex-wrap items-baseline gap-x-3">
+          <dt className="mono text-meta text-(--color-faint)">{k}</dt>
+          <dd className="m-0 font-serif text-small text-(--color-ink) break-words">{valueText(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function DocFrom({ doc }: { doc: unknown }) {
+  const t = useTranslations('adminPages.data');
+  const stamp = useStamp();
+  const meta = DocMetaSchema.parse(doc);
+  const author = authorOf(meta._author);
+  return (author || meta._created_at) && (
+    <p className="mono text-meta text-(--color-muted) mt-1">
+      {t('docFrom', { author, date: stamp.day(meta._created_at) })}
+    </p>
   );
 }
 
@@ -199,17 +253,14 @@ function DeleteDocButton({ doc, store }: { doc: StoreDoc; store: Store }) {
   const t = useTranslations('adminPages.data');
   const run = useAction();
   return (
-    <button
-      type="button"
-      data-testid={`data-doc-delete-${doc.id}`}
-      onClick={() =>
-        void run(() => store.deleteDoc(doc.collection, doc.id).then(store.reload), {
+    <ConfirmDelete
+      label={t('delete')} name={`${doc.collection} ${doc.id}`} testId={`data-doc-delete-${doc.id}`}
+      onConfirm={() =>
+        run(() => store.deleteDoc(doc.collection, doc.id).then(store.reload), {
           success: t('docDeleted'),
         })
       }
-      className="shrink-0 mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-    >
-      {t('delete')}
-    </button>
+      className="shrink-0 self-start"
+    />
   );
 }

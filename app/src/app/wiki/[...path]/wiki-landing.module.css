@@ -10,6 +10,8 @@
   position: relative;
   overflow: hidden;
   container-type: inline-size;
+  /* Same inset as writings' Cover.module.css: one column + one gutter, capped for a narrow box. */
+  --cover-inset: min(calc(var(--grid-col) + var(--grid-gutter)), 16cqi);
 }
 
 /* .veil — the text-legibility layer above the cover image and below all
@@ -33,10 +35,10 @@
 
 .tag {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 16px;
+  left: var(--cover-inset);
   font-family: var(--font-mono);
-  font-size: clamp(8px, 1.2cqi, 11px);
+  font-size: var(--text-meta);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -44,10 +46,10 @@
 
 .no {
   position: absolute;
-  bottom: 14px;
-  left: 14px;
+  bottom: 16px;
+  left: var(--cover-inset);
   font-family: var(--font-mono);
-  font-size: clamp(8px, 1.2cqi, 11px);
+  font-size: var(--text-meta);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-faint);
@@ -56,24 +58,24 @@
 .head {
   position: absolute;
   top: 18%;
-  left: 6%;
+  left: var(--cover-inset);
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: clamp(28px, 9cqi, 80px);
+  font-size: clamp(var(--text-title), 9cqi, 80px);
   line-height: 0.92;
   letter-spacing: -0.025em;
   color: var(--color-ink);
-  max-width: 88%;
+  max-width: calc(100% - 2 * var(--cover-inset));
 }
 
 .sub {
   position: absolute;
   bottom: 18%;
-  right: 6%;
+  right: var(--cover-inset);
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 380;
-  font-size: clamp(20px, 6cqi, 48px);
+  font-size: clamp(var(--text-lead), 6cqi, 48px);
   color: var(--color-muted);
   max-width: 60%;
   text-align: right;

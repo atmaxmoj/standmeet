@@ -23,9 +23,9 @@ const OWNER = {
   handle: 'uilocale', fullName: 'UI Locale Owner',
 };
 
-// gate.hero.headline, per locale. Rendered as the gate's big headline. The en apostrophe is the
-// typographic one (U+2019), matching the catalog exactly.
-const EN_HEADLINE = 'This isn’t open';
+// gate.hero.headline, per locale. Rendered as the gate's big headline. The en headline is now
+// "Enter your code" (it was "This isn’t open"); the zh / fr / zh-HK catalogs still carry the old line.
+const EN_HEADLINE = 'Enter your code';
 const ZH_HEADLINE = '这里不对外开放';
 const FR_HEADLINE = "Ce n'est pas ouvert";
 // Hong Kong Traditional (owner, 2026-09-30: "i18n加一个港繁吧") — 這裏, not the Simplified 这里.
@@ -64,7 +64,7 @@ test.describe('G · the UI language lives in the URL and is switchable', () => {
     await openGate(page, '/en/gate');
     await expect(page.getByText(EN_HEADLINE, { exact: false }).first()).toBeVisible({ timeout: 15_000 });
     const sw = page.getByTestId('locale-switch');
-    await sw.locator('summary').click();
+    await sw.getByRole('button').first().click();
     await expect(sw.getByTestId('locale-opt-zh-HK')).toHaveText('繁體中文（香港）');
     await sw.getByTestId('locale-opt-zh-HK').click();
     await expect(page.getByText(ZH_HK_HEADLINE, { exact: false }).first()).toBeVisible({ timeout: 15_000 });
@@ -84,7 +84,7 @@ test.describe('G · the UI language lives in the URL and is switchable', () => {
       // a second navigation. That is exactly what a user does — one click. The earlier version of
       // this test re-`goto`'d /gate before asserting Chinese, which masked that the click alone left
       // the page in English (a next/link soft nav changed only the URL + cookie).
-      await sw.locator('summary').click();
+      await sw.getByRole('button').first().click();
       await sw.getByTestId('locale-opt-zh').click();
       await expect(page.getByText(ZH_HEADLINE, { exact: false }).first()).toBeVisible({ timeout: 15_000 });
       await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/zh(\/|$)/);

@@ -10,8 +10,9 @@
 
 'use client';
 
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactElement, type RefObject } from 'react';
 
+import { useT } from './i18n.js';
 import { chooseLang } from './visitor-lang.js';
 
 export const LANG_LABELS: Record<string, string> = {
@@ -26,40 +27,114 @@ export interface LangSwitchProps {
   onChange?: (lang: string) => void;
 }
 
+// The list is a popover (popover="auto" + popovertarget): the browser gives Esc, outside-click
+// dismiss and focus return for free, which the old <details> did not.
+// The options are links in a <nav>, like the app's LocaleSwitch (W23: one pattern for both). Each
+// points at this same page (href=""): with script, a click stores the choice and the page
+// re-renders in place; without it, the page simply reloads.
 export function LangSwitch({ langs = ['en', 'zh'], onChange }: LangSwitchProps): ReactElement {
+  const t = useT();
   const active = useDeclaredLang(langs);
-  const [open, setOpen] = useState(false);
   const pick = (lang: string) => {
-    setOpen(false);
     if (lang === active) return;
     chooseLang(lang);
     onChange?.(lang);
   };
+  const options = langs.map((lang) => ({ lang, label: LANG_LABELS[lang] ?? lang, href: '', testId: `lang-opt-${lang}` }));
   return (
-    <details
-      className="sm-lang-switch"
-      data-testid="lang-switch"
-      open={open}
-      onToggle={(e) => { setOpen(e.currentTarget.open); }}
-    >
-      <summary className="sm-lang-switch-current" aria-label="language">{LANG_LABELS[active] ?? active}</summary>
-      <nav className="sm-lang-switch-menu">
-        {langs.map((lang) => (
-          <button
-            key={lang}
-            type="button"
-            lang={lang}
-            data-testid={`lang-opt-${lang}`}
-            aria-current={lang === active ? 'true' : undefined}
+    <LangMenu
+      active={active}
+      activeLabel={LANG_LABELS[active] ?? active}
+      options={options}
+      ariaLabel={t('langSwitch')}
+      onPick={pick}
+    />
+  );
+}
+
+export interface LangMenuOption {
+  lang: string;
+  label: string;
+  /** Where the option goes. With `onPick` it is only the no-script fallback. */
+  href: string;
+  testId?: string;
+}
+
+export interface LangMenuProps {
+  /** The language now in use; its option is marked current. */
+  active: string;
+  activeLabel: string;
+  options: readonly LangMenuOption[];
+  ariaLabel: string;
+  /** The trigger sits in page content, so the list opens left-aligned under it. */
+  start?: boolean;
+  testId?: string;
+  /** Called on a pick instead of following the link. The menu closes first. */
+  onPick?: (lang: string) => void;
+}
+
+// LangMenu —— the switch's markup and popover behaviour, and the one owner of the sm-lang-switch*
+// classes. LangSwitch stores the choice in place; the app's LocaleSwitch passes real links (a full
+// load into /<locale>/…) and no onPick.
+export function LangMenu(
+  { active, activeLabel, options, ariaLabel, start = false, testId = 'lang-switch', onPick }: LangMenuProps,
+): ReactElement {
+  const menuId = useId();
+  const wordsId = useId();
+  const nameId = useId();
+  const menuRef = useRef<HTMLElement | null>(null);
+  // aria-expanded follows the popover's own toggle event (Esc and outside-click close it too), and
+  // smc-g-menu draws ▾ / ▴ from it.
+  const open = usePopoverOpen(menuRef);
+  const pick = (e: MouseEvent<HTMLAnchorElement>, lang: string) => {
+    if (onPick === undefined) return;
+    e.preventDefault();
+    menuRef.current?.hidePopover();
+    onPick(lang);
+  };
+  return (
+    <div className={start ? 'sm-lang-switch sm-lang-switch-start' : 'sm-lang-switch'} data-testid={testId}>
+      {/* Named "<current language> <what this is>": the name starts with the visible word (the
+          current language) and says it is the language switch, not only its value. The hidden span
+          is read through aria-labelledby (hidden text is still used for a name). */}
+      <button
+        type="button" className="sm-lang-switch-current" popoverTarget={menuId} aria-expanded={open}
+        aria-labelledby={`${wordsId} ${nameId}`}
+      >
+        <span id={wordsId} className="smc-g-menu">{activeLabel}</span>
+        <span id={nameId} hidden>{ariaLabel}</span>
+      </button>
+      <nav id={menuId} ref={menuRef} popover="auto" className="sm-lang-switch-menu" aria-label={ariaLabel}>
+        {options.map((o) => (
+          <a
+            key={o.lang}
+            href={o.href}
+            lang={o.lang}
+            hrefLang={o.lang}
+            data-testid={o.testId}
+            aria-current={o.lang === active ? 'true' : undefined}
             className="sm-lang-switch-opt"
-            onClick={() => { pick(lang); }}
+            onClick={(e) => pick(e, o.lang)}
           >
-            {LANG_LABELS[lang] ?? lang}
-          </button>
+            {o.label}
+          </a>
         ))}
       </nav>
-    </details>
+    </div>
   );
+}
+
+// usePopoverOpen —— whether the popover is open, from its native `toggle` event. React 18 does not
+// fire onToggle for popovers, and the SDK supports React ^18 || ^19, so the listener goes on the ref.
+export function usePopoverOpen(ref: RefObject<HTMLElement | null>): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    const sync = () => setOpen(el?.matches(':popover-open') ?? false);
+    el?.addEventListener('toggle', sync);
+    return () => el?.removeEventListener('toggle', sync);
+  }, [ref]);
+  return open;
 }
 
 // useDeclaredLang —— the language the page declares now (<html lang>) among `langs`; the first one

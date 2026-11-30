@@ -13,7 +13,7 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -26,6 +26,8 @@ import {
   type CorpusAsset, type CorpusAssetsHook,
 } from '@/lib/admin/use-corpus-assets';
 import { useAssets, type PoolAsset } from '@/lib/admin/use-assets';
+import { errorKey, ShownError } from '@/lib/ui/error-text';
+import { useFocusAfterRemove } from '@/lib/ui/focus-after-remove';
 import { useReportError } from '@/lib/ui/use-report-error';
 
 // AssetLike —— the minimal shape assetMarkdown needs. Both a note's own CorpusAsset and a global
@@ -60,12 +62,12 @@ export function CorpusAssetsPanel(props: CorpusAssetsPanelProps) {
       className="space-y-2 border-t border-(--color-rule) pt-3"
       data-testid={`${props.testidPrefix}-assets`}
     >
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block">
+      <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block">
         {t('heading')}
       </span>
       <UploadRow media={media} testid={props.testidPrefix} />
       {media.assets.length === 0 ? (
-        <p className="mono text-[10.5px] text-(--color-faint)" data-testid={`${props.testidPrefix}-assets-empty`}>
+        <p className="mono text-meta text-(--color-faint)" data-testid={`${props.testidPrefix}-assets-empty`}>
           {t('empty')}
         </p>
       ) : (
@@ -106,9 +108,11 @@ function PoolReuse(
         type="button"
         data-testid={`${testid}-reuse-toggle`}
         onClick={() => { setOpen((v) => !v); }}
-        className="mono text-[10px] tracking-[0.12em] text-(--color-faint) hover:text-(--color-accent)"
+        aria-expanded={open}
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.12em] text-(--color-faint) hover:text-(--color-ink)"
       >
-        {open ? t('reuseHide') : t('reuseToggle')}
+        {/* A fixed name; aria-expanded carries open/closed, and sm-g-more draws ▸ / ▾ from it. */}
+        <span className="sm-g-more">{t('reuseToggle')}</span>
       </button>
       {open ? (
         <PoolList onThisEntry={onThisEntry} insertIntoBody={insertIntoBody} testid={testid} />
@@ -151,7 +155,7 @@ function PoolRows(
 ) {
   const t = useTranslations('adminCorpus.assets');
   return others.length === 0 ? (
-    <p className="mono text-[10.5px] text-(--color-faint) mt-1" data-testid={`${testid}-pool-empty`}>
+    <p className="mono text-meta text-(--color-faint) mt-1" data-testid={`${testid}-pool-empty`}>
       {t('poolEmpty')}
     </p>
   ) : (
@@ -170,8 +174,8 @@ function PoolRow(
 ) {
   const t = useTranslations('adminCorpus.assets');
   return (
-    <li className="flex items-baseline gap-3 mono text-[11px]">
-      <span className="text-(--color-ink) truncate max-w-[16rem]">{asset.original_filename}</span>
+    <li className="sm-corpus-run-wide mono text-meta">
+      <span className="text-(--color-ink) inline-block truncate max-w-64">{asset.original_filename}</span>
       <span className="text-(--color-faint)">{asset.kind}</span>
       <RowBtn
         label={t('insert')}
@@ -182,19 +186,31 @@ function PoolRow(
   );
 }
 
+// asFileRefusal —— the media guard refuses a file with no machine code (wrong type, contents that
+// do not match the type), which the generic map can only call "refused". Here the only thing the
+// press sent is the file, so the refusal is about the file: say what a file must be.
+function asFileRefusal(e: unknown, text: string): unknown {
+  return errorKey(e) === 'refused' ? new ShownError(text) : e;
+}
+
 function UploadRow({ media, testid }: { media: CorpusAssetsHook; testid: string }) {
   const t = useTranslations('adminCorpus.assets');
   const [kind, setKind] = useState('image');
   const inputRef = useRef<HTMLInputElement>(null);
   const report = useReportError();
+  const kindID = useId();
+  const tf = useTranslations('adminCorpus.formCheck');
   const onPick = (file: File | undefined) => {
     void media.uploadPicked(file, kind)
-      .catch((e: unknown) => { report(e); })
+      .catch((e: unknown) => { report(asFileRefusal(e, t('fileRefused'))); })
       .finally(() => { clearFileInput(inputRef.current); });
   };
   return (
-    <div className="flex items-baseline gap-2">
+    <div className="flex flex-wrap items-baseline gap-2">
+      {/* A visible label names the choice; the selected option alone is not a name. */}
+      <label htmlFor={kindID} className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) shrink-0">{tf('assetKind')}</label>
       <SelectField
+        id={kindID}
         value={kind}
         onChange={(e) => setKind(e.target.value)}
         testid={`${testid}-asset-kind`}
@@ -206,8 +222,9 @@ function UploadRow({ media, testid }: { media: CorpusAssetsHook; testid: string 
       </SelectField>
       <FilePicker
         label={t('choose')}
+        kind="outline"
         testid={`${testid}-asset-input`}
-        disabled={media.busy}
+        busy={media.busy}
         inputRef={inputRef}
         onPick={(files) => onPick(files?.[0])}
       />
@@ -225,14 +242,34 @@ function AssetRow(
 ) {
   const t = useTranslations('adminCorpus.assets');
   const report = useReportError();
+  // The row leaves on success: focus goes to the next row's remove, never <body>.
+  const away = useFocusAfterRemove();
   return (
     <li
-      className="flex items-baseline gap-3 mono text-[11px]"
+      className="sm-corpus-run-wide mono text-meta" data-row={`${props.testidPrefix}-asset`}
       data-testid={`${props.testidPrefix}-asset-row-${asset.asset_id}`}
     >
-      <span className="text-(--color-ink) truncate max-w-[16rem]">{asset.original_filename}</span>
+      <span className="text-(--color-ink) inline-block truncate max-w-64">{asset.original_filename}</span>
       <span className="text-(--color-faint)">{formatBytes(asset.size_bytes)}</span>
       <span className="text-(--color-faint)">{asset.kind}</span>
+      {/* Fixed actions first (remove, insert); the image-only cover toggle and the cover marker
+          come last, so they never shift the fixed ones. */}
+      <RowBtn
+        danger
+        removeRef={away.ref}
+        label={t('remove')}
+        testid={`${props.testidPrefix}-asset-remove-${asset.asset_id}`}
+        onClick={() => {
+          away.arm();
+          void media.remove(asset.asset_id)
+            // Only touch the body once the delete actually succeeds: if the request
+            // fails, the body must stay untouched (otherwise the owner could save a
+            // draft that's out of sync with the server).
+            .then(() => { props.dropFromBody(asset.asset_id); })
+            .catch((e: unknown) => { report(e); });
+        }}
+      />
+      <BodyBoundBtns asset={asset} props={props} isCover={isCover} />
       {/* This marker has its own testid: another button's label in this row also
           contains "cover", so an assertion that finds it by text would still pass
           after the cover is unset ([[assertion-that-cannot-fail]]). */}
@@ -244,27 +281,14 @@ function AssetRow(
           {t('isCover')}
         </span>
       ) : null}
-      <BodyBoundBtns asset={asset} props={props} isCover={isCover} />
-      <RowBtn
-        label={t('remove')}
-        testid={`${props.testidPrefix}-asset-remove-${asset.asset_id}`}
-        onClick={() => {
-          void media.remove(asset.asset_id)
-            // Only touch the body once the delete actually succeeds: if the request
-            // fails, the body must stay untouched (otherwise the owner could save a
-            // draft that's out of sync with the server).
-            .then(() => { props.dropFromBody(asset.asset_id); })
-            .catch((e: unknown) => { report(e); });
-        }}
-      />
     </li>
   );
 }
 
 // BodyBoundBtns —— the two actions that **mutate body / form state**.
 //
-// The cover button is a **toggle**: when it's already the cover, it reads
-// "unset cover" and sends an empty string. It used to be one-directional
+// The cover button is a **toggle**: its words stay "use as cover" and aria-pressed carries the
+// state; pressed again while it is the cover, it sends an empty string. It used to be one-directional
 // ("set as cover") only — once set, the only way to undo it was deleting the
 // whole asset (same family as F-L-38(a)).
 function BodyBoundBtns(
@@ -289,8 +313,10 @@ function BodyBoundBtns(
           (`kind === 'image'`) — the two buttons on one screen each judging it
           separately is exactly why this was missed in the first place. */}
       {asset.kind === 'image' ? (
+        // One toggle: the words stay "use as cover"; aria-pressed says whether it is the cover now.
         <RowBtn
-          label={isCover ? t('unsetCover') : t('setCover')}
+          label={t('setCover')}
+          pressed={isCover}
           testid={`${props.testidPrefix}-asset-cover-${asset.asset_id}`}
           onClick={() => { props.onSetCover(isCover ? '' : asset.asset_id); }}
         />
@@ -309,15 +335,26 @@ function assetMarkdown(a: AssetLike): string {
   return a.kind === 'image' ? `![${label}](${uri})` : `[${label}](${uri})`;
 }
 
+// Accent hover only for the destructive row action (remove).
+const ROW_BTN_HOVER: Record<string, string> = {
+  true: 'hover:text-(--color-accent)',
+  false: 'hover:text-(--color-ink) hover:underline underline-offset-4',
+};
+
 function RowBtn(
-  { label, testid, onClick }: { label: string; testid: string; onClick: () => void },
+  { label, testid, onClick, danger = false, pressed, removeRef }: {
+    label: string; testid: string; onClick: () => void; danger?: boolean; pressed?: boolean;
+    // removeRef —— the row's remove: it carries data-remove so focus can move to the next row's.
+    removeRef?: RefObject<HTMLButtonElement | null>;
+  },
 ) {
   return (
     <button
-      type="button"
+      type="button" ref={removeRef} data-remove={removeRef && ''}
       onClick={onClick}
+      aria-pressed={pressed}
       data-testid={testid}
-      className="mono text-[10px] tracking-[0.12em] text-(--color-faint) hover:text-(--color-accent)"
+      className={`sm-hit inline-flex items-center mono text-meta tracking-[0.12em] text-(--color-faint) ${ROW_BTN_HOVER[String(danger)]}`}
     >
       {label}
     </button>

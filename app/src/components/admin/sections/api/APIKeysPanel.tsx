@@ -17,36 +17,39 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
+import { focusOnMount, useReturnFocus } from '@/components/admin/atoms/ConfirmDelete';
 import { ListPane } from '@/components/admin/ListPane';
 import { LoadMore } from '@/components/admin/LoadMore';
 import { SelectField } from '@/components/atoms/SelectField';
 import { useAPIKeys, type APIKeyItem } from '@/lib/admin/use-api-keys';
 import { PickerSearchField } from '@/components/admin/PickerSearchField';
 import { useRolePicker, type RolePicker } from '@/lib/admin/use-roles';
-import { useAction } from '@/lib/ui/use-action';
+import { useAction, useActionState } from '@/lib/ui/use-action';
+import { useRequiredGate, type Required } from '@/components/admin/sections/focus-field';
+import { usePendingRun } from '@/lib/ui/danger-action';
+import { useFocusAfterRemove } from '@/lib/ui/focus-after-remove';
+import { useRefocusOnChange } from '@/lib/ui/refocus-on-change';
 
-// INPUT_CLASS — the existing input style on this page (bottom border only,
-// not all four sides). **Copy it, don't invent one**: my first version wrote
-// an `sm-input` class that didn't exist at all, and `check-sm-class-defined.sh`
-// exists exactly for this "looks like an atom, generates nothing" failure
-// mode ([[computed-class-generates-nothing]]).
-const INPUT_CLASS =
-  'w-full bg-transparent border-b border-(--color-rule) focus:border-(--color-ink) py-2 ' +
-  'reading-tight text-base';
+// MINT_REASON_ID —— the mint row's reason line; the field a failed press flags lists it in
+// aria-describedby.
+const MINT_REASON_ID = 'api-key-new-reason';
 
 export function APIKeysPanel() {
   const t = useTranslations('adminIntegrations.apiKeys');
   const hook = useAPIKeys();
   // The roles list pages: the mint row's picker offers the first page, a search narrows it.
   const roles = useRolePicker();
+  // "dismiss" takes the secret away: focus goes to the mint row's first field, never <body>.
+  const panel = useRef<HTMLDivElement>(null);
+  useRefocusOnChange(hook.justCreated === null, () => panel.current?.querySelector('input'));
   return (
-    <div data-testid="api-keys-panel">
-      <AdminSectionHead>{t('heading')}</AdminSectionHead>
-      <p className="sm-measure text-[13px] text-(--color-muted) mb-3">{t('intro')}</p>
+    <div data-testid="api-keys-panel" className="sg-panel" ref={panel}>
+      <AdminSectionHead aside={t('badge')}>{t('heading')}</AdminSectionHead>
+      <p className="sg-prose">{t('intro')}</p>
       <NewSecret created={hook.justCreated} onDismiss={hook.dismissCreated} />
       <MintRow
         hook={hook}
@@ -74,12 +77,12 @@ function NewSecret(
 ) {
   const t = useTranslations('adminIntegrations.apiKeys');
   return created === null ? null : (
-    <div className="border border-(--color-accent) p-3 mb-3">
-      <div className="sm-smallcaps mb-1">{t('secretOnce')}</div>
-      <code data-testid="api-key-new-secret" className="mono text-[12px] break-all block">
+    <div className="sg-panel sg-rule is-accent">
+      <div className="sm-smallcaps">{t('secretOnce')}</div>
+      <code data-testid="api-key-new-secret" className="mono text-small break-all block">
         {created.secret}
       </code>
-      <button type="button" onClick={onDismiss} className="sm-btn sm-btn-ghost sm-btn-sm mt-2">
+      <button type="button" onClick={onDismiss} className="justify-self-start sm-btn sm-btn-ghost sm-btn-sm">
         {t('dismiss')}
       </button>
     </div>
@@ -101,23 +104,32 @@ function MintRow({ hook, roles, roleIDs, fallbackRole }: MintProps) {
   const ta = useTranslations('adminAccess');
   const [label, setLabel] = useState('');
   const [roleID, setRoleID] = useState('');
-  const run = useAction();
-  const mint = () => void run(async () => {
-    await hook.createKey(label, roleID || fallbackRole);
-    setLabel('');
-  });
+  const [run, busy] = useActionState();
+  const { missing, gate } = useRequiredGate(MINT_REASON_ID);
+  const create = () => {
+    void run(async () => {
+      await hook.createKey(label, roleID || fallbackRole);
+      setLabel('');
+    }, { key: 'api-key-mint' });
+  };
+  // The button stays enabled: a click with no label, or before a role exists, says why inline,
+  // marks that field invalid and moves focus into it.
+  const mint = () => gate(mintChecks(label, fallbackRole), create);
   return (
-    <div className="flex items-end gap-3 mb-4 flex-wrap">
-      <label className="flex-1 min-w-[180px]">
-        <span className="sm-smallcaps block mb-1">{t('labelField')}</span>
+    <>
+    <div className="sg-row is-end">
+      <label className="sg-4 flex flex-col gap-1">
+        <span className="sm-smallcaps">{t('labelField')}</span>
         <input
-          data-testid="api-key-new-label" value={label}
+          data-testid="api-key-new-label" value={label} autoCapitalize="none" autoCorrect="off" spellCheck={false}
           onChange={(e) => { setLabel(e.target.value); }}
-          className={INPUT_CLASS} placeholder={t('labelPlaceholder')}
+          aria-invalid={false}
+          className="sm-field-input" placeholder={t('labelPlaceholder')}
         />
       </label>
-      <label>
-        <span className="sm-smallcaps block mb-1">{t('roleField')}</span>
+      {/* A div, not a label: PickerSearchField brings its own <label>, and labels cannot nest. */}
+      <div className="sg-4 flex flex-col gap-1">
+        <span id="api-key-new-role-label" className="sm-smallcaps">{t('roleField')}</span>
         <PickerSearchField
           value={roles.query} onChange={roles.setQuery} testid="api-key-new-role-search"
           placeholder={ta('roles.searchPlaceholder')}
@@ -126,27 +138,47 @@ function MintRow({ hook, roles, roleIDs, fallbackRole }: MintProps) {
             look only (the gate check-one-select left by UX-47 caught me
             red-handed). */}
         <SelectField
-          testid="api-key-new-role" value={roleID}
+          testid="api-key-new-role" value={roleID} aria-labelledby="api-key-new-role-label"
           onChange={(e) => { setRoleID(e.target.value); }}
         >
           {roleIDs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </SelectField>
-      </label>
+      </div>
       <button
         type="button" data-testid="api-key-new-create"
-        // **Disabled when there's no role to assume yet.** The role list
-        // arrives async, and this button lights up as soon as the label is
-        // filled; clicking before the list is back leaves `assumed_role_id`
-        // empty, and the backend always 400s — a **clickable button doomed
-        // to fail** ([[button-that-cannot-be-wired]]). This isn't a race-
-        // condition patch: with no role, minting a key has no meaning at all.
-        disabled={label.trim() === '' || fallbackRole === ''}
+        // **No request without a role to assume.** The role list arrives async; a click before it
+        // is back would leave `assumed_role_id` empty and the backend always 400s
+        // ([[button-that-cannot-be-wired]]). The button stays enabled and the click names the gap
+        // inline (mintMissing) instead of sending.
+        aria-busy={busy}
         onClick={mint}
-        className="sm-btn sm-btn-solid sm-btn-sm"
+        className="sg-2 sg-end justify-self-start sm-btn sm-btn-solid sm-btn-sm sm-hit sm-pending"
       >
         {t('mint')}
       </button>
     </div>
+    <MintReasonLine reason={missing} />
+    </>
+  );
+}
+
+// mintChecks —— what a key needs before it can be minted: a label, and a role to assume (the
+// role list arrives async; until then the select is the field to look at).
+function mintChecks(label: string, fallbackRole: string): Required[] {
+  return [
+    { key: 'labelRequired', testid: 'api-key-new-label', value: label },
+    { key: 'roleRequired', testid: 'api-key-new-role', value: fallbackRole },
+  ];
+}
+
+// MintReasonLine —— why a mint press did nothing. Always mounted and not live: the flagged field
+// lists its id in aria-describedby, so focus moving into it reads the reason once.
+function MintReasonLine({ reason }: { reason: Required | null }) {
+  const t = useTranslations('adminIntegrations.apiKeys');
+  return (
+    <p id={MINT_REASON_ID} className="mono text-meta text-(--color-accent)" data-testid="api-key-new-reason">
+      {reason === null ? null : t(reason.key)}
+    </p>
   );
 }
 
@@ -163,9 +195,9 @@ function KeyList({ keys, hook }: { keys: readonly APIKeyItem[]; hook: ReturnType
     <ListPane
       status={hook.status}
       count={keys.length}
-      empty={<div className="sm-empty mono text-[11px] text-(--color-faint)">{t('empty')}</div>}
+      empty={<div className="sm-empty mono text-meta text-(--color-faint)">{t('empty')}</div>}
     >
-      <ul className="space-y-2">
+      <ul className="sg-panel sg-list">
         {keys.map((k) => <KeyRow key={k.id} row={k} hook={hook} />)}
       </ul>
       <LoadMore page={hook.page} testid="api-keys-load-more" />
@@ -173,10 +205,14 @@ function KeyList({ keys, hook }: { keys: readonly APIKeyItem[]; hook: ReturnType
   );
 }
 
-const ROW_BASE = 'flex items-baseline gap-3 border-b border-(--color-rule)/60 pb-2';
+const ROW_BASE = 'sg-row sg-rule sg-inline-sm';
 
-// rowCls — a live row stays as-is; a revoked row loses saturation.
-const rowCls = (live: boolean): string => (live ? ROW_BASE : `${ROW_BASE} opacity-55 saturate-50`);
+// A revoked row's words are solid faint ink (never opacity: faded text loses contrast unevenly).
+// TONE[live] colours the label and the prefix; the status word is faint either way.
+const TONE: Record<string, { row: string; prefix: string }> = {
+  true: { row: ROW_BASE, prefix: 'text-(--color-muted)' },
+  false: { row: `${ROW_BASE} text-(--color-faint)`, prefix: 'text-(--color-faint)' },
+};
 
 // KeyRow — one row per key. **Only the prefix shows**, plaintext never does.
 //
@@ -187,29 +223,71 @@ const rowCls = (live: boolean): string => (live ? ROW_BASE : `${ROW_BASE} opacit
 // still needs to look up who an old key was ever given to.
 function KeyRow({ row, hook }: { row: APIKeyItem; hook: ReturnType<typeof useAPIKeys> }) {
   const t = useTranslations('adminIntegrations.apiKeys');
-  const run = useAction();
   const live = row.status === 'active';
+  const tone = TONE[String(live)]!;
   return (
-    <li className={rowCls(live)}>
-      <span className="font-serif text-[15px] flex-1">{row.label}</span>
-      <code className="mono text-[11px] text-(--color-muted)">{row.prefix}…</code>
-      <span className="mono text-[10px] uppercase tracking-[0.14em] text-(--color-faint)">
+    <li data-row="api-key" className={tone.row}>
+      <span id={`api-key-label-${row.id}`} className="sg-4 font-serif text-body">{row.label}</span>
+      <code className={`sg-2 mono text-meta ${tone.prefix}`}>{row.prefix}…</code>
+      <span className="sg-2 mono text-meta uppercase tracking-[0.14em] text-(--color-faint)">
         {live ? t('statusActive') : t('statusRevoked')}
       </span>
-      {live ? (
-        <button
-          type="button" data-testid={`api-key-revoke-${row.label}`}
-          // Revoking is irreversible, so ask first — same convention as
-          // wiki delete.
-          onClick={() => {
-            confirm(t('revokeConfirm'))
-              && void run(async () => { await hook.revokeKey(row.id); });
-          }}
-          className="sm-btn sm-btn-ghost sm-btn-sm"
-        >
-          {t('revoke')}
-        </button>
-      ) : null}
+      {live ? <RevokeControls row={row} hook={hook} /> : null}
     </li>
+  );
+}
+
+function RevokeControls({ row, hook }: { row: APIKeyItem; hook: ReturnType<typeof useAPIKeys> }) {
+  const t = useTranslations('adminIntegrations.apiKeys');
+  const [asking, setAsking] = useState(false);
+  // Cancel closes the question: focus returns to REVOKE (the question's cancel took it on open).
+  const trigger = useReturnFocus(asking);
+  // A revoke leaves the row faded with no controls: focus goes to the next live row's REVOKE, else
+  // the previous one's, else the panel heading (focus-after-remove; arm(true): the row stays).
+  const away = useFocusAfterRemove<HTMLSpanElement>();
+  const id = `api-key-revoke-btn-${row.id}`;
+  return (
+    <>
+      {/* Named "revoke <key label>": every live row has a REVOKE, so the row's label joins the name. */}
+      <button
+        type="button" data-testid={`api-key-revoke-${row.label}`} data-remove=""
+        ref={trigger} id={id} aria-labelledby={`${id} api-key-label-${row.id}`}
+        aria-expanded={asking}
+        onClick={() => setAsking((a) => !a)}
+        className="sg-2 sg-end sm-btn sm-btn-ghost sm-btn-sm sm-hit"
+      >
+        {t('revoke')}
+      </button>
+      {asking ? <RevokeConfirm row={row} hook={hook} onCancel={() => setAsking(false)} away={away} /> : null}
+    </>
+  );
+}
+
+// RevokeConfirm —— revoking is irreversible (a key is not kept in a trash), so the row asks first,
+// in the page: the question on its own line under the row, with the revoke and a way back.
+function RevokeConfirm({
+  row, hook, onCancel, away,
+}: { row: APIKeyItem; hook: ReturnType<typeof useAPIKeys>; onCancel: () => void; away: ReturnType<typeof useFocusAfterRemove<HTMLSpanElement>> }) {
+  const t = useTranslations('adminIntegrations.apiKeys');
+  const tc = useTranslations('adminAccess.common');
+  const run = useAction();
+  const pending = usePendingRun();
+  const id = `api-key-revoke-confirm-btn-${row.id}`;
+  return (
+    <span ref={away.ref} role="group" aria-labelledby={`api-key-revoke-q-${row.id}`} className="flex flex-wrap items-center gap-4">
+      <span id={`api-key-revoke-q-${row.id}`} className="font-serif text-body text-(--color-ink)">{t('revokeConfirm')}</span>
+      <button
+        type="button" data-testid={`api-key-revoke-confirm-${row.label}`}
+        id={id} aria-labelledby={`${id} api-key-label-${row.id}`}
+        aria-busy={pending.busy}
+        onClick={() => pending.run(() => { away.arm(true); return run(async () => { await hook.revokeKey(row.id); }); })}
+        className="sm-hit sm-pending sm-btn sm-btn-accent sm-btn-sm"
+      >
+        {t('revoke')}
+      </button>
+      <button type="button" ref={focusOnMount} onClick={onCancel} className="sm-btn sm-btn-ghost sm-btn-sm sm-hit">
+        {tc('cancel')}
+      </button>
+    </span>
   );
 }

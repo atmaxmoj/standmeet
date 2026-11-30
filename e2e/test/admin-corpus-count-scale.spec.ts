@@ -34,20 +34,26 @@ test.describe('admin corpus counts at scale (F-L-4)', () => {
     await seedManyRaw(playwright);
   });
 
-  test('dashboard "unprocessed" KPI counts the whole corpus, not one page',
+  test('dashboard inbox count counts the whole corpus, not one page',
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'dashboard');
-      await expect(adminPage.getByTestId('kpi-unprocessed')).toContainText(String(RAW_COUNT), {
+      // The dashboard states the unprocessed count as a line under "waiting on you".
+      await expect(adminPage.getByTestId('needs-hand')).toContainText(`${RAW_COUNT} things in your inbox`, {
         timeout: 5_000,
       });
     });
 
   test('sidebar raw badge counts the whole corpus, not one page',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'dashboard');
+      // On the inbox's own group the count sits on the inbox item.
+      await gotoAdminSection(adminPage, 'raw');
       await expect(adminPage.getByTestId('badge-raw')).toContainText(String(RAW_COUNT), {
         timeout: 5_000,
       });
+      // Away from it the group folds and carries the same count on its own line.
+      await gotoAdminSection(adminPage, 'dashboard');
+      await expect(adminPage.getByTestId('admin-nav-group-corpus').locator('..'))
+        .toContainText(String(RAW_COUNT), { timeout: 5_000 });
     });
 
   test('raw section header counts the whole corpus, not one page',
@@ -62,8 +68,8 @@ test.describe('admin corpus counts at scale (F-L-4)', () => {
       await gotoAdminSection(adminPage, 'raw');
       const h1 = adminPage.getByRole('heading', { level: 1 });
       await expect(h1).toBeVisible({ timeout: 5_000 });
-      // "raw · N unprocessed", not the concatenated "raw· N" (a11y/text layer).
-      expect(await h1.textContent()).toMatch(/raw\s+·/);
+      // "inbox · N unprocessed", not the concatenated "inbox· N" (a11y/text layer).
+      expect(await h1.textContent()).toMatch(/inbox\s+·/);
     });
 });
 

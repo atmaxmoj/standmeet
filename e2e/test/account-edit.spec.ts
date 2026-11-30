@@ -51,10 +51,12 @@ test.describe('owner edits account fields post-claim', () => {
       await page.waitForURL('**/admin/account', { timeout: 5_000 });
       // Scope to the recovery row: the word "recovery phrase" also appears in the email
       // block's blurb ("…where your recovery phrase is sent"), so a bare getByText matches two.
-      const row = page.getByTestId('recovery-row');
-      await expect(row).toContainText('Recovery phrase');
-      await expect(row).toContainText('needs verified email');
-      await expect(row.getByRole('button', { name: 'generate' })).toBeDisabled();
+      // Without mail the card no longer shows a greyed row: it says mail comes first and links
+      // to where mail is connected. There is no generate button to press.
+      const card = page.getByTestId('recovery-needs-mail');
+      await expect(card).toContainText('Needs mail first');
+      await expect(card.getByRole('link', { name: 'connect mail' })).toBeVisible();
+      await expect(page.getByTestId('recovery-generate')).toHaveCount(0);
     });
 
   test('full name → email → password, each saved and re-readable',

@@ -1,0 +1,63 @@
+/* Section-specific classes for the advanced group, on the window grid and the type scale. */
+
+/* A labelled row on the page's tracks: the name takes 2 tracks, the body the rest (8 at lg).
+   Below 1024 the name sits above the body, both from the page margin. Every ancestor up to the
+   section root must be a subgrid (`col-span-full grid grid-cols-subgrid`). */
+.sm-adv-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 8px;
+  align-items: start;
+  padding-block: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--color-rule) 60%, transparent);
+}
+/* A block inside a row that passes the tracks one level further down. Its children span it all
+   unless they carry a col-span-* (the default is in a layer so a utility can override it). */
+.sm-adv-sub {
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 8px;
+  align-content: start;
+}
+@layer base {
+  .sm-adv-row > *, .sm-adv-sub > * { grid-column: 1 / -1; min-width: 0; }
+}
+.sm-adv-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+@media (min-width: 1024px) {
+  .sm-adv-row > :first-child { grid-column: span 2; }
+  .sm-adv-row > :nth-child(2) { grid-column: span 8; }
+}
+
+/* A text-only action (save, add, delete): mono, on the scale, no box. Its words sit on the line. */
+.sm-adv-action {
+  justify-self: start;
+  align-self: start;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.sm-adv-action:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
+@media (pointer: coarse) { .sm-adv-action { min-height: 44px; } }
+
+/* An empty state directly under a section heading: the heading's rule is the only rule. */
+.sm-empty.sm-adv-empty-flush { border-top: 0; padding-top: 0; }
+
+/* Help text under a control. */
+.sm-adv-help {
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-muted);
+}

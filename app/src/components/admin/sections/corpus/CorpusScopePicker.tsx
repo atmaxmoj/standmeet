@@ -50,6 +50,7 @@ export function CorpusScopePicker({ value, onChange, testid }: PickerProps) {
   const foreign = foreignGlobs(value);
   return (
     <div className="flex flex-col gap-2" data-testid={testid}>
+      <ReferableLegend />
       {SCOPE_GENRES.map((genre) => (
         <GenreBlock key={genre} genre={genre} selected={selected} toggle={toggle} prefix={testid} />
       ))}
@@ -64,7 +65,7 @@ function ForeignGlobs({ globs, prefix }: { globs: readonly string[]; prefix: str
   const t = useTranslations('adminCorpus.scope');
   return globs.length === 0 ? null : (
     <div
-      className="mono text-[10px] text-(--color-muted) mt-1"
+      className="mono text-meta text-(--color-muted) mt-1"
       data-testid={`${prefix}-foreign-globs`}
     >
       <span className="text-(--color-faint)">{t('kept')}</span>
@@ -84,30 +85,43 @@ interface BlockProps {
 }
 
 // GenreBlock —— one genre: the checkbox for the whole tree + an expandable tree.
+// NAV_KEY —— each scope genre's section in the sidebar, whose name the picker shows (one name per
+// thing everywhere: "notes", not "wiki").
+const NAV_KEY: Record<ScopeGenre, string> = {
+  wiki: 'section.wiki', output: 'section.output', writing: 'section.writings', subjectivity: 'section.subjectivity',
+};
+
+// The tree's open/close control: a 12px glyph, a 44px target on a touch screen (sm-hit sets
+// min-width and min-height). The placeholder takes the same room, so rows keep one line.
+// sm-g-more draws ▸ / ▾ from aria-expanded; the button's name is its row's words (aria-label).
+const EXPANDER_CLASS = 'sm-hit sm-g-more inline-flex items-center justify-center shrink-0 min-w-6 mono text-meta text-(--color-faint)';
+
 function GenreBlock({ genre, selected, toggle, prefix }: BlockProps) {
   const t = useTranslations('adminCorpus.scope');
+  const nav = useTranslations('adminNav');
+  const tk = (g: ScopeGenre) => nav(NAV_KEY[g]);
   const [open, setOpen] = useState(false);
   const whole = genreGlob(genre);
   return (
-    <div className="border-l border-(--color-rule) pl-2">
+    <div>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="mono text-[10px] text-(--color-faint) w-3"
+          className={EXPANDER_CLASS}
           aria-expanded={open}
+          aria-label={tk(genre)}
           data-testid={`${prefix}-toggle-${genre}`}
-        >
-          {open ? '▾' : '▸'}
-        </button>
-        <label className="mono text-[11px] flex items-center gap-1.5 cursor-pointer">
+        />
+        <label className="sm-hit inline-flex flex-wrap flex-1 min-w-0 items-center mono text-meta sm-corpus-run cursor-pointer wrap-anywhere">
           <input
             type="checkbox"
             checked={selected.has(whole)}
             onChange={(e) => toggle([whole], e.target.checked)}
             data-testid={`${prefix}-genre-${genre}`}
           />
-          <span className="text-(--color-ink)">{genre}</span>
+          {/* The sidebar's name for the genre (notes, essays…), not its storage key. */}
+          <span className="text-(--color-ink)">{tk(genre)}</span>
           <span className="text-(--color-faint)">{t('allOfIt', { glob: whole })}</span>
         </label>
       </div>
@@ -129,7 +143,7 @@ function ScopeLevel({ genre, parentID, selected, toggle, prefix }: LevelProps) {
   const load = useCallback((p: string) => loadScopeLayer(genre, p), [genre]);
   const nodes = useAdminTreeLayer(load, parentID, true, 0);
   return nodes === null ? (
-    <p className="mono text-[10px] text-(--color-faint) pl-5">{t('loading')}</p>
+    <p className="mono text-meta text-(--color-faint) pl-5">{t('loading')}</p>
   ) : (
     <ul className="pl-5">
       {nodes.map((n) => (
@@ -151,8 +165,9 @@ function ScopeRow({ genre, node, selected, toggle, prefix }: BlockProps & { node
     <li>
       <div className="flex items-center gap-2">
         <Expander open={open} hasKids={hasKids} onToggle={() => setOpen((o) => !o)}
-          id={`${prefix}-${node.id}`} />
-        <label className="mono text-[11px] flex items-center gap-1.5 cursor-pointer">
+          id={`${prefix}-${node.id}`} name={node.title} />
+        {/* flex-1 + min-w-0: the label takes the row's rest and a long title wraps inside it. */}
+        <label className="sm-hit inline-flex flex-wrap flex-1 min-w-0 items-center mono text-meta sm-corpus-run cursor-pointer wrap-anywhere">
           <input
             type="checkbox"
             checked={selected.has(uriOf(genre, node))}
@@ -175,7 +190,7 @@ function ScopeRow({ genre, node, selected, toggle, prefix }: BlockProps & { node
 // REFERABLE_MARK —— the glyph per referability state, keyed by String(show_as_source). A missing
 // axis (writing) → String(undefined) = 'undefined', absent from the map → no mark rendered.
 const REFERABLE_MARK: Record<string, { glyph: string; cls: string; key: string }> = {
-  true: { glyph: '◆', cls: 'text-(--color-accent)', key: 'referable' },
+  true: { glyph: '◆', cls: 'text-(--color-ink)', key: 'referable' },
   false: { glyph: '◇', cls: 'text-(--color-faint)', key: 'notReferable' },
 };
 
@@ -186,30 +201,46 @@ const REFERABLE_MARK: Record<string, { glyph: string; cls: string; key: string }
 function ReferableMark({ show, prefix }: { show?: boolean; prefix: string }) {
   const t = useTranslations('adminCorpus.scope');
   const m = REFERABLE_MARK[String(show)];
+  // The glyph is for the eye (the legend above the tree says what it means); the hidden words are
+  // for a screen reader, and sit inside the row's <label>, so the checkbox's name carries them.
   return m ? (
-    <span
-      title={t(m.key)}
-      aria-label={t(m.key)}
-      data-testid={`${prefix}-referable`}
-      data-referable={String(show)}
-      className={`mono text-[10px] ${m.cls}`}
-    >
-      {m.glyph}
-    </span>
+    <>
+      <span
+        aria-hidden="true"
+        data-testid={`${prefix}-referable`}
+        data-referable={String(show)}
+        className={`mono text-meta ${m.cls}`}
+      >
+        {m.glyph}
+      </span>
+      <span className="sr-only">{t(m.key)}</span>
+    </>
   ) : null;
 }
 
+// ReferableLegend —— the visible key to the ◆ / ◇ marks on the rows below.
+function ReferableLegend() {
+  const t = useTranslations('adminCorpus.scope');
+  return (
+    <p className="m-0 mono text-meta text-(--color-muted)" aria-hidden="true">
+      {Object.values(REFERABLE_MARK).map((m) => (
+        <span key={m.key} className="block">
+          <span className={m.cls}>{m.glyph}</span>{` ${t(m.key)}`}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function Expander(
-  { open, hasKids, onToggle, id }:
-  { open: boolean; hasKids: boolean; onToggle: () => void; id: string },
+  { open, hasKids, onToggle, id, name }:
+  { open: boolean; hasKids: boolean; onToggle: () => void; id: string; name: string },
 ) {
   return hasKids ? (
     <button
-      type="button" onClick={onToggle} aria-expanded={open}
-      className="mono text-[10px] text-(--color-faint) w-3"
+      type="button" onClick={onToggle} aria-expanded={open} aria-label={name}
+      className={EXPANDER_CLASS}
       data-testid={`${id}-expand`}
-    >
-      {open ? '▾' : '▸'}
-    </button>
-  ) : <span className="w-3" aria-hidden="true" />;
+    />
+  ) : <span className="sm-hit inline-block shrink-0 w-3" aria-hidden="true" />;
 }

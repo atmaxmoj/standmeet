@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useCorpusHref } from '@/lib/corpus/use-corpus-href';
+import { useStamp } from '@/lib/ui/use-stamp';
 import type { WritingView } from '@/lib/api/public';
 import { Cover } from '@/components/writings/Cover';
 
@@ -15,16 +16,18 @@ export function WritingCardLead({
 }: { writing: WritingView; onPickTag: (t: string) => void }) {
   const t = useTranslations('writings.cards');
   const href = useCorpusHref();
+  const date = usePublished(writing.published_at);
   return (
     <article
-      className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-12 mb-20 group"
+      // Beside the tree (columns 1–3) the index is columns 4–12, nine tracks: cover five, words four.
+      className="grid grid-cols-1 lg:grid-cols-9 gap-x-(--grid-gutter) gap-y-12 mb-16 group [&>*]:min-w-0 [&>*:last-child]:lg:col-span-4"
       data-writing-card={writing.slug}
     >
-      <Link href={href({ genre: 'writing', slug: writing.slug })} className="block">
+      <Link href={href({ genre: 'writing', slug: writing.slug })} className="sm-hit block lg:col-span-5">
         <Cover
           cover={writing}
           assetURLs={writing.asset_urls ?? {}}
-          no={t('leadNo', { date: formatDate(writing.published_at) })}
+          no={t('leadNo', { date })}
         />
       </Link>
       <WritingCardLeadMeta writing={writing} onPickTag={onPickTag} />
@@ -39,12 +42,12 @@ function WritingCardLeadMeta({
   return (
     <div className="flex flex-col">
       <WritingCardLeadKicker writing={writing} />
-      <Link href={href({ genre: 'writing', slug: writing.slug })}>
-        <h2 className="font-serif text-(--color-ink) group-hover:text-(--color-accent) transition-colors text-[clamp(34px,4vw,46px)] leading-[1.08] tracking-[-0.018em] font-normal">
+      <Link href={href({ genre: 'writing', slug: writing.slug })} className="sm-hit block">
+        <h3 className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors text-display tracking-[-0.018em] font-normal">
           {writing.title}
-        </h2>
+        </h3>
       </Link>
-      <p className="text-(--color-muted) mt-5 text-[18px] leading-[1.55]">
+      <p className="text-(--color-muted) mt-5 text-lead">
         {writing.excerpt}
       </p>
       <WritingCardLeadTagRow writing={writing} onPickTag={onPickTag} />
@@ -54,15 +57,25 @@ function WritingCardLeadMeta({
 
 function WritingCardLeadKicker({ writing }: { writing: WritingView }) {
   const t = useTranslations('writings');
+  const date = usePublished(writing.published_at);
   return (
-    <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-3 flex items-baseline gap-3 flex-wrap">
+    <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-3 flex items-baseline gap-3 flex-wrap">
       <span className="text-(--color-ink)">{t('cards.latest')}</span>
       <span className="text-(--color-faint)">·</span>
-      <span>{formatDate(writing.published_at)}</span>
+      <span>{date}</span>
       <span className="text-(--color-faint)">·</span>
       <span>{t('common.readMinutes', { minutes: writing.read_minutes })}</span>
+      <LockMark writing={writing} />
     </div>
   );
+}
+
+// LockMark —— an essay for people with a code says so in the list, before it is clicked.
+function LockMark({ writing }: { writing: WritingView }) {
+  const t = useTranslations('writings.common');
+  return writing.visibility === 'private' ? (
+    <span className="text-(--color-muted)" data-testid="writing-lock-mark">{t('withCode')}</span>
+  ) : null;
 }
 
 function WritingCardLeadTagRow({
@@ -70,9 +83,9 @@ function WritingCardLeadTagRow({
 }: { writing: WritingView; onPickTag: (tag: string) => void }) {
   const t = useTranslations('writings.common');
   return (
-    <div className="mt-6 flex flex-wrap items-baseline gap-1.5">
+    <div className="mt-6 flex flex-wrap items-baseline gap-2">
       {writing.tags.map((tag) => <TagPill key={tag} tag={tag} onClick={() => onPickTag(tag)} />)}
-      <span className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) ml-auto pt-1">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) ml-auto">
         {t('read')}
       </span>
     </div>
@@ -84,29 +97,31 @@ function TagPill({ tag, onClick }: { tag: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="mono text-[10.5px] tracking-[0.05em] uppercase border border-(--color-rule) text-(--color-muted) px-2 py-0.5 rounded-[2px] hover:text-(--color-ink)"
+      className="sm-hit inline-flex items-center mono text-meta tracking-[0.05em] uppercase border border-(--color-rule) text-(--color-muted) px-2 py-1 rounded-[2px] hover:text-(--color-ink)"
     >
       {tag}
     </button>
   );
 }
 
+// ROW_CLS —— nine tracks: the number takes one, the words seven, "read" ends on the last.
+const ROW_CLS =
+  'sm-hit group grid grid-cols-1 lg:grid-cols-9 gap-x-(--grid-gutter) gap-y-2 py-6 border-t border-(--color-rule) '
+  + 'items-baseline [&>*]:min-w-0 [&>*:nth-child(2)]:lg:col-span-7';
+
 export function WritingRow({ writing, idx }: { writing: WritingView; idx: number }) {
   const t = useTranslations('writings');
   const href = useCorpusHref();
   return (
-    <Link
-      href={href({ genre: 'writing', slug: writing.slug })}
-      className="group grid grid-cols-[60px_1fr_auto] gap-6 lg:gap-10 py-7 border-t border-(--color-rule) items-baseline"
-    >
+    <Link href={href({ genre: 'writing', slug: writing.slug })} className={ROW_CLS}>
       <div
         data-writing-card={writing.slug}
-        className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) tabular-nums pt-2"
+        className="lg:col-span-1 mono text-meta tracking-[0.18em] uppercase text-(--color-muted) tabular-nums"
       >
         {t('cards.no', { n: String(idx).padStart(2, '0') })}
       </div>
       <WritingRowBody writing={writing} />
-      <div className="mono text-[11px] tracking-[0.16em] uppercase text-(--color-muted) group-hover:text-(--color-accent) pt-2 shrink-0">
+      <div className="lg:col-span-1 lg:justify-self-end mono text-meta tracking-[0.16em] uppercase text-(--color-muted) group-hover:text-(--color-ink) sm-g-next">
         {t('common.read')}
       </div>
     </Link>
@@ -115,23 +130,26 @@ export function WritingRow({ writing, idx }: { writing: WritingView; idx: number
 
 function WritingRowBody({ writing }: { writing: WritingView }) {
   const t = useTranslations('writings.cards');
+  const date = usePublished(writing.published_at);
   return (
     <div>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2 flex items-baseline gap-3 flex-wrap">
-        <span>{formatDate(writing.published_at)}</span>
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2 flex items-baseline gap-3 flex-wrap">
+        <span>{date}</span>
         <span className="text-(--color-faint)">·</span>
         <span>{t('readMinutesShort', { minutes: writing.read_minutes })}</span>
+        <LockMark writing={writing} />
       </div>
-      <h3 className="font-serif text-(--color-ink) group-hover:text-(--color-accent) transition-colors text-[24px] leading-[1.2] tracking-[-0.005em] font-normal">
+      <h3 className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors text-title tracking-[-0.005em] font-normal">
         {writing.title}
       </h3>
-      <p className="text-(--color-muted) mt-2 max-w-[46em] text-[16.5px] leading-[1.5]">
+      <p className="text-(--color-muted) mt-2 text-body">
         {writing.excerpt}
       </p>
     </div>
   );
 }
 
-function formatDate(iso?: string): string {
-  return iso ? iso.slice(0, 10).replace(/-/g, '.') : '';
+// usePublished —— the publish day in the page's locale, in the reader's zone ('' when unpublished).
+export function usePublished(iso?: string): string {
+  return useStamp().day(iso ?? '');
 }

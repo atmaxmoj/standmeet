@@ -8,11 +8,12 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 
 import { heroField } from '@/lib/admin/hero-field';
+import { focusOrSay } from '@/lib/ui/announce';
 import type {
-  CorpusEntryInput, PromoteInput,
+  CorpusEntryInput, PromoteInput, SEOUpdateInput,
 } from '@/lib/admin/use-corpus-actions';
 
 export interface CorpusFormHook {
@@ -41,8 +42,17 @@ export interface CorpusFormHook {
   setCoverAssetID: (v: string) => void;
   setCoverHeadline: (v: string) => void;
   setCoverHue: (v: string) => void;
-  // Derived: whether submit is currently disallowed (false = allowed)
-  submitDisabledReason: (busy: boolean, bodyVisible: boolean) => boolean;
+  // The submit check (MWG forms: the button stays enabled). guardSubmit wraps the save handler: a
+  // press with the title (or a shown body) empty does not send; it records the failed press, and
+  // an effect then focuses the first empty field. `tried` is true after such a press until a press
+  // goes through; `invalid` says which empty field to mark while it is true. `reasonId` is the id
+  // of the line that says what is missing.
+  titleRef: RefObject<HTMLInputElement | null>;
+  bodyRef: RefObject<HTMLTextAreaElement | null>;
+  tried: boolean;
+  invalid: { title: boolean; body: boolean };
+  reasonId: string;
+  guardSubmit: (bodyVisible: boolean, send: () => void) => () => void;
   toEntryInput: (bodyVisible: boolean) => CorpusEntryInput;
   toPromoteInput: () => PromoteInput;
 }
@@ -70,15 +80,12 @@ export function useCorpusForm(initial?: Partial<CorpusEntryInput>): CorpusFormHo
     setCoverHue(next.coverHue);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  const check = useSubmitCheck(title, body);
   return {
     title, body, tagsRaw, parentID, citable, coverAssetID, coverHeadline, coverHue,
     setTitle, setBody, setTagsRaw, setParentID, setCitable, setCoverAssetID,
     setCoverHeadline, setCoverHue,
-    submitDisabledReason: useCallback(
-      (busy: boolean, bodyVisible: boolean) =>
-        submitDisabled(busy, bodyVisible, title, body),
-      [title, body],
-    ),
+    ...check,
     toEntryInput: useCallback(
       (bodyVisible: boolean) => ({
         title: title.trim(),
@@ -140,12 +147,40 @@ function seedFromInitial(initial?: Partial<CorpusEntryInput>): Seed {
   };
 }
 
-function submitDisabled(
-  busy: boolean, bodyVisible: boolean, title: string, body: string,
-): boolean {
-  const titleBlank = title.trim() === '';
-  const bodyBlank = bodyVisible && body.trim() === '';
-  return busy || titleBlank || bodyBlank;
+type Field = 'title' | 'body';
+
+// firstMissing —— the first empty field a save needs, in screen order; null when none is.
+function firstMissing(title: string, body: string, bodyVisible: boolean): Field | null {
+  if (title.trim() === '') return 'title';
+  return bodyVisible && body.trim() === '' ? 'body' : null;
+}
+
+// useSubmitCheck —— the button stays enabled; a press that finds a field empty shows the reason
+// and focuses that field. Focus moves in an effect, after the reason renders and the field names
+// it (aria-describedby), so a screen reader reads the reason (MWG accessible-error-announcement).
+function useSubmitCheck(title: string, body: string) {
+  const titleRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const reasonId = useId();
+  // press —— the last press: how many presses so far (so a repeat press re-focuses) and the
+  // field it found empty (null when it went through).
+  const [press, setPress] = useState<{ n: number; field: Field | null }>({ n: 0, field: null });
+  // The reason line is not live: focus reads it once (focusOrSay: the page announcer when the field
+  // already had focus).
+  useEffect(() => {
+    const refs: Record<Field, RefObject<HTMLElement | null>> = { title: titleRef, body: bodyRef };
+    if (press.field) focusOrSay(refs[press.field].current, reasonId);
+  }, [press, reasonId]);
+  const tried = press.field !== null;
+  const guardSubmit = useCallback((bodyVisible: boolean, send: () => void) => () => {
+    const field = firstMissing(title, body, bodyVisible);
+    setPress((p) => ({ n: p.n + 1, field }));
+    if (field === null) send();
+  }, [title, body]);
+  return {
+    titleRef, bodyRef, tried, reasonId, guardSubmit,
+    invalid: { title: tried && title.trim() === '', body: tried && body.trim() === '' },
+  };
 }
 
 // splitTail —— splits the body into "the body" and "the trailing whitespace run".
@@ -211,6 +246,47 @@ export async function runWith(
 ): Promise<void> {
   const ok = await action();
   if (ok) onSuccess();
+}
+
+// useReachBaseline —— the "who can read" panel's draft against what was last saved. The panel
+// reports its draft up (onDraft: the input when it differs, null when not), so the note's own save
+// can carry a reach change the owner made but did not save on the panel's button. `markSaved`
+// moves the baseline after the panel's own save goes through.
+export function useReachBaseline(
+  input: SEOUpdateInput,
+  onDraft?: (draft: SEOUpdateInput | null) => void,
+): { markSaved: () => void } {
+  const [saved, setSaved] = useState(input);
+  const dirty = input.excerpt !== saved.excerpt || input.published !== saved.published;
+  const { excerpt, published } = input;
+  useEffect(() => {
+    onDraft?.(dirty ? { excerpt, published } : null);
+  }, [onDraft, dirty, excerpt, published]);
+  return { markSaved: () => setSaved({ excerpt, published }) };
+}
+
+// useReachDraft —— the edit form's side of useReachBaseline: one save for the whole form. The
+// note's save first saves a changed reach, then the note; a failed reach save stops there, so the
+// form stays open with the choice still on screen.
+export function useReachDraft(): {
+  setDraft: (draft: SEOUpdateInput | null) => void;
+  withReach: (
+    saveReach: (draft: SEOUpdateInput) => Promise<boolean>,
+    saveNote: () => Promise<boolean>,
+  ) => () => Promise<boolean>;
+} {
+  const draft = useRef<SEOUpdateInput | null>(null);
+  const setDraft = useCallback((d: SEOUpdateInput | null) => { draft.current = d; }, []);
+  const withReach = useCallback(
+    (saveReach: (d: SEOUpdateInput) => Promise<boolean>, saveNote: () => Promise<boolean>) =>
+      async (): Promise<boolean> => {
+        const d = draft.current;
+        const reachOK = d === null ? true : await saveReach(d);
+        return reachOK && saveNote();
+      },
+    [],
+  );
+  return { setDraft, withReach };
 }
 
 // savedLine —— the receipt for one save. **Whatever happened as a side

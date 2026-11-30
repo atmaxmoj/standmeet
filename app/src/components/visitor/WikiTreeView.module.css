@@ -5,21 +5,21 @@
    border-right and scroll live on ReaderLayout's <aside>. */
 
 .aside {
-  padding: 28px 20px 28px 26px;
+  padding: 32px 20px 32px 24px;
 }
 
 .head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-bottom: 14px;
+  padding-bottom: 16px;
   border-bottom: 1px dotted var(--color-rule);
   margin-bottom: 12px;
 }
 
 .headLabel {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--color-faint);
@@ -30,7 +30,7 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  font-size: 9.5px;
+  font-size: 0.75rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -53,19 +53,19 @@
   padding: 0;
 }
 
-/* Child level: shift left 6 + indent 16 + dotted guide, matching the design's
-   borderLeft dotted. */
+/* Child level: shift left 8 + indent 12 + dotted guide, matching the design's
+   borderLeft dotted. The guide sits under the parent's 12px caret, near its centre. */
 .children {
-  margin-left: 6px;
-  padding-left: 16px;
+  margin-left: 8px;
+  padding-left: 12px;
   border-left: 1px dotted color-mix(in oklab, var(--color-rule) 70%, transparent);
 }
 
 .row {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 5px 4px;
+  gap: 8px;
+  padding: 4px;
   border-radius: 2px;
   transition: background 0.15s;
 }
@@ -84,8 +84,8 @@
   flex-shrink: 0;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 9px;
-  padding-top: 3px;
+  font-size: 0.75rem;
+  padding-top: 4px;
   color: var(--color-faint);
   user-select: none;
 }
@@ -94,7 +94,7 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  padding: 3px 0 0;
+  padding: 4px 0 0;
 }
 
 .caretCurrent {
@@ -107,17 +107,19 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-serif);
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 0.875rem;
+  line-height: var(--text-small--line-height);
   font-weight: 400;
   letter-spacing: -0.004em;
   color: var(--color-ink);
   text-decoration: none;
-  padding: 1px 0;
+  padding: 0;
 }
 
 .link:hover {
-  color: var(--color-accent);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .folder {
@@ -129,31 +131,56 @@
   font-style: italic;
 }
 
-.link[data-active='true'] {
+/* The current note: accent plus weight, so it does not rest on colour alone (WCAG 1.4.1). */
+.link[aria-current='page'] {
   color: var(--color-accent);
+  font-weight: 500;
 }
 
 .dot {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 0.75rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-muted);
 }
 
 .stats {
   margin-top: 24px;
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px dotted var(--color-rule);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-faint);
-  line-height: 1.7;
+  line-height: 1.6667; /* 20px on the 12px meta size: on the 4px baseline */
 }
 
 .statNum {
   color: var(--color-muted);
+}
+
+/* Targets: 24px on a fine pointer, 44px on a coarse one (WCAG 2.5.8), as WritingTreeAside.
+   The link's 20px line is centred by equal padding. The leaf slot grows with the caret so every
+   title keeps one left edge; the child guide moves to stay under the caret's centre. */
+.link { padding: 2px 0; }
+.caret,
+.leaf,
+.toggleAll {
+  min-width: 24px;
+  min-height: 24px;
+}
+.children { margin-left: 12px; }
+
+@media (pointer: coarse) {
+  .link { padding: 12px 0; min-height: 44px; }
+  .caret,
+  .leaf,
+  .toggleAll {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .children { margin-left: 20px; }
 }

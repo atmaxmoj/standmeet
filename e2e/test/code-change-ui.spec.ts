@@ -31,6 +31,8 @@ test.describe('changing a code string from the admin (leak recovery)', () => {
   test('the change button warns what breaks, then rotates the code on confirm',
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'codes');
+      // A code is a collapsed row; its code is the toggle that opens the card.
+      await page.getByTestId('code-row-UI-OLDCODE').getByRole('button', { name: 'UI-OLDCODE', exact: true }).click();
       await expect(page.getByTestId('code-card-UI-OLDCODE')).toBeVisible({ timeout: 20_000 });
 
       // Change → a warning modal appears (it must state the impact, not just rotate silently).

@@ -121,13 +121,15 @@ function mountMenu(
     props: pickerProps(props),
     editor: props.editor,
   });
-  state.popup = createPopup(state.renderer.element, props.clientRect);
+  state.popup = createPopup(state.renderer.element, props.clientRect, props.editor.view.dom);
 }
 
 function pickerProps(props: SuggestionProps<PostSlugEntry, ItemProps>) {
   return {
     query: props.query.replace(/^\[/, ''),
     items: props.items,
+    // The picker also gets the editor, to point the editor element at the picked row.
+    editor: props.editor,
     command: (entry: PostSlugEntry) => props.command({ ...entry, insert: toItem(entry).insert }),
   };
 }
@@ -135,13 +137,16 @@ function pickerProps(props: SuggestionProps<PostSlugEntry, ItemProps>) {
 function createPopup(
   content: Element,
   clientRect: SuggestionProps<PostSlugEntry, ItemProps>['clientRect'],
+  editorDom: Element,
 ): TippyInstance | null {
   if (!clientRect) return null;
   const fn = clientRect;
   const getRect = () => fn() ?? new DOMRect();
+  // Inside the editor's modal <dialog> when there is one (see slash-command.ts createPopup).
   return tippy('body', {
     getReferenceClientRect: getRect,
-    appendTo: () => document.body,
+    appendTo: () => editorDom.closest('dialog') ?? document.body,
+    popperOptions: { strategy: 'fixed' },
     content,
     showOnCreate: true,
     interactive: true,

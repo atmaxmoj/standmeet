@@ -6,11 +6,16 @@
 import type { Viewport } from 'next';
 import type { ReactNode } from 'react';
 
+import { titled } from '@/lib/page-metadata';
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
+
+// The page's own title lives here for the same reason.
+export const generateMetadata = titled('page', 'meta.title.cue');
 
 export default function CueLayout({ children }: { children: ReactNode }) {
   return children;

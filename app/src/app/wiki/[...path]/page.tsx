@@ -10,6 +10,7 @@
 // The ask composer (AskAboutThis + FloatingChatDock) stays **as-is** per owner's request.
 
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
 import { WikiReaderClient } from '@/components/visitor/WikiReaderClient';
 import { fetchInstance } from '@/lib/api/instance';
@@ -28,12 +29,16 @@ export async function generateMetadata(
   { params }: { params: Promise<Params> },
 ): Promise<Metadata> {
   const { path } = await params;
-  const wiki = await fetchWikiLanding(path.join('/'));
+  const [wiki, t] = await Promise.all([
+    fetchWikiLanding(path.join('/')), getTranslations('visitor.restrictedDoc'),
+  ]);
+  // No public entry: either it needs a code or it does not exist; the title says neither "not found"
+  // nor anything about the note — the same sentence the page shows (RestrictedDoc).
   return wiki ? {
     title: wiki.title,
     description: wiki.excerpt || wiki.body.slice(0, 160),
     openGraph: { title: wiki.title, description: wiki.excerpt, type: 'article' },
-  } : { title: 'not found' };
+  } : { title: t('lockedTitle', { kind: t('kindEntry') }) };
 }
 
 export default async function WikiLandingPage(
@@ -57,7 +62,7 @@ export default async function WikiLandingPage(
           and it is tagged internal so the monitor skips it (public.ts ssrFetch). So the beacon is
           the one real view (with the visitor's own browser/geo), not a phantom, and not doubled.
           read: the depth, the end and the dwell the backend cannot see either. */}
-      <TrackVisit surface="reader" entityKind="wiki" entitySlug={slug} read />
+      <TrackVisit surface="reader" entityKind="wiki" entitySlug={slug} read banner={false} />
       <WikiReaderClient
         // parseWikiLanding — the **same** parser used by the token-bearing refetch path.
         // Previously the raw payload was passed straight through, and the reader-side type

@@ -3,6 +3,7 @@
 // DELETE /api/admin/sessions/{id} revokes one. The current session is revoked
 // through the normal signOut() flow, not here, so this only ever revokes others.
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 import { z } from 'zod';
@@ -60,11 +61,21 @@ function matchLabel(ua: string, pairs: readonly (readonly [RegExp, string])[], f
   return fallback;
 }
 
-// deviceLabel —— a friendly "Chrome on macOS" from the raw user agent. A best-effort
-// heuristic, no dependency; an unrecognized agent falls back gracefully.
-export function deviceLabel(ua: string): string {
-  if (ua === '') return 'Unknown device';
-  const browser = matchLabel(ua, BROWSERS, 'Browser');
+type DeviceWord = 'unknown' | 'browser' | 'on';
+type DeviceWords = (key: DeviceWord, values?: Record<string, string>) => string;
+
+// deviceLabelWith —— a friendly "Chrome on macOS" from the raw user agent, in the given words. A
+// best-effort heuristic, no dependency; an unrecognized agent falls back gracefully. Browser and
+// OS names are product names and stay as they are.
+function deviceLabelWith(ua: string, w: DeviceWords): string {
+  if (ua === '') return w('unknown');
+  const browser = matchLabel(ua, BROWSERS, w('browser'));
   const os = matchLabel(ua, OSES, '');
-  return os === '' ? browser : `${browser} on ${os}`;
+  return os === '' ? browser : w('on', { browser, os });
+}
+
+// useDeviceLabel —— deviceLabelWith in the page's language (adminShell.device.*).
+export function useDeviceLabel(): (ua: string) => string {
+  const t = useTranslations('adminShell.device');
+  return useCallback((ua: string) => deviceLabelWith(ua, (k, v) => t(k, v)), [t]);
 }

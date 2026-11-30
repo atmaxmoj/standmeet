@@ -31,6 +31,10 @@ export interface TrackVisitProps {
   // comes from an API route the middleware observes, so a beacon view there would count every
   // read twice, and a doubled number is worse than a missing one — it looks like success.
   view?: boolean;
+  // banner —— render the consent banner here. false on a page whose layout already puts it at the
+  // top of the window (the notes and essay readers): inside their narrowed reading column the
+  // window-wide bar was clipped and sat over the nav.
+  banner?: boolean;
 }
 
 export function TrackVisit(props: TrackVisitProps): React.JSX.Element {
@@ -43,5 +47,5 @@ export function TrackVisit(props: TrackVisitProps): React.JSX.Element {
     () => installTracking(consent, { surface, entityKind, entitySlug }, { scroll, read, view }),
     [surface, entityKind, entitySlug, scroll, read, view, consent],
   );
-  return <ConsentBanner />;
+  return <>{props.banner !== false && <ConsentBanner />}</>;
 }

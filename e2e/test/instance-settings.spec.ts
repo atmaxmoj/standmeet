@@ -68,6 +68,8 @@ test.describe('instance settings live on the system page', () => {
 async function fetchSpec(page: Page): Promise<void> {
   await gotoAdminSection(page, 'suppliers');
   await page.getByTestId('supplier-add-open').click();
+  // A service outside the list sits behind the "Not in the list?" disclosure.
+  await page.getByText(/Not in the list\?/i).click();
   await page.getByTestId('supplier-spec-url-input').fill(SPEC_URL);
   await page.getByTestId('supplier-spec-fetch-button').click();
 }

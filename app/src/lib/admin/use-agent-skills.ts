@@ -35,8 +35,9 @@ export interface AgentSkillsHook {
   toggle: (id: string, on: boolean) => void;
   onCount: number;
   marketResults: readonly MarketSkillView[];
-  loadMoreMarket: () => void;
+  loadMoreMarket: () => Promise<void>;
   hasMoreMarket: boolean;
+  loadingMoreMarket: boolean;
   installedNames: ReadonlySet<string>;
   installing: string | null;
   install: (m: MarketSkillView) => Promise<void>;
@@ -79,7 +80,7 @@ export function useAgentSkills(): AgentSkillsHook {
   return {
     installed, installedStatus: skills.status, toggle, onCount,
     marketResults: search.results, loadMoreMarket: search.loadMore,
-    hasMoreMarket: search.hasMore, installedNames, installing, install, installManual,
+    hasMoreMarket: search.hasMore, loadingMoreMarket: search.loading, installedNames, installing, install, installManual,
     query, setQuery, source, setSource, lastInstalledAt,
   };
 }

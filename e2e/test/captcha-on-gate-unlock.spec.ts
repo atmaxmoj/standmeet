@@ -59,6 +59,8 @@ test.describe('gate · a locked visitor is offered the way out the backend alrea
 
   test('captcha on + locked out ⇒ the gate shows a captcha, and solving it lets a real code through',
     async ({ page }) => {
+      // Twelve refused codes, each with its own round trip and shake, then the check: more than 30s.
+      test.setTimeout(120_000);
       await openGate(page);
       // First prove captcha is genuinely on — otherwise "no widget" below would just
       // mean this instance was never configured for it, and the spec would go red on
@@ -81,43 +83,35 @@ test.describe('gate · a locked visitor is offered the way out the backend alrea
         'a locked visitor must be offered the captcha the backend accepts, not just refused',
       ).toBeVisible({ timeout: 15_000 });
 
-      // (1b) And the refusal message must **point at** that way out. This instance has
-      // captcha configured, so the check is sitting right there on screen — saying
-      // "try again later" would just hide it and leave the visitor waiting fifteen
-      // minutes for nothing. The mirror half (never promising a check that doesn't
-      // exist when captcha isn't configured) is guarded by
-      // `gate-lock-offers-only-what-exists` (F-G-7).
+      // (1b) And the lock's face must **point at** that way out. This instance has captcha
+      // configured, so the check is sitting right there on screen — saying "try again later"
+      // would just hide it and leave the visitor waiting fifteen minutes for nothing. The
+      // mirror half (never promising a check that doesn't exist when captcha isn't configured)
+      // is guarded by `gate-lock-offers-only-what-exists` (F-G-7).
       await expect(
-        page.getByTestId('code-panel').getByTestId('gate-error'),
-        'with a check on screen the refusal must point at it, not tell the visitor to wait',
-      ).toContainText('human check', { timeout: 10_000 });
+        page.getByTestId('gate-locked'),
+        'with a check on screen the lock face must point at it, not tell the visitor to wait',
+      ).toContainText(/prove you.re a person/i, { timeout: 10_000 });
 
       // (2) And it must actually be wired through: the test keypair issues its own
       // token, and submitting a real code with that token should let the visitor in.
       //
-      // Wait for the button to flip from disabled back to enabled — that's the visible
-      // signal that **the token has arrived**. An earlier version submitted the moment
-      // it saw the check box, so it sent the request before the token existed and the
-      // backend still returned 429: that was racing against a condition of my own
-      // making, and a real visitor would hit the same race (which is why that control is
-      // genuinely disabled now, not just for the test's benefit).
-      await expect(
-        page.getByTestId('gate-code-submit'),
-        'while locked and unsolved, submitting must be blocked — otherwise the visitor keeps '
-          + 'hitting the same 429 with no idea whether to wait or give up',
-      ).toBeDisabled({ timeout: 10_000 });
-      // After each refusal the input shakes and clears itself (`useShakeOnError`). Wait
-      // for it to finish clearing before typing — an earlier version filled the code
-      // before the clear finished, so the timer wiped it out and Enter submitted an
-      // empty string, and no request was ever sent. A real person also waits for it to
-      // finish before retyping.
-      await expect(page.getByTestId('gate-code')).toHaveValue('', { timeout: 5_000 });
+      // The submit is never greyed any more. A press made before the check has issued its ticket
+      // sends nothing and says "finish the check first" under the field, so there is no race to
+      // lose: press until the ticket is there (the always-passes key issues it within moments),
+      // and require that the request which got through carried it.
+      // The refusal keeps the code in the field, selected; typing replaces it.
       await page.getByTestId('gate-code').fill(GOOD_CODE);
-      await expect(
-        page.getByTestId('gate-code-submit'),
-        'once the captcha issues its token the gate must let the code through',
-      ).toBeEnabled({ timeout: 30_000 });
-      await submitCode(page, GOOD_CODE);
+      const carried = page.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/api/v1/sessions')
+          && (r.postData() ?? '').includes('captcha_token'),
+        { timeout: 30_000 },
+      );
+      await expect(async () => {
+        await page.getByTestId('gate-code').press('Enter');
+        await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 2_000 });
+      }, 'once the captcha issues its token the gate must let the code through').toPass({ timeout: 30_000 });
+      await carried;
       await expect(
         page.getByTestId('session-strip'),
         'a solved captcha must actually lift the lock — a widget that renders but sends no token '
@@ -126,19 +120,15 @@ test.describe('gate · a locked visitor is offered the way out the backend alrea
     });
 });
 
-// locked —— whether the gate has actually fallen: goes by **the backend's refusal
-// message**, taken as the source of truth.
+// locked —— whether the gate has actually fallen: goes by **the lock's own face** (`gate-locked`,
+// which takes the refusal line's place), not by the check widget.
 //
-// An earlier version asked "has the human-check appeared", but that box now holds
-// nothing but a Turnstile iframe: its height is 0 before it finishes loading, so
-// `isVisible()` is false — the loop thinks it isn't locked yet and keeps submitting,
-// while the button is already disabled, so nothing gets sent and it just times out.
-// **Using something that hasn't finished painting as the criterion measures whether it
-// finished painting, not whether the gate has fallen.**
+// An earlier version asked "has the human-check appeared", but that box holds nothing but a
+// Turnstile iframe: its height is 0 before it finishes loading, so `isVisible()` is false — the
+// loop thinks it isn't locked yet and keeps submitting. **Using something that hasn't finished
+// painting as the criterion measures whether it finished painting, not whether the gate has fallen.**
 async function locked(page: Page): Promise<boolean> {
-  const said = await page.getByTestId('code-panel').getByTestId('gate-error')
-    .textContent().catch(() => null);
-  return (said ?? '').includes('human check');
+  return await page.getByTestId('gate-locked').isVisible();
 }
 
 // submitCode —— fills the code and confirms like a person would, then **waits for this

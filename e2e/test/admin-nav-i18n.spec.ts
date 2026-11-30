@@ -1,11 +1,15 @@
 // admin-nav-i18n.spec.ts — the admin sidebar nav (section labels + group headers) and the section
-// heading are translated, not hardcoded English.
+// heading must follow the UI locale, not stay English. Before this, lib/admin/nav.ts hardcoded
+// English labels and the sidebar rendered them straight; no test exercised a non-English locale's
+// nav, so the gap shipped unnoticed.
 //
-// Regression: the section names lived as literal strings in lib/admin/nav.ts, so the whole left nav
-// + the big heading stayed English on a Chinese instance while everything else translated. They now
-// resolve from the adminNav catalog via t(), so they follow the UI language. The jsx-text-only i18n
-// gate could never have caught this (the strings were in a .ts data module, and rendered via
-// `{expr}`, not JSX text) — so this test is the guard.
+// The sidebar lists a group's sections only while that group is open, so each label is read on a
+// page inside its own group: the inbox and outputs on /admin/raw, the AI on /admin/providers, the
+// pages on /admin/microsites. Group heads are on every page.
+//
+// Guard: black-box — owner signs in via the UI, opens a section in English then in Chinese, reads
+// the rendered nav + heading. A positive check on both locales (English nav reads English, Chinese
+// nav reads Chinese) so a no-op that leaves every label English fails.
 
 import { test, expect } from '@/fixtures/test';
 import type { Playwright } from '@playwright/test';
@@ -32,29 +36,35 @@ test.describe('admin nav + section heading are translated', () => {
 
   test('English by default; Chinese under /zh — sidebar labels, group headers, and the heading',
     async ({ adminPage: page }) => {
-      // Baseline: English.
-      await openReader(page, '/admin/dashboard');
-      await expect(page.getByTestId('admin-nav-raw'), 'en nav label').toHaveText('raw');
+      // default locale (en): the nav reads English.
+      await openReader(page, '/admin/raw');
+      await expect(page.getByTestId('admin-nav-raw'), 'en nav label').toHaveText('inbox');
       await expect(page.getByTestId('admin-nav-output'), 'en: output slug shows "outputs"').toHaveText('outputs');
-      // The providers page holds AI inference providers only; bare "providers" read like any
-      // vendor (owner: "'供应商' -> 'AI供应商'").
-      await expect(page.getByTestId('admin-nav-providers'), 'en: providers are AI providers').toHaveText('AI providers');
-      await expect(page.getByTestId('section-header'), 'en heading').toContainText('dashboard');
+      await expect(page.getByTestId('admin-nav-group-corpus'), 'en group head').toHaveText('what I wrote');
+      await expect(page.getByTestId('admin-nav-group-doors'), 'en group head').toHaveText('who gets in');
+      // The big heading behind the door reads the same name as the sign on it.
+      await expect(page.getByTestId('section-header'), 'en heading').toContainText('inbox');
+      await openReader(page, '/admin/providers');
+      await expect(page.getByTestId('admin-nav-providers'), 'en: the providers section is "the AI"').toHaveText('the AI');
 
-      // Chinese via the URL locale prefix — the same page renders translated.
-      await openReader(page, '/zh/admin/dashboard');
-      await expect(page.getByTestId('admin-nav-raw'), 'zh nav label').toHaveText('原始');
+      // Chinese (/zh prefix): the nav + group headers + heading read Chinese.
+      await openReader(page, '/zh/admin/raw');
+      await expect(page.getByTestId('admin-nav-raw'), 'zh nav label').toHaveText('收件箱');
       await expect(page.getByTestId('admin-nav-output'), 'zh: output section name').toHaveText('输出');
-      await expect(page.getByTestId('admin-nav-microsites')).toHaveText('微站');
-      await expect(page.getByTestId('admin-nav-providers'), 'zh: providers are AI providers').toHaveText('AI 供应商');
-      // A group header (corpus → 语料库) is translated too.
-      await expect(page.getByTestId('admin-sidebar'), 'zh group header').toContainText('语料库');
-      // The big section heading follows the same catalog entry as the sidebar label.
-      await expect(page.getByTestId('section-header'), 'zh heading').toContainText('仪表盘');
+      // a group header is translated too
+      await expect(page.getByTestId('admin-nav-group-corpus'), 'zh group header').toHaveText('我写的');
+      await expect(page.getByTestId('admin-nav-group-doors'), 'zh group header').toHaveText('谁进得来');
+      // the section heading (SectionHeader) reads the same translated name
+      await expect(page.getByTestId('section-header'), 'zh heading').toContainText('收件箱');
+      await openReader(page, '/zh/admin/microsites');
+      await expect(page.getByTestId('admin-nav-microsites')).toHaveText('页面');
+      await openReader(page, '/zh/admin/providers');
+      await expect(page.getByTestId('admin-nav-providers'), 'zh: the providers section name').toHaveText('分身用的 AI');
 
-      // Dashboard body copy is translated too (KPI tile labels + a card header) — these used to be
-      // hardcoded English in the view/data modules (dashboard-view.ts, use-admin-dashboard.ts).
-      await expect(page.getByTestId('kpi-entries'), 'zh KPI label').toContainText('条目');
-      await expect(page.getByTestId('dash-corpus-pulse'), 'zh card header').toContainText('语料库脉搏');
+      // The landing page's body is translated too, not only the chrome: its own heading line reads
+      // Chinese under /zh.
+      await openReader(page, '/zh/admin/dashboard');
+      await expect(page.getByTestId('dashboard'), 'zh: the today page speaks Chinese').toContainText('今天');
+      await expect(page.getByTestId('today-verdict'), 'zh: the verdict sentence is Chinese').toHaveText(/[一-鿿]/);
     });
 });

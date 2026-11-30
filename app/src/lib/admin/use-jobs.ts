@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 import { adminAPI } from '@/lib/api/admin';
 import { createResourceStore } from '@/lib/state/create-resource-store';
-import { ago } from '@/lib/ui/format-time';
+import type { Stamp } from '@/lib/ui/use-stamp';
 
 const ScheduledJobSchema = z.object({
   name: z.string(),
@@ -49,8 +49,8 @@ export interface JobRowView {
 // lastRunView —— ISO last_run → "how long ago"; null (never run) → '—'.
 // It used to give a time like `10:16 AM` that only reads meaningfully within
 // a day: something run yesterday and something run today look identical (UX-46).
-function lastRunView(iso: string | null): string {
-  return iso === null ? '—' : ago(iso);
+function lastRunView(iso: string | null, stamp: Pick<Stamp, 'ago'>): string {
+  return iso === null ? '—' : stamp.ago(iso);
 }
 
 // parseSchedule —— the backend sends a panel string like "every 8s" / "every 5m" / "every 1h"
@@ -66,15 +66,16 @@ export function parseSchedule(schedule: string): { n: number; unit: 's' | 'm' | 
   return { n: Number(m[1]), unit };
 }
 
-// jobRowViews —— jobs → table row display strings. Empty (subsystem not up) → one honest placeholder row, not a fake job.
-export function jobRowViews(jobs: ScheduledJob[]): JobRowView[] {
+// jobRowViews —— jobs → table row display strings. Empty (subsystem not up) → one honest placeholder
+// row, not a fake job; its name is '' and the component words it (adminShell.system.noJobs).
+export function jobRowViews(jobs: ScheduledJob[], stamp: Pick<Stamp, 'ago'>): JobRowView[] {
   if (jobs.length === 0) {
-    return [{ name: 'no scheduled jobs', schedule: '—', last: '—', status: 'idle' }];
+    return [{ name: '', schedule: '—', last: '—', status: 'idle' }];
   }
   return jobs.map((j) => ({
     name: j.name,
     schedule: j.schedule,
-    last: lastRunView(j.last_run),
+    last: lastRunView(j.last_run, stamp),
     status: j.last_status,
   }));
 }

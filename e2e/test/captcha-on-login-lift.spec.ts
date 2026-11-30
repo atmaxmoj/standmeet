@@ -82,11 +82,12 @@ test.describe('login · a rate-limited owner can still clear the check and get i
       await page.reload();
       await page.getByTestId('email').fill(OWNER.email);
       await page.getByTestId('password').fill(OWNER.password);
-      await expect(
-        page.getByTestId('submit'),
-        'the form waits for the check to issue its token before it will submit',
-      ).toBeEnabled({ timeout: 30_000 });
-      await page.getByTestId('password').press('Enter');
+      // The submit is never disabled: pressed before the check has issued its token, it only says
+      // "Finish the check below first". A person presses again once the check is done.
+      await expect(async () => {
+        await page.getByTestId('password').press('Enter');
+        await expect(page).toHaveURL(/\/admin/, { timeout: 2_000 });
+      }, 'the form takes the password only once the check has issued its token').toPass({ timeout: 30_000 });
       await expect(
         page,
         'a solved check is the way through this lock too — otherwise the owner is shut out of '
@@ -107,11 +108,19 @@ async function hammer(page: Page, times: number): Promise<number[]> {
   const seen: number[] = [];
   await page.getByTestId('email').fill(OWNER.email);
   // Wait for the token before hammering. The widget's host div is visible the moment
-  // it mounts, but the token itself takes a second or two, and until then the submit
-  // key is disabled — pressing Enter does nothing, and a timeout there would look like
-  // "the product refuses logins" when actually I just moved too soon.
+  // it mounts, but the token itself takes a second or two, and until then pressing Enter
+  // sends nothing (the submit is never disabled; it says "Finish the check below first") —
+  // and a timeout there would look like "the product refuses logins" when actually I just
+  // moved too soon. So press until a sign-in request really goes out.
   await page.getByTestId('password').fill('wrong-warmup');
-  await expect(page.getByTestId('submit')).toBeEnabled({ timeout: 30_000 });
+  await expect(async () => {
+    const sent = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().includes('/api/admin/login'),
+      { timeout: 2_000 },
+    );
+    await page.getByTestId('password').press('Enter');
+    await sent;
+  }).toPass({ timeout: 30_000 });
   for (let i = 0; i < times; i++) {
     const answered = page.waitForResponse(
       (r) => r.request().method() === 'POST' && r.url().includes('/api/admin/login'),

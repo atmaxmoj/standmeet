@@ -47,7 +47,7 @@ test.describe('F3 wiki sidebar stats (entries / roots / gated)', () => {
     await expect(page.getByTestId('wiki-landing')).toBeVisible({ timeout: 5_000 });
     const stats = page.getByTestId('wiki-tree-stats');
     await expect(stats).toBeVisible();
-    await expect(stats).toContainText('3 entries');
+    await expect(stats).toContainText('3 notes');
     await expect(stats).toContainText('3 roots');
     await expect(stats).toContainText('1 gated');
   });

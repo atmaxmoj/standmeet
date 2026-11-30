@@ -16,7 +16,8 @@ import { adminAPI } from '@/lib/api/admin';
 import { logger } from '@/lib/logger';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
 import type { ResourceStatus } from '@/lib/state/status';
-import { ago, stampMinute, stampUTCMinute } from '@/lib/ui/format-time';
+import { stampUTCMinute } from '@/lib/ui/format-time';
+import type { Stamp } from '@/lib/ui/use-stamp';
 
 export const JOB_STATES = ['pending', 'running', 'retryable', 'completed', 'discarded', 'cancelled'] as const;
 export type JobState = typeof JOB_STATES[number];
@@ -244,6 +245,12 @@ export interface TasksHook {
   // overview —— null until loaded (a `0` while the request is in flight is a number the data
   // never said).
   overview: TasksOverview | null;
+  // overviewFirstLoad —— the overview has never loaded and has not failed: the page holds its place
+  // (sm-hold) so it does not push the job list down when it lands. A later refresh (a kind filter
+  // change) is not a first load: the list the owner is using stays on screen.
+  overviewFirstLoad: boolean;
+  // overviewFailed —— the first load failed (nothing to show): its slot says so and the page goes on.
+  overviewFailed: boolean;
   kinds: string[];
   jobs: { status: ResourceStatus; data: Job[] };
   periodic: { status: ResourceStatus; data: Periodic[] };
@@ -280,6 +287,8 @@ export function useTasks(openID: number | null = null): TasksHook {
   useJobPolling(job);
   return {
     overview: overview.status === 'ready' ? overview.data ?? null : null,
+    overviewFirstLoad: overview.data === undefined && overview.status !== 'error',
+    overviewFailed: overview.data === undefined && overview.status === 'error',
     kinds: overview.data?.jobs.kinds ?? [],
     jobs: { status: jobs.status, data: jobs.data ?? [] },
     periodic: { status: periodic.status, data: periodic.data ?? [] },
@@ -324,11 +333,11 @@ export function activeAlerts(alerts: readonly string[]): AlertCode[] {
 
 export interface JobRowView { id: number; kind: string; state: string; attempts: string; created: string }
 
-export function jobRowView(job: Job): JobRowView {
+export function jobRowView(job: Job, stamp: Pick<Stamp, 'ago'>): JobRowView {
   return {
     id: job.id, kind: job.kind, state: job.state,
     attempts: `${job.attempt}/${job.max_attempts}`,
-    created: ago(job.created_at),
+    created: stamp.ago(job.created_at),
   };
 }
 
@@ -340,14 +349,14 @@ export interface JobDetailView {
   errors: { key: string; attempt: number; at: string; error: string }[];
 }
 
-export function jobDetailView(job: Job): JobDetailView {
+export function jobDetailView(job: Job, stamp: Pick<Stamp, 'minute'>): JobDetailView {
   return {
     state: job.state,
     attempts: `${job.attempt}/${job.max_attempts}`,
-    nextRun: isTerminal(job.state) ? DASH : stampMinute(job.scheduled_at),
+    nextRun: isTerminal(job.state) ? DASH : stamp.minute(job.scheduled_at),
     args: JSON.stringify(job.args ?? {}, null, 2),
     errors: job.errors.map((e, i) => ({
-      key: `${i}-${e.at}`, attempt: e.attempt, at: stampMinute(e.at), error: e.error,
+      key: `${i}-${e.at}`, attempt: e.attempt, at: stamp.minute(e.at), error: e.error,
     })),
   };
 }
@@ -365,7 +374,7 @@ export interface PeriodicView {
 
 // periodicView —— last/next run as minute stamps (a digit is always shown, unlike `just now`);
 // the history as UTC stamps for a copyable audit trail.
-export function periodicView(p: Periodic): PeriodicView {
+export function periodicView(p: Periodic, stamp: Pick<Stamp, 'minute'>): PeriodicView {
   const last = p.last_run_at ?? '';
   const next = p.next_run_at ?? '';
   const err = p.last_error ?? '';
@@ -373,8 +382,8 @@ export function periodicView(p: Periodic): PeriodicView {
     name: p.name,
     every: durationText(p.every_ns),
     lastAt: last,
-    lastRun: last === '' ? DASH : stampMinute(last),
-    nextRun: next === '' ? DASH : stampMinute(next),
+    lastRun: last === '' ? DASH : stamp.minute(last),
+    nextRun: next === '' ? DASH : stamp.minute(next),
     result: err === '' ? (p.last_result ?? '') : err,
     failed: err !== '',
     recent: p.recent.map((iso) => ({ iso, text: stampUTCMinute(iso) })),
@@ -385,9 +394,9 @@ export type EventStatus = 'poisoned' | 'fanned' | 'pending';
 
 export interface EventRowView { id: string; type: string; subject: string; when: string; status: EventStatus }
 
-export function eventRowView(e: TaskEvent): EventRowView {
+export function eventRowView(e: TaskEvent, stamp: Pick<Stamp, 'ago'>): EventRowView {
   return {
-    id: String(e.id), type: e.type, subject: e.subject, when: ago(e.occurred_at),
+    id: String(e.id), type: e.type, subject: e.subject, when: stamp.ago(e.occurred_at),
     status: eventStatus(e),
   };
 }

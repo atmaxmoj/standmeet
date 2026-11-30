@@ -82,7 +82,7 @@ test.describe.serial('transcript · the owner can see which standpoint notes gro
       await sendAndDrain(request, session, `what do you actually think${tag}`);
 
       await gotoAdminSection(adminPage, 'conversations');
-      await adminPage.getByText('Grounded', { exact: true }).click();
+      await adminPage.getByRole('button', { name: 'read it: Grounded' }).click();
       const modal = adminPage.getByTestId('transcript-body');
       await expect(modal).toBeVisible({ timeout: 10_000 });
 
@@ -173,7 +173,7 @@ async function citedStanceIsNamed(
   await sendAndDrain(request, session, `where does taste come in${tag}`);
 
   await gotoAdminSection(adminPage, 'conversations');
-  await adminPage.getByText('Cites Stance', { exact: true }).click();
+  await adminPage.getByRole('button', { name: 'read it: Cites Stance' }).click();
   const modal = adminPage.getByTestId('transcript-body');
   await expect(modal).toBeVisible({ timeout: 10_000 });
   // Prove this turn actually landed in the transcript first, or the assertion below

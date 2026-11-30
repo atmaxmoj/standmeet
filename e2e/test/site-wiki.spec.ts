@@ -159,16 +159,10 @@ test('9 the tree lives in the page\'s own sidebar; the page\'s own link opens a 
   const note = ana.getByTestId('page-note').getByRole('link', { name: 'the ledger' });
   await expect(note, 'the page now exists').toHaveAttribute('data-missing', 'false');
   // The microsite's CSS reset strips links bare; a wiki link still reads as a link in the page's text.
-  const look = await note.evaluate((el) => {
-    const parent = el.parentElement;
-    return {
-      underline: getComputedStyle(el).textDecorationLine,
-      color: getComputedStyle(el).color,
-      around: parent === null ? '' : getComputedStyle(parent).color,
-    };
-  });
-  expect(look.underline, 'underlined').toContain('underline');
-  expect(look.color, 'in a colour of its own').not.toBe(look.around);
+  // The underline is what tells it apart (not colour alone, WCAG 1.4.1): the design keeps prose
+  // links in ink and saves the accent for state and errors.
+  const underline = await note.evaluate((el) => getComputedStyle(el).textDecorationLine);
+  expect(underline, 'underlined').toContain('underline');
   await note.click();
   await expect(ana.getByTestId('site-wiki-page')).toContainText('Kept by');
 });

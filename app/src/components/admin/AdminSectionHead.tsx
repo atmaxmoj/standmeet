@@ -25,15 +25,15 @@
 // `tracking-[0.06em]`). The subtitle's styling is folded in here too; callers only supply
 // content.
 //
-// The heading is always `h3` (a section's heading **is** the heading; checked that no spec
-// selects them via `getByRole('heading')`, so this is a uniform change that moves no assertion).
+// The heading is always `h2`: the page title is the one h1, and a section sits right under it, so
+// an h3 here skipped a level (A7). A heading inside a section steps down to h3.
 // `className` only accepts layout tweaks (`mb-3` / `grow`); the visuals are defined in exactly
 // one place, `.sm-section-h`.
 
 import type { ReactNode } from 'react';
 
 const ASIDE_CLASS =
-  'mono text-[10.5px] tracking-[0.06em] normal-case text-(--color-faint)';
+  'mono text-meta tracking-[0.06em] normal-case text-(--color-faint)';
 
 export function AdminSectionHead(
   { children, aside, className = '' }:
@@ -41,7 +41,7 @@ export function AdminSectionHead(
 ) {
   return (
     <div className={`sm-section-h ${className}`}>
-      <h3 className="mr-auto">{children}</h3>
+      <h2 className="mr-auto">{children}</h2>
       {aside === undefined ? null : <span className={ASIDE_CLASS}>{aside}</span>}
     </div>
   );

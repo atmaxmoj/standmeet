@@ -25,6 +25,7 @@
 //       a row** (the button's own feedback is not evidence).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
@@ -103,7 +104,8 @@ test.describe('a real vendor spec (no servers, no auth) assembles into a supplie
 
       // The spec declares no auth -> the panel offers three manual schemes.
       // Pick bearer (that's how a real vendor key would be used).
-      await page.getByTestId('supplier-scheme-select').selectOption('manual:bearer');
+      // Scoped to the modal: the Bearer API card on the page behind it owns the same testid.
+      await page.getByRole('dialog').getByTestId('supplier-scheme-select').selectOption('manual:bearer');
 
       // First prove **it can't be assembled without checking the box**: no
       // binding (not claiming a category slot) and not exposed to the
@@ -127,9 +129,11 @@ test.describe('a real vendor spec (no servers, no auth) assembles into a supplie
 // ── helpers ────────────────────────────────────────────────────────────────
 
 async function openSupplierAdd(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   await page.getByTestId('supplier-add-open').click();
+  // The spec inputs sit behind the modal's "Not in the list?" disclosure.
+  await page.getByRole('dialog').getByText(/not in the list\?/i).click();
   await expect(page.getByTestId('supplier-spec-input')).toBeVisible();
 }
 

@@ -24,6 +24,7 @@
 // doesn't exist on the card → the first leg goes red.
 
 import { test, expect } from '@/fixtures/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { revokeMockGCalToken, setMockBusy } from '@/fixtures/gcal';
 import {
@@ -35,6 +36,15 @@ import { gotoAdminSection } from '@/fixtures/navigate';
 // and what's left is the route segment, and also the testid suffix for that block on the card.
 // The category name is hardcoded in **the declaration**, not at this layer.
 const OP = 'calendar_check';
+
+// openCalendarOp —— the op sits inside its card's form, behind the card's toggle ("connect" /
+// "change"). The calendar check is the Google Calendar card's.
+async function openCalendarOp(page: Page): Promise<Locator> {
+  await gotoAdminSection(page, 'suppliers');
+  const card = page.getByTestId('supplier-row-google-calendar');
+  await card.getByTestId('supplier-connect-toggle').click();
+  return card.getByTestId(`supplier-op-${OP}`);
+}
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 
@@ -56,8 +66,7 @@ test.describe.serial('suppliers · the calendar card can answer "is it live?" (F
 
   test('with no calendar connected, the card tells the owner what to do next',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openCalendarOp(adminPage);
       // Without this block, the owner has only the word "connected" to look at — and that word
       // doesn't check anything at all.
       await expect(op, 'the calendar card must offer a live check').toBeVisible();
@@ -78,8 +87,7 @@ test.describe.serial('suppliers · the calendar card can answer "is it live?" (F
       { start: '2026-09-02T15:00:00Z', end: '2026-09-02T16:00:00Z' },
     ]);
 
-    await gotoAdminSection(adminPage, 'suppliers');
-    const op = adminPage.getByTestId(`supplier-op-${OP}`);
+    const op = await openCalendarOp(adminPage);
     await expect(op).toBeVisible();
     // The window has to cover both blocks above (the default look-ahead may not reach far
     // enough).
@@ -108,8 +116,7 @@ test.describe.serial('suppliers · the calendar card can answer "is it live?" (F
       await connectGCalOnExistingOwner(seed!);
       await revokeMockGCalToken(seed!.request);
 
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openCalendarOp(adminPage);
       await op.getByTestId('supplier-op-run').click();
 
       // Item check 4's Expected: a revocation must read as "go reconnect it".

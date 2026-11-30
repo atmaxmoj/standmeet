@@ -1,59 +1,65 @@
 /* Used by react-markdown to render a single essay.
    The parent <article> gets styles.body, and elements below it are styled
-   with the standmeet fonts + Stripe-Press-style density. Matches the old
-   hand-written inline styles pixel-for-pixel. */
+   with the standmeet fonts + Stripe-Press-style density. Spacing is in rem on the
+   4/8/12/16/20/24/32/48/64 steps (it was em, so it drifted with each element's size). */
 
 .body h1 {
   font-family: var(--font-serif);
-  font-size: 36px; font-weight: 500;
-  letter-spacing: -0.015em; line-height: 1.2;
-  margin: 2.6em 0 0.6em;
+  font-size: var(--text-display); font-weight: 500;
+  letter-spacing: -0.015em; line-height: 2.5rem;
+  margin: 4rem 0 1.25rem;
 }
 
 .body h2 {
   font-family: var(--font-serif);
-  font-size: 28px; font-weight: 500;
-  letter-spacing: -0.012em; line-height: 1.25;
-  margin: 2.6em 0 0.6em;
+  font-size: 1.9375rem; font-weight: 500;
+  letter-spacing: -0.012em; line-height: 2.5rem;
+  margin: 4rem 0 1.25rem;
 }
 
 .body h3 {
   font-family: var(--font-serif);
-  font-size: 22px; font-weight: 500;
-  letter-spacing: -0.008em; line-height: 1.3;
-  margin: 2.2em 0 0.5em;
+  font-size: 1.5625rem; font-weight: 500;
+  letter-spacing: -0.008em; line-height: 2rem;
+  margin: 3rem 0 .75rem;
 }
 
 .body p {
-  font-size: 21px; line-height: 1.65;
-  margin-bottom: 1.4em;
+  font-size: 1.25rem; line-height: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .body blockquote {
   font-style: italic;
-  font-size: 23px; line-height: 1.45;
+  font-size: var(--text-title); line-height: 2rem;
   letter-spacing: -0.006em;
   color: var(--color-ink);
-  margin: 2em -28px;
-  padding: 4px 28px;
-  border-left: 3px solid var(--color-accent);
+  /* Hangs one gutter into the margin; the padding is one gutter, so the quote's words start on
+     the body text's column line. The 3px rule is drawn outside that padding (::before). */
+  position: relative;
+  margin: 3rem calc(-1 * var(--grid-gutter));
+  padding: .25rem var(--grid-gutter);
+}
+.body blockquote::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--color-ink);
 }
 
 .body ul,
 .body ol {
-  font-size: 21px; line-height: 1.6;
-  margin-bottom: 1.4em;
-  padding-left: 1.6em;
+  font-size: 1.25rem; line-height: 2rem;
+  margin-bottom: 1.5rem;
+  padding-left: 2rem;
 }
 .body ul { list-style: disc; }
 .body ol { list-style: decimal; }
-.body li { margin-bottom: 0.5em; }
+.body li { margin-bottom: .5rem; }
 
 .body code {
   font-family: var(--font-mono);
-  font-size: 0.9em;
+  font-size: var(--text-body);
   background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  padding: 0.1em 0.35em;
+  padding: 0 .25rem;
   border-radius: 2px;
 }
 
@@ -61,50 +67,51 @@
   font-family: var(--font-mono);
   background: color-mix(in srgb, var(--color-ink) 6%, transparent);
   border: 1px solid var(--color-rule);
-  padding: 1em 1.2em;
+  padding: 1rem 1.25rem;
   overflow: auto;
-  margin: 1.6em 0;
+  margin: 1.5rem 0;
 }
 
 .body pre code {
   display: block;
-  font-size: 15px; line-height: 1.55;
+  font-size: 1rem; line-height: 1.5rem;
   background: transparent; padding: 0; border-radius: 0;
 }
 
 .body a {
-  color: var(--color-accent);
+  color: var(--color-ink);
   text-decoration: underline;
 }
 
 .body img {
   max-width: 100%;
   height: auto;
-  margin: 1.8em 0;
+  margin: 2rem 0;
 }
 
 .body hr {
   border: none;
   border-top: 1px solid var(--color-rule);
-  margin: 2.4em 0;
+  margin: 3rem 0;
 }
 
-.tableWrap { overflow-x: auto; margin: 1.6em 0; }
+.tableWrap { overflow-x: auto; margin: 2rem 0; }
 
 .body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px; line-height: 1.5;
+  font-size: 1rem; line-height: 1.5rem;
 }
 
 .body thead { border-bottom: 2px solid var(--color-ink); }
 .body tr { border-bottom: 1px solid var(--color-rule); }
 
+/* Head and body cells share one padding, so each column's words start on one line. */
 .body th {
   font-family: var(--font-mono);
   text-align: left;
-  padding: 0.6em 0.9em;
-  font-size: 11px;
+  padding: .5rem 1rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--color-muted);
@@ -112,10 +119,10 @@
 }
 
 .body td {
-  padding: 0.6em 0.9em;
+  padding: .5rem 1rem;
   vertical-align: top;
 }
 
 .body strong { font-weight: 600; }
 .body em { font-style: italic; }
-.body del { text-decoration: line-through; opacity: 0.6; }
+.body del { text-decoration: line-through; color: var(--color-muted); }

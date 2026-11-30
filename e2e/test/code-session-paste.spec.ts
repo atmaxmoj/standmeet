@@ -39,7 +39,7 @@ test.describe('gate code paste + error flows', () => {
 
   test('paste code into gate input triggers auto-submit',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       const codeInput = page.getByTestId('gate-code');
       // Real paste event (not fill): dispatch ClipboardEvent so onPaste fires
@@ -58,12 +58,17 @@ test.describe('gate code paste + error flows', () => {
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
     });
 
-  test('empty code → submit button disabled',
+  // The submit is never disabled: an empty press flags the code field and says why under it.
+  test('empty code → submit flags the field and does not enter',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       const submitBtn = page.getByTestId('gate-code-submit');
-      await expect(submitBtn).toBeDisabled();
+      await expect(submitBtn).toBeEnabled();
+      await submitBtn.click();
+      await expect(page.getByTestId('gate-code'), 'the empty field is flagged').toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('gate-code-malformed'), 'and says why').toBeVisible();
+      await expect(page).toHaveURL(/\/gate/);
     });
 
   test('revoked code → error message shown',
@@ -74,7 +79,7 @@ test.describe('gate code paste + error flows', () => {
       await revokeCodeAPI(request, csrf, VALID_CODE);
       await request.dispose();
 
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await page.getByTestId('gate-code').fill(VALID_CODE);
       await page.getByTestId('gate-code-submit').click();

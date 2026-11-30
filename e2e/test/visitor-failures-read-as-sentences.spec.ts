@@ -41,7 +41,7 @@ export default function App() {
 // LEAK —— anything here in front of a visitor means internals leaked.
 const LEAK = /error:|issue session|\b(400|401|413|500|503)\b|internal|NodeRunError|Request Entity/i;
 const TOO_LARGE_EN = 'That question needs more than this chat can take at once — try a narrower question, '
-  + 'or ask for an access code for a fuller conversation.';
+  + 'or ask for a code for a fuller conversation.';
 const UNREACHABLE_EN = 'I couldn’t reach the chat just now — please try again in a moment.';
 
 test.describe('a failed question reads as a sentence, never an error code', () => {
@@ -139,7 +139,7 @@ async function revokedCodeLink(
   await openReader(page, `/?code=${code}`);
   // A visitor whose code is gone is a public visitor — told so first, never switched silently
   // (2026-10-16): the sentence says why, then they land on the front page.
-  await expect(page.getByTestId('visitor-code-closed-why')).toContainText(/revoked/i, { timeout: 15_000 });
+  await expect(page.getByTestId('visitor-code-closed-why')).toContainText(/turned this code off/i, { timeout: 15_000 });
   await page.getByTestId('visitor-code-closed-continue').click();
   await expect(frontPage(page), 'a closed code lands on the front page').toBeVisible({ timeout: 15_000 });
   expect(page.url()).not.toContain('code=');

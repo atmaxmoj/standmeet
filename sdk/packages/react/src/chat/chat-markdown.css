@@ -11,18 +11,18 @@
    font size (chat isn't an essay). */
 .smc-md h1, .smc-md h2, .smc-md h3 {
   font-family: var(--font-mono);
-  font-size: 0.78em;
+  font-size: var(--text-meta, 12px);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--color-muted);
-  margin: 1.4em 0 0.4em;
+  margin: 1rem 0 .25rem;
 }
 .smc-md h4, .smc-md h5, .smc-md h6 {
   font-family: var(--font-serif);
   font-weight: 500;
   font-size: 1em;
-  margin: 1em 0 0.3em;
+  margin: 1.25rem 0 .5rem;
 }
 .smc-md h1:first-child, .smc-md h2:first-child, .smc-md h3:first-child,
 .smc-md h4:first-child, .smc-md h5:first-child, .smc-md h6:first-child {
@@ -30,27 +30,27 @@
 }
 
 .smc-md a {
-  color: var(--color-accent);
+  color: var(--color-ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--color-accent) 50%, transparent);
-  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklab, var(--color-ink) 50%, transparent);
+  text-underline-offset: 4px;
   transition: color 120ms;
 }
-.smc-md a:hover { color: var(--color-accent-soft); }
+.smc-md a:hover { text-decoration-color: var(--color-ink); text-decoration-thickness: 2px; }
 
 .smc-md ul, .smc-md ol {
-  margin: 0.6em 0 0.6em 1.4em;
+  margin: .75rem 0 .75rem 1.5rem;
   padding: 0;
 }
 .smc-md ul { list-style: disc; }
 .smc-md ol { list-style: decimal; }
-.smc-md li { margin: 0.2em 0; }
+.smc-md li { margin: .25rem 0; }
 .smc-md li > p { margin: 0; }
 
 .smc-md blockquote {
-  border-left: 2px solid var(--color-accent);
-  padding: 0.1em 0 0.1em 0.9em;
-  margin: 0.8em 0;
+  border-left: 2px solid var(--color-rule);
+  padding: .25rem 0 .25rem 1rem;
+  margin: 1rem 0;
   color: var(--color-muted);
   font-style: italic;
 }
@@ -58,8 +58,8 @@
 /* inline code — mono + a faint paper-tint background; stays out of the way. */
 .smc-md :not(pre) > code {
   font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: 0.08em 0.34em;
+  font-size: var(--text-small, 14px);
+  padding: 0 .25rem;
   background: color-mix(in oklab, var(--color-ink) 6%, transparent);
   border-radius: 2px;
 }
@@ -68,15 +68,15 @@
    (a chat agent rarely outputs code; when it does, readable indentation
    is enough). */
 .smc-md pre {
-  margin: 0.8em 0;
-  padding: 0.7em 0.9em;
+  margin: .75rem 0;
+  padding: .75rem 1rem;
   background: color-mix(in oklab, var(--color-ink) 5%, transparent);
   border-left: 2px solid color-mix(in oklab, var(--color-ink) 15%, transparent);
   border-radius: 2px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  line-height: 1.5;
+  font-size: var(--text-small, 14px);
+  line-height: 1.25rem;
 }
 .smc-md pre code { background: transparent; padding: 0; }
 
@@ -85,12 +85,12 @@
    reads more like a transcript and less like a spreadsheet. */
 .smc-md table {
   border-collapse: collapse;
-  margin: 0.8em 0;
+  margin: .75rem 0;
   font-family: var(--font-mono);
-  font-size: 0.88em;
+  font-size: var(--text-small, 14px);
 }
 .smc-md th, .smc-md td {
-  padding: 0.35em 0.9em 0.35em 0;
+  padding: .25rem .75rem .25rem 0;
   border-bottom: 1px solid var(--color-rule);
   text-align: left;
   vertical-align: top;
@@ -99,15 +99,24 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  font-size: 0.78em;
+  font-size: var(--text-meta, 12px);
   color: var(--color-muted);
+}
+
+/* The table's own scroll container (markdown-table.tsx): a wide table scrolls here, not the page. */
+.smc-md-table { overflow-x: auto; max-width: 100%; }
+.smc-md-table:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Hidden visually, kept in the accessibility tree (the table's caption). */
+.smc-sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
 /* hr — same rule-style horizontal line; not a solid 1px box. */
 .smc-md hr {
   border: 0;
   border-top: 1px solid var(--color-rule);
-  margin: 1em 0;
+  margin: 1.25rem 0;
 }
 
 /* KaTeX display — **use katex.min.css's own defaults, unchanged** (imported
@@ -128,7 +137,7 @@
    article renders the same figure without the .smc-md scope, and its diagram
    was left-aligned inside a centered block until the centering moved there). */
 .smc-md .smc-figure {
-  margin: 1.4em 0;
+  margin: 1.5rem 0;
 }
 
 /* mermaid palette —— Pele's SVG (class .pele) paints with these variables, so a diagram takes the
@@ -138,24 +147,28 @@
 .pele {
   --pele-bg: transparent;
   --pele-fg: var(--color-ink, #1B1814);
-  --pele-muted: var(--color-muted, #7A7167);
-  --pele-line: var(--color-muted, #7A7167);
+  --pele-muted: var(--color-muted, #625A50);
+  --pele-line: var(--color-muted, #625A50);
   --pele-surface: var(--color-paper, #F3EFE6);
   --pele-surface-alt: color-mix(in oklab, var(--color-ink, #1B1814) 7%, var(--color-paper, #F3EFE6));
   --pele-border: var(--color-ink, #1B1814);
-  --pele-accent: var(--color-accent, #B5391C);
+  --pele-accent: var(--color-accent, #A83318);
   --pele-font: var(--font-serif, 'Newsreader', Georgia, serif);
   --pele-font-mono: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
   --pele-radius: 2px;
   /* Chart series (bars, slices, lines) — the accent first, then the palette's own family; Pele's
      default is Tableau blue / orange. */
-  --pele-series-1: var(--color-accent, #B5391C);
-  --pele-series-2: var(--color-muted, #7A7167);
-  --pele-series-3: var(--color-accent-soft, #D9744C);
+  --pele-series-1: var(--color-accent, #A83318);
+  --pele-series-2: var(--color-muted, #625A50);
+  /* accent-soft alone read 2.79:1 on paper; darkened toward ink to clear 3:1 for a chart mark. */
+  --pele-series-3: color-mix(in oklab, var(--color-accent-soft, #D9744C) 70%, var(--color-ink, #1B1814));
   --pele-series-4: var(--color-ink, #1B1814);
-  --pele-series-5: color-mix(in oklab, var(--color-accent, #B5391C) 55%, var(--color-ink, #1B1814));
-  --pele-series-6: color-mix(in oklab, var(--color-muted, #7A7167) 50%, var(--color-paper, #F3EFE6));
-  --pele-series-7: color-mix(in oklab, var(--color-accent-soft, #D9744C) 50%, var(--color-paper, #F3EFE6));
+  --pele-series-5: color-mix(in oklab, var(--color-accent, #A83318) 55%, var(--color-ink, #1B1814));
+  /* 6 and 7 were 50% toward paper: 2.22:1 and 1.61:1 (dark 2.23 / 2.33). Now 3.56 / 3.75 and
+     3.64 / 7.53 on paper (light / dark). 6 keeps a lighter grey than series-2; mixing muted toward
+     ink would land on series-4. */
+  --pele-series-6: color-mix(in oklab, var(--color-muted, #625A50) 75%, var(--color-paper, #F3EFE6));
+  --pele-series-7: color-mix(in oklab, var(--color-accent-soft, #D9744C) 85%, var(--color-ink, #1B1814));
   --pele-series-8: color-mix(in oklab, var(--color-ink, #1B1814) 60%, var(--color-paper, #F3EFE6));
 }
 
@@ -166,11 +179,11 @@
   color: var(--color-accent);
   background: color-mix(in oklab, var(--color-accent) 6%, transparent);
   border-left: 2px solid var(--color-accent);
-  padding: 0.5em 0.8em;
+  padding: .5rem .75rem;
   font-family: var(--font-mono);
-  font-size: 0.82em;
+  font-size: var(--text-small, 14px);
   white-space: pre-wrap;
-  margin: 0.6em 0;
+  margin: .5rem 0;
   border-radius: 2px;
 }
 
@@ -182,7 +195,7 @@
   max-width: 100%;
   height: auto;
   display: block;
-  margin: 1.4em auto;
+  margin: 1.5rem auto;
 }
 
 /* ── article variant (wiki / long-form writing) ─────────────────────
@@ -192,30 +205,44 @@
    source order wins, overriding chat's compact typography (h2 mono kicker /
    small blockquote). The parent container carries both .smc-md and .smc-md-article. */
 .smc-md-article p {
-  font-size: 21px;
-  line-height: 1.65;
-  margin-bottom: 1.4em;
+  font-size: 1.25rem;
+  line-height: 2rem;
+  margin-bottom: 1.5rem;
 }
 .smc-md-article h2, .smc-md-article h3 {
   font-family: var(--font-serif);
   font-weight: 500;
   text-transform: none;
   letter-spacing: -0.012em;
-  line-height: 1.25;
   color: var(--color-ink);
 }
-.smc-md-article h2 { font-size: 26px; margin: 2.4em 0 0.5em; }
-.smc-md-article h3 { font-size: 21px; margin: 2em 0 0.4em; }
+/* Line heights on the 4px baseline for each size: 25 → 32, 20 → 24. */
+.smc-md-article h2 { font-size: 1.5625rem; line-height: 2rem; margin: 4rem 0 .75rem; }
+.smc-md-article h3 { font-size: 1.25rem; line-height: 1.5rem; margin: 3rem 0 .5rem; }
 .smc-md-article h2:first-child, .smc-md-article h3:first-child { margin-top: 0; }
+/* A table in a reading body is the same table a writing article shows (the app's
+   WritingArticleMarkdown.module.css): the body's serif at 16, hairline row rules, an ink rule under
+   the head, the head in the small mono label. The first cell keeps no left padding, so the table's
+   words start on the body's left edge. */
+.smc-md-article table {
+  width: 100%; margin: 1.5rem 0; font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-size: 1rem; line-height: 1.5rem;
+}
+.smc-md-article thead { border-bottom: 2px solid var(--color-ink); }
+.smc-md-article th, .smc-md-article td { padding: .5rem 1rem .5rem 0; }
+.smc-md-article th {
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: .75rem; letter-spacing: .1em; border-bottom: 0;
+}
 .smc-md-article blockquote {
   font-style: italic;
-  font-size: 24px;
-  line-height: 1.4;
+  font-size: 1.5625rem;
+  line-height: 2.25rem;
   letter-spacing: -0.008em;
   color: var(--color-ink);
-  margin: 2.2em -24px;
+  margin: 3rem -24px;
   padding: 4px 24px;
-  border-left: 3px solid var(--color-accent);
+  border-left: 3px solid var(--color-ink);
 }
 
 /* Obsidian callout — remark-callouts turns a `> [!type]` blockquote into
@@ -223,31 +250,32 @@
 
    **Color runs through `--callout-color`** (Obsidian's contract: an `R, G, B`
    triple); the default, set on `.corpus-content` in `globals.css`, is the
-   site's vermillion, so a callout nobody overrides looks exactly as before.
+   muted token (--muted-rgb), and so is the fallback here for a host page without it.
    An owner snippet like
    `.callout[data-callout="theorem"]{--callout-color:79,140,230}` really does
    turn it blue — previously this was hardcoded to `var(--color-accent)`,
    so a color the owner set here **had no reader at all** (F-L-36). */
 .smc-md .callout,
 .smc-md-article .callout {
-  border-left: 3px solid rgb(var(--callout-color, 181, 57, 28));
-  background: color-mix(in srgb, rgb(var(--callout-color, 181, 57, 28)) 6%, transparent);
-  padding: 0.75em 1.05em;
-  margin: 1.4em 0;
+  border-left: 3px solid rgb(var(--callout-color, var(--muted-rgb, 98, 90, 80)));
+  background: color-mix(in srgb, rgb(var(--callout-color, var(--muted-rgb, 98, 90, 80))) 6%, transparent);
+  padding: .75rem 1rem;
+  margin: 1.5rem 0;
   border-radius: 3px;
   font-style: normal;
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.5rem;
 }
 .smc-md .callout > .callout-title,
 .smc-md-article .callout > .callout-title {
   font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: rgb(var(--callout-color, 181, 57, 28));
-  margin: 0 0 0.5em;
+  /* The default is the muted token (vermillion read 3.20:1 on dark paper); an owner colour wins. */
+  color: rgb(var(--callout-color, var(--muted-rgb, 98, 90, 80)));
+  margin: 0 0 .5rem;
 }
 .smc-md .callout > :last-child,
 .smc-md-article .callout > :last-child { margin-bottom: 0; }

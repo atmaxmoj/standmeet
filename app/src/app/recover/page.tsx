@@ -2,6 +2,9 @@
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { RecoverForm } from '@/components/auth/RecoverForm';
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.recover');
 
 export default function RecoverPage() {
   return (

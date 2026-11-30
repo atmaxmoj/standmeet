@@ -17,6 +17,7 @@
 //      of broken).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Locator } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
@@ -54,7 +55,7 @@ test.describe('corpus · a destructive row action must not read as a safe one', 
   test('hovering delete does not land on the same colour as hovering edit',
     async ({ adminPage: page }) => {
       test.setTimeout(180_000);
-      await page.getByTestId('admin-nav-raw').click();
+      await (await revealAdminNavItem(page, 'raw')).click();
       await page.waitForURL('**/admin/raw**');
 
       const del = page.locator('[data-testid^="raw-delete-"]').first();

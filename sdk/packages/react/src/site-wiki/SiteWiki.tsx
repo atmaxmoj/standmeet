@@ -94,7 +94,7 @@ function TreePanel(
   return (
     <div className="smw-tree">
       {heading !== false && <p className="smw-label">{heading}</p>}
-      <nav data-testid="site-wiki-tree"><Tree folder={wiki.tree} current={path} /></nav>
+      <nav aria-label={t('pages')} data-testid="site-wiki-tree"><Tree folder={wiki.tree} current={path} /></nav>
     </div>
   );
 }

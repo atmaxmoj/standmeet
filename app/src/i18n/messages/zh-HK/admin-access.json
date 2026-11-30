@@ -1,7 +1,61 @@
 {
+  "noCodeDoor": {
+    "title": "people with no code",
+    "verdictOpen": "can ask",
+    "verdictSpent": "cannot ask today",
+    "verdictClosed": "cannot ask",
+    "controlOpen": "let only people with a code ask",
+    "controlSpent": "add to the allowance",
+    "controlClosed": "open it to everyone",
+    "whyOpen": "People with no code are answered by your AI. They read only what you set to everyone — {n, plural, one {# note} other {# notes}}.",
+    "whySpent": "The allowance for visitors without a code is used up, so they see “free questions are used up for today”.",
+    "whyClosed": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "askAsVisitor": "ask as a visitor",
+    "link": "the link",
+    "runsOut": "when the allowance runs out",
+    "runsOutText": "they see “free questions are used up for today”"
+  },
+  "convPolicy": {
+    "heading": "conversations without a code",
+    "keep": "keep them at all",
+    "keepAria": "keep conversations without a code at all",
+    "deleteAfter": "delete them after",
+    "daysAfter": "days without a new question",
+    "whenChecks": "when it checks",
+    "daysInvalid": "Enter at least 1 day.",
+    "notKept": "Not kept: conversations without a code are not saved at all.",
+    "kept": "Kept until you delete them.",
+    "deleted": "Deleted after {days} days without a new question.",
+    "codedKept": "Conversations with a code are always kept.",
+    "cronDaily": "once a day",
+    "cronWeekly": "once a week",
+    "cronCustom": "custom: {cron}"
+  },
+  "codeChange": {
+    "open": "change the code",
+    "openAria": "change the code: {code}",
+    "body": "Type the new code below. The old one stops working at once — on résumés, QR codes and links you already sent — and anyone using it now is signed out. Pages on other sites and past applications keep working. This can’t be undone.",
+    "now": "now: {code}",
+    "newLabel": "the new code",
+    "placeholder": "e.g. ACME-3K2",
+    "keep": "keep the old code"
+  },
+  "codeNames": {
+    "turnOff": "turn off",
+    "turnOffAria": "turn off: {code}",
+    "whatItOpens": "what it opens",
+    "revokeTitle": "Turn off {code}?",
+    "revokeBody": "Nobody can use {code} ({label}) after this, and it cannot be turned back on. What they already asked stays under who came. To let them in again, make a new code.",
+    "revokeConfirm": "turn it off",
+    "requestClose": "close",
+    "requestCloseAria": "close: {name}",
+    "requestCloseTitle": "Close {name}’s request?",
+    "readItAria": "read it: {visitor}",
+    "removeQuestion": "remove suggested question {num}"
+  },
   "common": {
+    "close": "close",
     "cancel": "取消",
-    "create": "建立",
     "delete": "刪除",
     "systemPill": "[系統]",
     "corpus": "語料庫",
@@ -11,13 +65,23 @@
     "saveCorpus": "儲存語料庫",
     "noneDash": "— 無 —",
     "byHand": "或手動填寫：",
-    "rawDenied": "無論此列表如何設定，raw://** 始終對訪客關閉"
+    "notSaved": "not saved",
+    "nameRequired": "Give it a name first.",
+    "bodyRequired": "Write the prompt itself first.",
+    "gasShort": "計入這個 AI 的權杖額度",
+    "ghostShort": "only steer toward goals your notes back",
+    "rawDenied":"無論此列表如何設定，raw://** 始終對訪客關閉"
   },
   "codes": {
-    "new": "＋ 新增存取碼",
+    "noMatch": "No codes match “{query}”.",
+    "attachTerm": "attaching a group",
+    "purposeLabel": "a reminder for you",
+    "new": "+ 新增存取碼",
     "intro": "每個存取碼為某位確定的對象開放你 wiki 的一部分——一場招聘、一次投資人引薦、或單獨一次媒體來訪。多人可共用一個存取碼；有人輸入它時，AI 會先問對方是誰，再把其歸入該存取碼的成員名單。每張卡片都帶一個QR 碼。",
     "empty": "還沒有存取碼。",
     "filterEmpty": "沒有符合篩選的存取碼。",
+    "moreLimits": "limits · questions per person, meetings, address",
+    "moreBehaviour": "how the AI behaves · tools, prompt, provider, suggested questions",
     "searchPlaceholder": "搜尋碼或標籤",
     "filter": {
       "active": "生效",
@@ -31,10 +95,12 @@
       "revoked": "已吊銷存取碼",
       "created": "已建立存取碼 {code}",
       "quotasUpdated": "已更新配額"
-    }
+    },
+    "moreChoices": "more choices · note, address, questions per person, meetings, tools, prompt, provider, suggested questions"
   },
   "codeCard": {
-    "preview": "預覽 ↗",
+    "more": "more · what it opens, its suggested questions, its tools, notes taken back",
+    "preview": "預覽",
     "edit": "編輯",
     "revoke": "吊銷",
     "changeCode": "改碼",
@@ -46,7 +112,7 @@
     "roleFrozen": "簽發時鎖定的角色（已凍結）",
     "quota": "配額",
     "status": "狀態 · {status}",
-    "viewConversations": "查看對話 →",
+    "viewConversations": "查看對話",
     "openShare": "開啓分享面板——大QR 碼、可複製連結、可列印",
     "opensLabel": "開啓",
     "opensChat": "訪客聊天",
@@ -59,25 +125,87 @@
     "namesUncapped": "{used} 名額 · 無限",
     "turnsCapped": "{n} 輪",
     "turnsUncapped": "無限輪次",
-    "expires": "· 到期 {date}",
+    "expires": "· until {date}",
     "noExpiry": "· 永不過期",
-    "followsPage": "· 跟隨頁面保留期",
+    "followsPage": "· until its page ends",
     "toast": {
       "ghostUpdated": "已更新 {code} 的幽靈規則",
       "opensChat": "{code} 現在開啓訪客聊天",
       "opensPage": "{code} 現在開啓 /p/{slug}"
     }
   },
+  "codeUi": {
+    "state": { "working": "working", "soon": "ends soon", "full": "full", "ended": "ended", "off": "turned off", "all": "all" },
+    "action": { "working": "share", "soon": "give it more time", "full": "add places", "ended": "give it more time", "off": "new code for them" },
+    "head": { "code": "code", "forWhom": "for whom", "state": "state", "limits": "limits" },
+    "placesCapped": "{used} / {cap} people",
+    "placesSoFar": "{n, plural, one {# person} other {# people}} so far",
+    "usageOpen": "{n, plural, one {# person} other {# people}} · no limit",
+    "whyUntil": "until {date} · {places}",
+    "whyOpen": "no end date · {places}",
+    "whySoon": "until {date} · {places}",
+    "whyFull": "all {cap} places are taken — the next person can't get in",
+    "whyEnded": "its last day was {date}",
+    "whyOff": "you turned it off; nobody can use it",
+    "whatTheyAsked": "what they asked",
+    "count": "{active} working · {all} in all",
+    "withCodeTitle": "people with a code",
+    "withCodeBody": "A code is for one person or one group. Whoever holds it reads what you set to people with a code, and what you set to everyone.",
+    "emptyMake": "Make one for the next person you want to let in — it takes three answers.",
+    "builtInRole": "the notes for people with a code",
+    "howMany": "how many",
+    "turnsEach": "{n} questions each",
+    "turnsOpen": "no question limit",
+    "form": {
+      "title": "a code for someone",
+      "save": "save",
+      "create": "create code",
+      "forWhom": "for whom",
+      "forWhomPlaceholder": "e.g. Sam at Acme, or the September talk",
+      "howManyPeople": "how many people",
+      "peoplePlaceholder": "e.g. 1",
+      "noLimit": "blank = no limit",
+      "purposeHint": "nobody else sees it",
+      "purposePlaceholder": "e.g. staff eng interview screening",
+      "codeTheyType": "the code they type",
+      "codeHint": "blank = we make one, hard to guess",
+      "kickerNew": "new code",
+      "kickerEdit": "edit code",
+      "codePlaceholder": "e.g. ACME-3K2",
+      "ownAddress": "its own address",
+      "slugHint": "/c/… · blank = we make one",
+      "slugPlaceholder": "e.g. acme-recruiter",
+      "untilWhen": "until when",
+      "untilHint": "last day it works · blank = no end",
+      "questionsPerPerson": "questions per person",
+      "turnsPlaceholder": "e.g. 10",
+      "meetings": "meetings they can book",
+      "bookingsPlaceholder": "e.g. 3",
+      "bookingsHint": "blank = no limit · only if what it can use includes booking",
+      "suggested": "suggested questions",
+      "suggestedNum": "suggested question",
+      "questionPlaceholder": "a question the visitor might ask",
+      "readsTitle": "which notes this code can read",
+      "findNotes": "another set of notes",
+      "promptSubtitle": "added to the role's own instructions"
+    }
+  },
   "codeCorpus": {
     "loadError": "無法載入此存取碼的語料庫範圍。請重新整理後重試。",
     "grantsNothing": "（該角色不授予任何內容）",
-    "publishedSlice": "（你已發佈的一切——此角色不單獨維護列表）",
+    "publishedSlice": "（設為「所有人」可讀的內容——此角色不單獨維護清單）",
     "inherited": "語料庫 · 繼承自角色",
     "takenBack": "在此存取碼上收回",
-    "helpSummary": "收回如何生效 ▸",
+    "helpSummary": "收回如何生效",
     "help": "此存取碼從角色所授予的內容中收回的 URI，每行一個。它只能做減法、不能做加法——你在此寫下的內容永遠不會開啓角色未授予的東西。典型用法：角色授予 subjectivity://**（所有觀點），而此存取碼收回 subjectivity://cv（簡歷不外露）。改動只影響此後簽發的會話：角色在會話簽發時被凍結，因此正在聊天的訪客保留舊範圍——但同一存取碼（無論它多舊）的下一個會話會拿到新範圍。",
     "toast": {
       "narrowed": "已收窄 {label} 的語料庫"
+    },
+    "whole": {
+      "wiki": "all notes",
+      "output": "all outputs",
+      "writing": "all essays",
+      "subjectivity": "all of how I think"
     }
   },
   "members": {
@@ -89,7 +217,6 @@
   "conversations": {
     "privateHits": "{count, plural, one {# 個會話} other {# 個會話}}觸及了私密話題",
     "filterChip": "篩選 · 存取碼 · {code}",
-    "clear": "清除 ×",
     "thVisitor": "訪客",
     "thViaCode": "經由存取碼",
     "thIp": "ip",
@@ -107,11 +234,15 @@
     "empty": "此對話中沒有訊息。",
     "cited": "引用 · {kind}",
     "ghostsTitle": "已展示的幽靈文本",
-    "download": "下載 ↓",
+    "download": "下載",
     "groundingTitle": "塑造這些回答的立場筆記 · 不對訪客展示",
     "grounded": "有依據",
     "kicker": "對話",
-    "modalTitle": "對話記錄 · {id}"
+    "modalTitle": "對話記錄 · {id}",
+    "ghostSource": {
+      "initial": "to start",
+      "policy": "after an answer"
+    }
   },
   "conversationPrune": {
     "title": "公開對話",
@@ -136,6 +267,7 @@
   },
   "prompts": {
     "new": "+ 新增提示詞",
+    "create": "create prompt",
     "intro": "人設庫。歸主理人所有，無分類。每一條都是一段文字——你在這裏告訴它是誰，AI 就成為誰。供角色使用。",
     "empty": "還沒有提示詞——通常在主理人認領實例時會預置 public。",
     "modalTitle": "新增提示詞",
@@ -154,7 +286,7 @@
     }
   },
   "requests": {
-    "deliveryHint": "尚無已驗證的外發渠道——請在「supplier」下設定一個，這樣批准請求時就能簽發存取碼並發送。在此之前你只能手動把請求標記為已回覆／已關閉。",
+    "deliveryHint": "尚無已驗證的郵件服務——請在「服務」下設定一個，這樣批准請求時就能簽發存取碼並發送。在此之前你只能手動把請求標記為已回覆／已關閉。",
     "intro": "來自門禁頁「沒有存取碼」路徑的提交。簽發存取碼或回信後標記為已回覆；關閉即歸檔。主理人親自閲讀每一條——這正是本意所在。",
     "empty": "沒有{filter}請求。",
     "issued": "已簽發 {code}",
@@ -164,8 +296,8 @@
       "failed": "電郵發送失敗"
     },
     "decline": "婉拒",
-    "approve": "批准 · 簽發並電郵發送存取碼 →",
     "connectMail": "連接電郵以簽發存取碼",
+    "lead": "People with no code can ask you for one from your page. Each request is here until you send a code, reply, or close it.",
     "kicker": "存取 · 門禁收件箱",
     "countTotal": "{n} 個共計",
     "countNew": "{n} 個新增",
@@ -176,6 +308,7 @@
   "roles": {
     "searchPlaceholder": "搜尋角色",
     "new": "+ 新增角色",
+    "create": "create role",
     "intro": "一個角色打包了一份提示詞（人設）、一份 agent 可讀取的語料庫 URI 正向列表、一組技能，以及它可呼叫的 MCP 伺服器。存取碼本身不直接攜帶權限——每個存取碼在簽發時<em>套用</em>一個角色，並將該快照凍結到那個會話。編輯角色只影響此後的會話。",
     "empty": "還沒有角色——通常在主理人認領實例時會預置 public。",
     "kicker": "存取 · 人設",
@@ -186,7 +319,7 @@
       "skills": "技能",
       "mcp": "mcp",
       "codes": "存取碼",
-      "published": "你已發佈的內容",
+      "published": "設為「所有人」可讀的內容",
       "uris": "{n} 個 URI",
       "servers": "{n} 個伺服器",
       "activeCodes": "{n} 個生效"
@@ -217,15 +350,17 @@
     },
     "namePlaceholder": "例如 recruiter-default",
     "descPlaceholder": "何時使用此角色",
-    "greetingPlaceholder": "顯示在訪客姓名選擇器上——留空則用預設值"
+    "greetingPlaceholder": "顯示在訪客姓名選擇器上——留空則用預設值",
+    "corpusByHand": "write the list by hand (for a pattern the tree has no row for)"
   },
   "roleGas": {
-    "help": "按此角色所屬服務供應商的額度計量。關閉（預設）表示完全不做用量檢查；開啓表示一旦該服務供應商額度耗盡，訪客就被攔下。額度為空的服務供應商無論如何都不計量。"
+    "help": "把此角色的用量計入它所用 AI 的權杖額度。關閉（預設）：不計量。開啓：該 AI 的額度用完後，訪客就被攔下。沒有設定額度的 AI，無論開關都不計量。"
   },
   "roleCorpus": {
     "help": "agent 可讀取的語料庫 URI 正向列表，每行一個。任意匹配：命中任意一行即可讀取，因此粒度可以任你細分——wiki://thinking/** 授予整個子樹，subjectivity://standpoint 只授予那一條筆記。空列表 = 什麼都讀不到。改動只影響此後簽發的會話：角色在會話簽發時被凍結，因此正在聊天的訪客保留舊範圍——但同一存取碼（無論它多舊）的下一個會話會拿到新範圍。",
     "citabilityNote": "這裏只控制 agent 能「讀」什麼。它讀到的條目是否也在回答下方作為被引用來源列出，是另一個逐條目的開關——即該條目自己卡片上（在 wiki／輸出下）的「作為來源引用」勾選框。所以一個條目可以在這裏可讀，卻永遠不出現在回答的引用中。",
-    "publicIsPublished": "你已發佈的一切——沒有單獨的列表。這是訪客在沒有存取碼時（以及 BYOAI 時）獲得的身份，它只有在某條目自身的發佈開關開啓時才能讀取該條目。在 wiki 或輸出下的條目卡片上開啓開關；這裏沒有可編輯的東西，因此兩者永遠不會相互矛盾。"
+    "publicIsPublished": "它只讀設為「所有人」可讀的筆記和成品。要改，在那篇筆記的「誰能讀」裡設定。",
+    "save": "save what it can read"
   },
   "roleTools": {
     "help": "此角色可呼叫的東西：你的技能，以及你在 api · mcp 下註冊的外部 MCP 伺服器。預設不授予任何東西——你新增的伺服器只有在此處勾選的角色才能存取。改動只影響此後簽發的會話：角色在會話簽發時被凍結，因此正在聊天的訪客保留舊範圍——但同一存取碼（無論它多舊）的下一個會話會拿到新範圍。",
@@ -235,7 +370,10 @@
     "label": "快捷欄",
     "help": "觸發語——按下此按鈕時系統代訪客發出的那行文字；AI 把它當作訪客的提問來處理。例如「總結目前為止的對話」：按下按鈕等同於訪客親自輸入那行文字。",
     "triggerPlaceholder": "觸發語（例如 總結這段對話）",
-    "save": "儲存快捷欄 · {name}"
+    "save": "儲存快捷欄 · {name}",
+    "capLabel": "button {n}: what it does",
+    "triggerLabel": "button {n}: the line it sends",
+    "triggerNeeded": "Write the line this button sends, or set the button to “{none}”."
   },
   "roleGhost": {
     "label": "幽靈規則",
@@ -264,10 +402,13 @@
     "evidencePlaceholder": "證據 URI，逗號分隔（例如 wiki://cybernetics）",
     "add": "+ 新增導引點",
     "remove": "移除",
-    "save": "儲存導引點 · {name}"
+    "save": "儲存導引點 · {name}",
+    "idLabel": "waypoint name",
+    "descLabel": "what it is",
+    "evidenceLabel": "notes that back it"
   },
   "embeds": {
-    "new": "＋ 新增嵌入",
+    "new": "+ 新增嵌入",
     "intro": "嵌入把本實例的聊天以一個 <standmeet-chat> 標籤放到別人的網站上。每個嵌入暴露一個存取碼——該頁面上的訪客以此存取碼的角色聊天，無需輸入存取碼。由於元件執行在你無法掌控的站點上，請固定它可載入的來源。",
     "empty": "還沒有嵌入。建立一個，給合作站點一份即插即用的聊天。",
     "exposesCode": "暴露",
@@ -277,7 +418,7 @@
     "copySnippet": "複製",
     "copied": "已複製",
     "keyNote": "元件憑證已簽發——帶密鑰的程式碼片段僅在建立時展示過一次。刪除並重建以重新簽發。",
-    "kidLabel": "kid {kid}",
+    "kidLabel": "key <id>{kid}</id>",
     "revealKicker": "元件已就緒",
     "revealTitle": "現在就複製此程式碼片段",
     "revealWarning": "它攜帶元件的簽名密鑰，只展示一次。現在就複製——它無法再次顯示。它不包含你的存取碼；由伺服器解析。若丟失，請刪除此嵌入並新增一個。",
@@ -296,11 +437,14 @@
       "editTitle": "編輯嵌入",
       "createKicker": "新增嵌入",
       "editKicker": "編輯嵌入",
-      "labelField": "標籤 · 僅你可見",
+      "labelField": "標籤",
+      "labelHint": "僅你可見",
       "labelPlaceholder": "例如 Acme 招聘頁",
       "codeField": "此嵌入暴露的存取碼",
+      "codeHint": "decides what the chat may read",
       "codePlaceholder": "選擇一個存取碼…",
-      "originsField": "允許的來源 · 每行一個 · 留空 = 任意",
+      "originsField": "允許的來源",
+      "originsHint": "每行一個 · 留空 = 任意",
       "originsPlaceholder": "https://acme.example\nhttps://careers.acme.example",
       "originsHelp": "協議 + 主機，末尾不帶路徑（https://acme.example）。元件在此處未列出的任何來源都會被拒絕。",
       "hookField": "更新鈎子網址 · 可選",
@@ -323,6 +467,28 @@
     "kicker": "存取 · 元件",
     "thEmbed": "嵌入",
     "thOrigins": "來源",
-    "thCreated": "建立時間"
+    "thCreated": "建立時間",
+    "copyFailed": "copy failed · select the text and copy it"
+  },
+  "embedsView": {
+    "intro": "An embed puts your chat on another website; visitors there talk to it as if they held one of your codes.",
+    "empty": "No embeds yet. Make one to put your chat on a partner's site.",
+    "columns": {
+      "embed": "embed",
+      "code": "uses code",
+      "where": "may appear on",
+      "actions": ""
+    },
+    "sync": {
+      "live": "reads your notes live",
+      "copy": "keeps a copy, told when notes change"
+    },
+    "working": "working",
+    "codeGone": "its code is gone",
+    "codeGoneWhy": "Visitors on that site see nothing until it uses another code.",
+    "codeGoneCta": "pick another code",
+    "anywhere": "any website",
+    "anywhereWhy": "Anyone who copies the snippet can show your chat on their own site.",
+    "anywhereCta": "limit it"
   }
 }

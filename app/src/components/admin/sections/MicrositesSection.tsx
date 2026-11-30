@@ -15,25 +15,37 @@ import { useTranslations } from 'next-intl';
 
 import Link from 'next/link';
 
+import { HelpTip } from '@/components/admin/HelpTip';
+import { LoadRegion } from '@/components/admin/ListPane';
 import { LoadMore } from '@/components/admin/LoadMore';
 import { SectionHeader } from '@/components/admin/SectionHeader';
-import { AccessCell } from '@/components/admin/sections/MicrositeAccessCell';
 import { DeleteLink } from '@/components/admin/sections/MicrositesDeleteLink';
+import { TakeDownLink } from '@/components/admin/sections/MicrositesTakeDownLink';
+import { LiveState, WhoCanOpen } from '@/components/admin/sections/microsites/PageStateCells';
 import { ListSkeleton } from '@/components/skeletons/ListSkeleton';
 import {
   pickMicrositesBodyState,
   useMicrosite,
   useMicrosites,
+  type MicrositesBodyState,
   type MicrositesHook,
   type MicrositeSummary,
 } from '@/lib/admin/use-microsites';
-import { totalLabel } from '@/lib/state/create-paged-store';
-import { useAction } from '@/lib/ui/use-action';
-import { stampDay } from '@/lib/ui/format-time';
+import { navMessageKey } from '@/lib/admin/nav';
 
 // HOMEPAGE_SLUG — the reserved microsite slug served at `/` (backend usecase.HomepageSlug). The
 // list marks this row so the owner can tell which page is their public homepage at a glance.
 const HOMEPAGE_SLUG = 'home';
+
+// A run of text actions that ends on a column's right edge at `lg`; the gap spaces them, so no
+// action carries its own margin. Each action is a 44px target on touch (sm-hit).
+const ACTIONS = 'flex flex-wrap items-center gap-x-3 gap-y-1';
+const ACTION = 'sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase';
+// A table cell: no side padding (the cell's words start on its column line); the row's hairline
+// separates rows.
+const CELL = 'py-3 col-span-full';
+const ROW = 'col-span-full grid grid-cols-subgrid';
+const TH = 'text-left py-2 font-normal col-span-full';
 
 // MicrositesSection — /admin/microsites is JUST the list now (owner: "只是列表，不要在下面有
 // 编辑器"). Editing a page happens on its own route, /admin/edit/<slug> (the mini-IDE); the list's
@@ -41,54 +53,96 @@ const HOMEPAGE_SLUG = 'home';
 export function MicrositesSection() {
   const t = useTranslations('adminPages.microsites');
   const hook = useMicrosites();
-  // The homepage is NOT one row among the /p/<slug> pages: it's served at the site root `/` (the
-  // owner's domain), so it gets its own card above, read on its own; the table's query leaves it
-  // out (scope=pages).
+  // The homepage is NOT one of the /p/<slug> pages: it's served at the site root `/` (the owner's
+  // domain), read on its own; the table's query leaves it out (scope=pages). It is still the first
+  // row of the one table, so the column heads label it too.
   const { row: home } = useMicrosite(HOMEPAGE_SLUG);
-  const others = hook.rows;
+  // One root element: the shell makes it a subgrid of the window's columns 3–12, and every block
+  // below is a child of it (a fragment would make each block its own root).
   return (
-    <>
+    <div>
       <SectionHeader
-        // kicker must match the sidebar's grouping. This line used to read
-        // "corpus · microsites" — but this entry has since moved to the access group
-        // (a page is something a visitor sees, not a genre of corpus). Moving the
-        // nav item only changed the nav; this page's own line stayed put, so the same
-        // thing belonged to two different groups ([[vocabulary-must-not-diverge]]).
-        // Only visible on a real-prod eyeball check.
+        // kicker must match the sidebar's grouping ([[vocabulary-must-not-diverge]]).
         kicker={t('kicker')}
         slug="microsites"
-        count={totalLabel(hook.page.total, String)}
+        count={pagesCount(hook.page.total)}
+        action={<NewPageButton />}
       />
       <Intro />
-      <HomepageCard home={home} />
-      <NewPageButton />
-      <MicrositesBody hook={hook} rows={others} />
+      <PagesTable hook={hook} home={home} />
+    </div>
+  );
+}
+
+// pagesCount —— the server's total of /p/ pages, plus the homepage row, which the table always
+// shows (the built-in starter page when the owner has not published one): the count must agree with
+// the rows the owner sees (it said "0" above a listed homepage).
+function pagesCount(total: number | null): string {
+  return total === null ? '' : String(total + 1);
+}
+
+// PagesTable —— one table: the column heads, the homepage row, then the pages. A first load, a
+// failure or an empty list is said under the table (the homepage row stays).
+function PagesTable({ hook, home }: { hook: MicrositesHook; home: MicrositeSummary | undefined }) {
+  const state = pickMicrositesBodyState(hook, hook.rows);
+  const nav = useTranslations('adminNav');
+  return (
+    <>
+      <table className={ROW}>
+        <caption className="sr-only">{nav(navMessageKey('microsites'))}</caption>
+        <ColumnHead />
+        <tbody className="contents"><HomepageRow home={home} /></tbody>
+        {state === 'list' ? <PageRows rows={hook.rows} /> : null}
+      </table>
+      <BodyNote state={state} error={hook.error ?? ''} />
+      <LoadMore page={hook.page} testid="microsites-load-more" />
     </>
   );
 }
 
-// HomepageCard — the homepage's own card, above the pages table. The homepage is special: it is
-// served at the site root `/` (the owner's domain, e.g. sijie.xyz), never at /p/home, so it does
-// not belong in the same table as the other /p/<slug> pages. All of its actions live here —
-// edit / view live (→ `/`) / take down / delete. `home` may be absent on a brand-new instance
-// before the default install finishes; the edit entry is always shown, the live/take-down/delete
-// actions appear only once the page exists.
-function HomepageCard({ home }: { home: MicrositeSummary | undefined }) {
+function BodyNote({ state, error }: { state: MicrositesBodyState; error: string }) {
+  // Loading and error share one LoadRegion at this position: the role="status" node stays mounted
+  // from the first load, so a failure is announced when it replaces the skeleton.
+  const map: Record<MicrositesBodyState, React.ReactNode> = {
+    loading: <LoadRegion><ListSkeleton count={3} /></LoadRegion>,
+    error: <LoadRegion><ErrorBlock message={error} /></LoadRegion>,
+    empty: <EmptyState />,
+    list: null,
+  };
+  return map[state];
+}
+
+// CellLabel —— below `lg` the head row hides and a row's cells stack, so a cell names its column
+// (on a phone "everyone" stood alone, with no "who can open" above it).
+function CellLabel({ col }: { col: 'live' | 'who' }) {
+  const t = useTranslations('adminPages.pagesView.columns');
+  return <span className="lg:hidden block mono text-meta tracking-[0.14em] uppercase text-(--color-faint) mb-1">{t(col)}</span>;
+}
+
+// HomepageRow — the homepage's own row, first in the table. It is served at the site root `/` (the
+// owner's domain, e.g. sijie.xyz), never at /p/home. All of its actions live here — edit / view live
+// (→ `/`) / take down / delete. `home` may be absent on a brand-new instance before the default
+// install finishes; the edit entry is always shown, the live/take-down/delete actions appear only
+// once the page exists.
+function HomepageRow({ home }: { home: MicrositeSummary | undefined }) {
   const t = useTranslations('adminPages.microsites');
+  const tv = useTranslations('adminPages.pagesView');
   return (
-    <div
-      className="mb-6 flex items-baseline justify-between gap-3 border border-(--color-rule) rounded-[3px] px-4 py-3"
+    <tr
+      className={`${ROW} gap-y-3 lg:items-start max-lg:border-t border-b border-(--color-rule) py-4`}
       data-testid="microsite-homepage-card"
     >
-      <span className="min-w-0">
-        <span className="block font-serif text-[16px] text-(--color-ink)">{t('homepage.title')}</span>
-        <span className="block mono text-[11px] text-(--color-muted) mt-0.5">{t('homepage.hint')}</span>
-      </span>
-      <span className="text-right whitespace-nowrap shrink-0">
+      <td className="min-w-0 col-span-full lg:col-span-3">
+        <span className="block font-serif text-body text-(--color-ink)">{t('homepage.title')}</span>
+        <span className="block mono text-meta text-(--color-faint) mt-1">{tv('homeAddress')}</span>
+      </td>
+      <td className="col-span-full lg:col-span-3"><CellLabel col="live" /><LiveState page={home} slug={HOMEPAGE_SLUG} bare /></td>
+      <td className="col-span-full lg:col-span-2 font-serif text-body text-(--color-ink)"><CellLabel col="who" />{tv('who.everyone')}</td>
+      <td className={`col-span-full lg:col-span-2 ${ACTIONS}`}>
         <HomepageEditLink />
         <HomepageLiveActions home={home} />
-      </span>
-    </div>
+      </td>
+    </tr>
   );
 }
 
@@ -99,7 +153,7 @@ function HomepageEditLink() {
   return (
     <Link
       href={`/admin/edit/${HOMEPAGE_SLUG}`}
-      className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-accent) hover:underline"
+      className={`${ACTION} text-(--color-ink) underline underline-offset-4 hover:decoration-2`}
     >
       <span data-testid="microsite-edit-homepage">{t('edit')}</span>
     </Link>
@@ -112,208 +166,111 @@ function HomepageEditLink() {
 function HomepageLiveActions({ home }: { home: MicrositeSummary | undefined }) {
   return home !== undefined ? (
     <>
+      <DeleteLink id={home.id} slug={home.slug} isHome />
       <ViewLiveLink page={home} />
       <TakeDownLink page={home} />
-      <DeleteLink slug={home.slug} isHome />
     </>
   ) : null;
 }
 
-// NewPageButton — start a fresh page in the editor route (create-on-save).
+// NewPageButton — start a fresh page in the editor route (create-on-save). It sits in the
+// header's action slot, where every list's "create" lives.
 function NewPageButton() {
   const t = useTranslations('adminPages.microsites');
   return (
-    <div className="mb-3 flex justify-end">
-      <Link href="/admin/edit/new" className="sm-btn sm-btn-sm">
-        <span data-testid="microsite-new">{t('newPage')}</span>
-      </Link>
-    </div>
+    <Link href="/admin/edit/new" className="sm-btn sm-btn-solid sm-hit">
+      <span data-testid="microsite-new">{t('newPage')}</span>
+    </Link>
   );
 }
 
 function Intro() {
-  const t = useTranslations('adminPages.microsites');
+  const t = useTranslations('adminPages.pagesView');
   return (
-    <p className="reading text-[14.5px] text-(--color-muted) mb-6 max-w-[54em]">
-      {t('intro.before')} <span className="mono text-(--color-ink)">{t('intro.slugPath')}</span>{t('intro.after')}
+    <p className="font-serif text-body text-(--color-muted) mb-6 lg:col-span-7">
+      {t('intro')}
     </p>
   );
 }
 
-function MicrositesBody({ hook, rows }: { hook: MicrositesHook; rows: readonly MicrositeSummary[] }) {
-  const map = {
-    loading: <ListSkeleton count={3} />,
-    error: <ErrorBlock message={hook.error ?? ''} />,
-    empty: <EmptyState />,
-    list: <><MicrositesTable rows={rows} /><LoadMore page={hook.page} testid="microsites-load-more" /></>,
-  } as const;
-  return map[pickMicrositesBodyState(hook, rows)];
-}
-
 function ErrorBlock({ message }: { message: string }) {
   return (
-    <p className="mono text-[11px] text-(--color-accent) mt-8" data-testid="microsites-error">
+    <p className="mono text-meta text-(--color-accent) mt-8" data-testid="microsites-error">
       {message}
     </p>
   );
 }
 
 function EmptyState() {
-  const t = useTranslations('adminPages.microsites');
+  const t = useTranslations('adminPages.pagesView');
   return (
-    <p className="reading-tight italic text-(--color-muted) mt-8">
-      {t('empty.lead')}{' '}
-      (<span className="mono">{t('empty.toolCreate')}</span>,{' '}
-      <span className="mono">{t('empty.toolWriteFile')}</span>,{' '}
-      <span className="mono">{t('empty.toolBuild')}</span>,{' '}
-      <span className="mono">{t('empty.toolPromote')}</span>).
+    <p className="font-serif text-body italic text-(--color-muted) mt-8 lg:col-span-7">
+      {t('empty')}
     </p>
   );
 }
 
-function MicrositesTable({ rows }: { rows: readonly MicrositeSummary[] }) {
+// PageRows —— the /p/ pages: their own tbody, so `microsites-list` names exactly the page rows.
+// table → row → cell are each a subgrid, so a column of the table is whole tracks of the window
+// grid (page 3 · what's live 3 · who can open 2 · actions 2). Below `lg` a row's cells stack and
+// the head hides; each cell then carries its own column label.
+function PageRows({ rows }: { rows: readonly MicrositeSummary[] }) {
   return (
-    <div data-testid="microsites-list" className="border border-(--color-rule) rounded-[3px] overflow-hidden">
-      <table className="w-full border-collapse">
-        <TableHead />
-        <tbody>
-          {rows.map((p) => <PageRow key={p.id} page={p} />)}
-        </tbody>
-      </table>
-    </div>
+    <tbody data-testid="microsites-list" className="contents">
+      {rows.map((p) => <PageRow key={p.id} page={p} />)}
+    </tbody>
   );
 }
 
-// InfoTip —— a "?" that reveals a short explanation on hover/focus. The label carries the same text,
-// so keyboard + screen-reader users get it too, not only mouse hover.
-function InfoTip({ text }: { text: string }) {
+// ColumnHead —— four columns, the two questions in the middle: what's live, who can open. It sits
+// above the homepage, so the homepage row is labelled too, even before there is any other page.
+function ColumnHead() {
+  const t = useTranslations('adminPages.pagesView.columns');
+  const tm = useTranslations('adminPages.microsites.columns');
   return (
-    <span className="relative inline-flex group align-middle ml-1">
-      <span
-        tabIndex={0}
-        aria-label={text}
-        className="w-3.5 h-3.5 grid place-items-center rounded-full border border-(--color-rule) text-(--color-faint) text-[8px] cursor-help focus:outline-none focus:border-(--color-accent)"
-      >?</span>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute left-0 top-full mt-1 sm-z-float hidden group-hover:block group-focus-within:block w-60 normal-case tracking-normal font-normal rounded-[3px] border border-(--color-rule) bg-(--color-surface) px-2.5 py-1.5 text-[10.5px] leading-snug text-(--color-muted) shadow-lg"
-      >{text}</span>
-    </span>
-  );
-}
-
-function TableHead() {
-  const t = useTranslations('adminPages.microsites.columns');
-  return (
-    <thead className="bg-(--color-surface)/60 mono text-[9.5px] tracking-[0.16em] uppercase text-(--color-muted)">
-      <tr>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('page')}</th>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('template')}</th>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('visibility')}</th>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('codes')}</th>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">
-          {t('access')}<InfoTip text={t('accessHelp')} />
+    <thead className="contents">
+      <tr className={`${ROW} max-lg:hidden border-b border-(--color-rule) mono text-meta tracking-[0.14em] uppercase text-(--color-muted)`}>
+        <th scope="col" className={`${TH} lg:col-span-3`}>{t('page')}</th>
+        <th scope="col" className={`${TH} lg:col-span-3`}>{t('live')}</th>
+        <th scope="col" className={`${TH} lg:col-span-2`}>
+          {/* One 16px line, the help button centred on it: inline, its 24px hit area grew the
+              line box and set this head 3px below the others. */}
+          <span className="flex items-center h-4">
+            {t('who')}<HelpTip id="microsite-access" text={tm('accessHelp')} label={tm('accessHelp')} term={t('who')} />
+          </span>
         </th>
-        <th className="text-left px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('updated')}</th>
-        <th className="text-right px-4 py-2.5 border-b border-(--color-rule) font-normal">{t('actions')}</th>
+        <th scope="col" className={`${TH} lg:col-span-2`}>{t('actions')}</th>
       </tr>
     </thead>
   );
 }
 
-// PageRow — one row per page. No inline preview (that put every page's full render in the list at
-// once); the title and the "edit" action both link to the page's own editor route /admin/edit/<slug>.
+// PageRow — one row per page: the page (3 tracks) · what's live (3) · who can open (2) · actions (2).
+// The title and the "edit" action both link to the page's own editor route /admin/edit/<slug>.
 function PageRow({ page }: { page: MicrositeSummary }) {
   return (
-    <tr data-testid={`microsite-row-${page.slug}`} className="border-b border-(--color-rule)/60">
+    <tr data-row="microsite" data-testid={`microsite-row-${page.slug}`} className={`${ROW} lg:items-start border-b border-(--color-rule)/60`}>
       <PageCell page={page} />
-      <TemplateCell />
-      <VisibilityCell hasLive={page.has_live} hasStaging={page.has_staging} />
-      <BindingCell page={page} />
-      <AccessCell page={page} />
-      <DateCell iso={page.updated_at} />
+      <td className={`${CELL} lg:col-span-3`}><CellLabel col="live" /><LiveState page={page} slug={page.slug} /></td>
+      <td className={`${CELL} lg:col-span-2`}><CellLabel col="who" /><WhoCanOpen page={page} /></td>
       <ActionsCell page={page} />
     </tr>
-  );
-}
-
-// BindingCell —— which codes unlock this page. **The other end of the binding**:
-// the code side sees the page, this side sees the codes. A binding visible from
-// only one direction is a binding people forget they made.
-function BindingCell({ page }: { page: MicrositeSummary }) {
-  return (
-    <td className="px-4 py-3 mono text-[10px]" data-testid={`microsite-codes-${page.slug}`}>
-      <BoundCodes codes={page.bound_codes ?? []} />
-    </td>
-  );
-}
-
-// BoundCodes —— which codes unlock this page.
-//
-// "Empty" here is not the same as the list's empty state: the row has already
-// loaded, and `bound_codes` is just a field on it — empty means **genuinely no code
-// points to it**, with none of the "failed-to-load looks like empty" ambiguity
-// (check-one-empty-state guards against that other case).
-function BoundCodes({ codes }: { codes: readonly string[] }) {
-  const t = useTranslations('adminPages.microsites');
-  const bound = codes.join(' · ');
-  return bound !== ''
-    ? <span className="text-(--color-ink)">{bound}</span>
-    : <span className="text-(--color-faint)">{t('boundNone')}</span>;
-}
-
-function TemplateCell() {
-  return (
-    <td className="px-4 py-3 mono text-[10px] tracking-[0.12em] text-(--color-faint)">
-      —
-    </td>
-  );
-}
-
-function VisibilityCell({ hasLive, hasStaging }: { hasLive: boolean; hasStaging: boolean }) {
-  const t = useTranslations('adminPages.microsites.visibilityState');
-  const view = buildView(hasLive, hasStaging);
-  return (
-    <td className={`px-4 py-3 mono text-[10px] tracking-[0.12em] uppercase ${view.tone}`}>
-      {t(view.key)}
-    </td>
   );
 }
 
 function PageCell({ page }: { page: MicrositeSummary }) {
   const t = useTranslations('adminPages.microsites');
   return (
-    <td className="px-4 py-3">
+    <td className={`${CELL} lg:col-span-3`}>
       <Link
         href={`/admin/edit/${page.slug}`}
-        className="block hover:opacity-70"
+        className="sm-hit block hover:opacity-70"
       >
-        <span data-testid={`microsite-open-${page.slug}`} className="font-serif text-[16px] text-(--color-ink)">{page.title}</span>
-        <span className="block mono text-[10px] text-(--color-faint) mt-0.5">
+        <span data-testid={`microsite-open-${page.slug}`} className="block font-serif text-body text-(--color-ink)">{page.title}</span>
+        <span className="block mono text-meta text-(--color-faint) mt-1 break-all">
           {t('slugPath', { slug: page.slug })}
         </span>
       </Link>
-    </td>
-  );
-}
-
-type BuildKey = keyof typeof BUILD_TONE_MAP;
-
-function buildView(hasLive: boolean, hasStaging: boolean): { key: BuildKey; tone: string } {
-  const key: BuildKey = hasLive ? 'live' : (hasStaging ? 'staging' : 'none');
-  return { key, tone: BUILD_TONE_MAP[key] };
-}
-
-const BUILD_TONE_MAP = {
-  live: 'text-(--color-ink)',
-  staging: 'text-(--color-amber)',
-  none: 'text-(--color-faint)',
-} as const;
-
-function DateCell({ iso }: { iso: string }) {
-  return (
-    <td className="px-4 py-3 mono text-[10px] text-(--color-muted)">
-      {stampDay(iso)}
     </td>
   );
 }
@@ -325,11 +282,15 @@ function DateCell({ iso }: { iso: string }) {
 // (F-P-4).
 function ActionsCell({ page }: { page: MicrositeSummary }) {
   return (
-    <td className="px-4 py-3 text-right whitespace-nowrap">
+    // Two tracks hold the four actions on two lines; left-aligned so each line starts on the
+    // column line (right-aligned, the first word of a line sat off it).
+    <td className={`${CELL} lg:col-span-2 ${ACTIONS}`}>
+      {/* Always-present actions first, the conditional take-down last, so delete keeps its place
+          from row to row. */}
       <EditLink slug={page.slug} />
+      <DeleteLink id={page.id} slug={page.slug} isHome={false} />
       <ViewLiveLink page={page} />
       <TakeDownLink page={page} />
-      <DeleteLink slug={page.slug} isHome={false} />
     </td>
   );
 }
@@ -341,31 +302,12 @@ function EditLink({ slug }: { slug: string }) {
   return (
     <Link
       href={`/admin/edit/${slug}`}
-      className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-accent) hover:underline"
+      aria-label={`${t('edit')}: ${t('slugPath', { slug })}`}
+      className={`${ACTION} text-(--color-ink) underline underline-offset-4 hover:decoration-2`}
     >
       <span data-testid={`microsite-edit-${slug}`}>{t('edit')}</span>
     </Link>
   );
-}
-
-// TakeDownLink —— take the page down. The build is kept and can go live again any
-// time, so this is a separate action from "delete" — actions with different
-// consequences don't get merged. Not shown for a page that isn't live — something
-// that can't be un-taken-down shouldn't offer a take-down entry point.
-function TakeDownLink({ page }: { page: MicrositeSummary }) {
-  const t = useTranslations('adminPages.microsites');
-  const { rollback } = useMicrosites();
-  const run = useAction();
-  return page.has_live ? (
-    <button
-      type="button"
-      data-testid={`microsite-takedown-${page.slug}`}
-      className="ml-3 mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
-      onClick={() => void run(() => rollback(page.slug), { success: t('tookDown', { slug: page.slug }) })}
-    >
-      {t('takeDown')}
-    </button>
-  ) : null;
 }
 
 function ViewLiveLink({ page }: { page: MicrositeSummary }) {
@@ -381,12 +323,13 @@ function ViewLiveLink({ page }: { page: MicrositeSummary }) {
   return page.has_live ? (
     <a
       href={href}
-      className="ml-3 mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-accent) hover:underline"
+      aria-label={`${t('viewLive')}: ${href}`}
+      className={`${ACTION} text-(--color-ink) underline underline-offset-4 hover:decoration-2`}
     >
-      {t('viewLive')} ↗
+      <span className="sm-g-next">{t('viewLive')}</span>
     </a>
   ) : (
-    <span className="ml-3 mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-faint)">
+    <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint)">
       {t('noLiveBuild')}
     </span>
   );
@@ -397,4 +340,3 @@ function ViewLiveLink({ page }: { page: MicrositeSummary }) {
 // the repo, and `microsite.create` doesn't even accept a template parameter.
 // Displaying four things the owner can't actually get is worse than showing nothing
 // ([[names-that-lie]]). Once a real template exists, hook it back up.
-

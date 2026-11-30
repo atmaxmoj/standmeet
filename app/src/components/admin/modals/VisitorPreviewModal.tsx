@@ -7,46 +7,62 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { ModalShell } from '@/components/admin/modals/ModalShell';
+import { ownerFirstName } from '@/components/visitor/owner-name';
+import { useAdminSession, type AdminSessionState } from '@/lib/admin/use-admin-session';
 import { useCodeTest, type CodeTestHook } from '@/lib/admin/use-code-test';
 
 import type { CodeView } from '@/lib/admin/use-codes';
+import { usePending } from '@/lib/ui/use-pending';
 
 type Props = { code: CodeView; onClose: () => void };
 
 export function VisitorPreviewModal({ code, onClose }: Props) {
+  const t = useTranslations('adminShell.visitorPreview');
   return (
+    // View-only: the header's close is the one close; it goes through the shell's guarded close, so
+    // a typed test message is not dropped by one tap.
     <ModalShell
       onClose={onClose}
-      kicker={`visitor preview · code ${code.code}`}
+      kicker={t('kicker', { code: code.code })}
       title={code.label}
       maxWidth={680}
     >
-      <div className="px-7 py-8 space-y-6 max-h-[75vh] overflow-y-auto">
-        <Greeting label={code.label} />
+      <div className="px-6 py-8 space-y-6 max-h-[75vh] overflow-y-auto">
+        <Greeting code={code.code} />
         <SuggestedList items={code.ghosts ?? []} />
-        <RoleNote roleID={code.assumed_role_id} code={code.code} />
         <SelfTest code={code} />
       </div>
     </ModalShell>
   );
 }
 
-const accentTag = (chunks: ReactNode) => <span className="text-(--color-accent)">{chunks}</span>;
+const accentTag = (chunks: ReactNode) => <span className="text-(--color-ink)">{chunks}</span>;
 
-function Greeting({ label }: { label: string }) {
-  const t = useTranslations('adminShell.visitorPreview');
+// Greeting — the room's own heading and welcome (visitor.chatRoom, the same keys and naming rule
+// ChatRoom uses), so the preview says what a visitor with this code will read. No visitor has
+// picked a name yet, so the greeting is the room's plain "Hi".
+const NO_OWNER = { full_name: '', handle: '' };
+
+function ownerOf(s: AdminSessionState): { full_name: string; handle: string } {
+  return s.kind === 'ready' ? s.session : NO_OWNER;
+}
+
+function Greeting({ code }: { code: string }) {
+  const t = useTranslations('visitor.chatRoom');
+  const owner = ownerOf(useAdminSession());
+  const handle = ownerFirstName(owner.full_name, owner.handle);
   return (
     <div>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-3">
-        {t('ownerAiReady')}
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-3">
+        {t('ready', { handle: owner.full_name || owner.handle })}
       </div>
-      <p className="reading-tight text-(--color-ink) text-[17px]">
-        {t.rich('welcome', { label, accent: accentTag })}
+      <p className="font-serif text-(--color-ink) text-body">
+        {t.rich('codedWelcome', { greeting: 'Hi', handle, code, codeLabel: code, accent: accentTag })}
       </p>
     </div>
   );
@@ -62,10 +78,10 @@ function SuggestedItems({ items }: { items: readonly string[] }) {
   const t = useTranslations('adminShell.visitorPreview');
   return (
       <div>
-        <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
+        <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2">
           {t('suggestedQuestions')}
         </div>
-        <ul className="space-y-1 font-serif italic text-(--color-muted) text-[15px]">
+        <ul className="space-y-1 font-serif italic text-(--color-muted) text-body">
           {items.slice(0, 5).map((q, i) => <li key={i}>&ldquo;{q}&rdquo;</li>)}
         </ul>
       </div>
@@ -75,18 +91,8 @@ function SuggestedItems({ items }: { items: readonly string[] }) {
 function EmptySuggested() {
   const t = useTranslations('adminShell.visitorPreview');
   return (
-    <div className="mono text-[11px] text-(--color-faint) border border-dashed border-(--color-rule) px-4 py-3 rounded-sm">
+    <div className="mono text-meta text-(--color-faint) border border-dashed border-(--color-rule) px-4 py-3 rounded-sm">
       {t('noSuggested')}
-    </div>
-  );
-}
-
-function RoleNote({ roleID, code }: { roleID: string; code: string }) {
-  const t = useTranslations('adminShell.visitorPreview');
-  return (
-    <div className="pt-4 border-t border-(--color-rule)/70 mono text-[10px] tracking-[0.12em] text-(--color-faint) leading-[1.7]">
-      <div>{t('assumesRole')} <span className="text-(--color-muted)">{roleID.slice(0, 8)}…</span></div>
-      <div>{t('codeLine', { code })}</div>
     </div>
   );
 }
@@ -96,7 +102,7 @@ function SelfTest({ code }: { code: CodeView }) {
   const hook = useCodeTest();
   return (
     <div className="pt-4 border-t border-(--color-rule)/70 space-y-3">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted)">
         {t('testThisCode')}
       </div>
       <SelfTestBody code={code.code} hook={hook} />
@@ -115,16 +121,18 @@ function SelfTestBody({
 function StartRow({
   code, hook,
 }: { code: string; hook: CodeTestHook }) {
-  const busy = hook.state.phase === 'opening';
+  const t = useTranslations('adminShell.visitorPreview');
+  // Pending, not disabled: a repeat press while the session opens is ignored (lib/ui/use-pending).
+  // The words stay fixed; aria-busy + sm-pending's trailing "…" say it is opening.
+  const pending = usePending(hook.state.phase === 'opening');
   return (
     <button
       type="button"
-      onClick={() => void hook.start(code)}
-      disabled={busy}
+      {...pending.props(() => hook.start(code))}
       data-testid="code-self-test-start"
-      className="mono text-[10px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-3 py-2 hover:bg-(--color-accent) transition-colors disabled:opacity-40"
+      className="sm-hit sm-btn sm-btn-solid sm-pending"
     >
-      {busy ? 'opening…' : 'open test session ↗'}
+      {t('openSession')}
     </button>
   );
 }
@@ -142,58 +150,67 @@ function ChatRow({ hook }: { hook: CodeTestHook }) {
 function ChatInputRow({
   text, setText, hook,
 }: { text: string; setText: (v: string) => void; hook: CodeTestHook }) {
+  const t = useTranslations('adminShell.visitorPreview');
   const busy = hook.state.phase === 'streaming';
+  const id = useId();
+  // A form, so Enter in the field presses send (its submit). The send button's own click runs the
+  // send and ignores a repeat press while the reply streams; the form only stops the page reload.
   return (
-    <div className="flex items-baseline gap-2 border-b border-(--color-rule)">
-      <input
-        type="text"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="ask your AI a question…"
-        spellCheck={false}
-        data-testid="code-self-test-input"
-        className="flex-1 min-w-0 bg-transparent py-2 reading-tight text-[15px]"
-      />
-      <SendBtn busy={busy} onClick={() => void hook.send(text)} />
-    </div>
+    <form onSubmit={(e) => e.preventDefault()}>
+      <label htmlFor={id} className="block mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{t('questionLabel')}</label>
+      <div className="flex items-baseline gap-2 border-b border-(--color-muted)">
+        <input
+          id={id}
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t('questionPlaceholder')}
+          spellCheck={false}
+          data-testid="code-self-test-input"
+          className="flex-1 min-w-0 bg-transparent py-2 font-serif text-body"
+        />
+        <SendBtn busy={busy} onClick={() => hook.send(text)} />
+      </div>
+    </form>
   );
 }
 
-function SendBtn({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+function SendBtn({ busy, onClick }: { busy: boolean; onClick: () => unknown }) {
+  const t = useTranslations('adminShell.visitorPreview');
+  // Pending, not disabled (lib/ui/use-pending). The words stay "send"; aria-busy + sm-pending's
+  // trailing "…" say the reply is streaming.
+  const pending = usePending(busy);
   return (
     <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
+      type="submit"
+      {...pending.props(onClick)}
       data-testid="code-self-test-send"
-      className="mono text-[10px] tracking-[0.16em] uppercase text-(--color-muted) hover:text-(--color-accent) disabled:opacity-40 shrink-0"
+      className="sm-hit inline-flex items-center mono text-meta tracking-[0.16em] uppercase text-(--color-muted) hover:text-(--color-ink) shrink-0 sm-pending"
     >
-      {busy ? 'streaming…' : 'send ↵'}
+      {/* sm-g-enter sits on the words: sm-pending already owns the button's ::after. */}
+      <span className="sm-g-enter">{t('send')}</span>
     </button>
   );
 }
 
 function ReplyArea({ hook }: { hook: CodeTestHook }) {
-  return hook.state.error !== null
-    ? <ReplyError msg={hook.state.error} />
-    : <ReplyText reply={hook.state.reply} />;
+  // The error line is always mounted (role="status"); only its text changes, so it is announced.
+  return (
+    <>
+      <p role="status" className="mono text-meta text-(--color-accent)">{hook.state.error ?? ''}</p>
+      {hook.state.error === null && <ReplyText reply={hook.state.reply} />}
+    </>
+  );
 }
 
 function ReplyText({ reply }: { reply: string }) {
   return reply === '' ? null : (
     <div
       data-testid="code-self-test-reply"
-      className="reading-tight text-(--color-ink) text-[14.5px] whitespace-pre-wrap border-l border-(--color-accent) pl-3 py-1"
+      className="font-serif text-(--color-ink) text-body whitespace-pre-wrap border-l border-(--color-rule) pl-3 py-1"
     >
       {reply}
     </div>
   );
 }
 
-function ReplyError({ msg }: { msg: string }) {
-  return (
-    <p className="mono text-[10.5px] text-(--color-accent)">
-      {msg}
-    </p>
-  );
-}

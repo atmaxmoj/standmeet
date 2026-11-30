@@ -29,21 +29,16 @@ export const VaultImportStateSchema = z.object({
 
 export type VaultImportState = z.infer<typeof VaultImportStateSchema>;
 
-export function vaultImportLine(s: VaultImportState | null): string {
-  if (s === null) return '';
-  return s.never
-    ? 'never imported'
-    : `last import · ${s.last_import_at.slice(0, 10)} · ${changeSummary(s)}`;
-}
-
-// changeSummary —— what actually changed that time. **skipped is stated
-// too**: an import where "nothing changed" and an import that never
-// happened must be distinguishable to the owner.
+// ImportKind —— which line the page shows: nothing yet (still loading), never imported, or the
+// last import with what changed. The words live in i18n (adminCorpus.obsidian), the date in the
+// page's locale (lib/ui/use-stamp).
 //
-// **deleted is always stated, even when it's 0** (F-L-62): pruning is the
-// only irreversible one of these four numbers. Zero is a statement too —
-// "nothing pruned this time" and "this version doesn't report pruning at
-// all" must be distinguishable to the owner, and the latter is exactly what that defect looked like.
-function changeSummary(s: VaultImportState): string {
-  return `${s.new} new · ${s.updated} updated · ${s.deleted} deleted · ${s.skipped} unchanged`;
+// What changed that time states **skipped too**: an import where "nothing changed" and an import
+// that never happened must be distinguishable to the owner. **deleted is always stated, even when
+// it's 0** (F-L-62): pruning is the only irreversible one of these four numbers.
+export type ImportKind = 'none' | 'never' | 'done';
+
+export function importKind(s: VaultImportState | null): ImportKind {
+  if (s === null) return 'none';
+  return s.never ? 'never' : 'done';
 }

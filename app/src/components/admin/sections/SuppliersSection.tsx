@@ -14,14 +14,17 @@ import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
-import { SectionHeader } from '@/components/admin/SectionHeader';
+import { HEADER_ACTION_CLS, SectionHeader } from '@/components/admin/SectionHeader';
 import { SupplierAddModal } from '@/components/admin/SupplierAddModal';
 import { CalendarSupplierPanel } from '@/components/admin/sections/suppliers/CalendarSupplierPanel';
 import { useSupplierList, type SupplierListHook } from '@/lib/admin/use-supplier-list';
-import { useSupplierCatalog, type SupplierCatalogHook } from '@/lib/admin/use-supplier-catalog';
+import {
+  useSupplierCatalog, type CatalogEntry, type SupplierCatalogHook,
+} from '@/lib/admin/use-supplier-catalog';
 import { useSupplierUpload, type SupplierUploadHook } from '@/lib/admin/use-supplier-upload';
 import { SupplierList } from '@/components/admin/sections/suppliers/SupplierList';
 import { SupplierCard } from '@/components/admin/sections/suppliers/SupplierCard';
+import { usePending } from '@/lib/ui/use-pending';
 
 export function SuppliersSection() {
   const list = useSupplierList();
@@ -35,17 +38,18 @@ export function SuppliersSection() {
   // session; if it isn't cleared, the ingest form keeps deferring to the previously
   // assembled card and the spec input never reappears — installing a second supplier
   // becomes impossible.
-  const openAdd = useCallback(() => { upload.resetCreated(); setShowAdd(true); }, [upload]);
-  // AddModal's built-in-connect callback: the upload flow doesn't use it (it goes
-  // through onAssemble); kept as a no-op to satisfy the prop.
-  const onConnect = useCallback(() => {}, []);
+  // reveal —— the catalog card a tile picked: the modal closes and that card opens its connect form.
+  // An open clears it: a pick belongs to one modal session, and a later close (Esc, ×) must give
+  // focus back to the add button, not jump to the card picked last time.
+  const [reveal, setReveal] = useState('');
+  const openAdd = useCallback(() => { upload.resetCreated(); setReveal(''); setShowAdd(true); }, [upload]);
+  const pick = useCallback((id: string) => { setShowAdd(false); setReveal(id); }, []);
   const t = useTranslations('adminIntegrations.suppliers');
   return (
     <>
       <SectionHeader
         kicker={t('kicker')}
         slug="suppliers"
-        count={t('count')}
         action={<AddBtn onOpen={openAdd} />}
       />
       <Intro />
@@ -56,11 +60,12 @@ export function SuppliersSection() {
       {/* The modal steps aside when there's a pending question: the overwrite
           confirmation renders in the section body, and the modal on top would block
           it from being answered. A pending question takes priority over the modal. */}
-      <SectionBody show={!modalOpen} catalog={catalog} list={list} upload={upload} />
+      <SectionBody show={!modalOpen} catalog={catalog} list={list} upload={upload} reveal={reveal} />
       {modalOpen && (
         <SupplierAddModal
-          installed={[]} onClose={() => setShowAdd(false)}
-          onConnect={onConnect}
+          entries={catalog.entries}
+          onPick={pick}
+          onClose={() => setShowAdd(false)}
           // After assembly, **don't close** the modal: it goes on to render the new
           // supplier's card (credentials + Connect) in the same place. Closing it
           // would leave the owner on a list row that can't connect — SupplierList
@@ -76,24 +81,19 @@ export function SuppliersSection() {
 // SectionBody —— the suppliers section body (built-in cards + configured list +
 // panels). Doesn't render at all while the modal is open (avoids testid collisions).
 function SectionBody({
-  show, catalog, list, upload,
+  show, catalog, list, upload, reveal,
 }: {
   show: boolean;
   catalog: SupplierCatalogHook;
   list: SupplierListHook;
   upload: SupplierUploadHook;
+  reveal: string;
 }) {
   return show ? (
     <>
-      <CatalogCards catalog={catalog} />
+      <CatalogCards catalog={catalog} reveal={reveal} />
       <SupplierList hook={list} />
       <OverwriteConfirm hook={upload} />
-      {/* Mail is configured via the generic SMTP catalog card above; the old dedicated
-          mail panel was dead (F-C-3) and removed (F-B-1). Calendar keeps its own
-          panel because it uniquely hosts the booking-policy editor. */}
-      <div className="mb-8 max-w-[640px]">
-        <CalendarSupplierPanel />
-      </div>
       {/* The block list + bundle assembler moved to their own Plugins nav group
           (BlocksSection): a block is a unit the owner composes, a supplier is a third
           party they connect to — two subjects, two sections. */}
@@ -103,35 +103,75 @@ function SectionBody({
 
 // CatalogCards —— one normalized card per built-in supplier (assembled externally);
 // the owner fills credentials + Connect right in the card.
-function CatalogCards({ catalog }: { catalog: SupplierCatalogHook }) {
+function CatalogCards({ catalog, reveal }: { catalog: SupplierCatalogHook; reveal: string }) {
   const t = useTranslations('adminIntegrations.suppliers');
-  // Show a notice on loadError even when the entries list is empty: empty vs.
-  // "failed to load" must stay distinguishable (§2 — never fail silently into empty).
-  return (!catalog.loadError && catalog.entries.length === 0) ? null : (
-    <div className="mb-8 space-y-3">
-      {/* This block of cards used to start right under the intro with no boundary
-          from the owner's own uploaded list below — so "built-in" and "what I
-          uploaded" read as one thing on the page (UX-79). */}
-      <AdminSectionHead className="mb-3" aside={t('builtinCount', { count: String(catalog.entries.length) })}>
-        {t('builtinHeading')}
-      </AdminSectionHead>
+  // The load-error notice is mounted outside the panel, from the first render on, so a failure is
+  // announced even when the panel itself never mounts: empty vs. "failed to load" must stay
+  // distinguishable (§2 — never fail silently into empty).
+  return (
+    <>
       <CatalogLoadError show={catalog.loadError} />
-      {catalog.entries.map((entry) => (
-        <SupplierCard key={entry.id} entry={entry} />
-      ))}
-    </div>
+      {catalog.entries.length === 0 ? null : (
+        <div className="sg-panel mt-8">
+          {/* This block of cards used to start right under the intro with no boundary
+              from the owner's own uploaded list below — so "built-in" and "what I
+              uploaded" read as one thing on the page (UX-79). */}
+          <CardGroup heading={t('builtinHeading')} entries={upToCalendars(catalog.entries)} reveal={reveal} />
+          {/* When people can book: right after the calendar cards it applies to (the old dedicated
+              mail panel was dead, F-C-3, and removed, F-B-1). */}
+          <CalendarSupplierPanel calendars={catalog.entries.filter(isCalendar)} />
+          {/* The panel's heading closed the list; the rest reopen it under their own heading and
+              count, so the two counts add up to the catalog. */}
+          <CardGroup heading={t('moreHeading')} entries={afterCalendars(catalog.entries)} reveal={reveal} className="mt-8" />
+        </div>
+      )}
+    </>
   );
+}
+
+// CardGroup —— one run of catalog cards under a section head with its own count; no cards, no head.
+function CardGroup({ heading, entries, reveal, className = '' }: {
+  heading: string; entries: readonly CatalogEntry[]; reveal: string; className?: string;
+}) {
+  const t = useTranslations('adminIntegrations.suppliers');
+  return entries.length === 0 ? null : (
+    <>
+      <AdminSectionHead className={className} aside={t('builtinCount', { count: String(entries.length) })}>
+        {heading}
+      </AdminSectionHead>
+      {entries.map((entry) => (
+        <SupplierCard key={entry.id} entry={entry} collapsed reveal={entry.id === reveal} />
+      ))}
+    </>
+  );
+}
+
+const isCalendar = (e: CatalogEntry): boolean => e.seam === 'calendar';
+const upToCalendars = (entries: readonly CatalogEntry[]) => byUse(entries).filter((e) => rankOf(e) < 2);
+const afterCalendars = (entries: readonly CatalogEntry[]) => byUse(entries).filter((e) => rankOf(e) >= 2);
+
+// byUse —— the cards most owners connect come first: email, then calendar, then the rest in the
+// catalog's own order (sort is stable).
+const SEAM_RANK: Record<string, number> = { mail: 0, calendar: 1 };
+const rankOf = (e: CatalogEntry): number => SEAM_RANK[e.seam] ?? 2;
+function byUse(entries: readonly CatalogEntry[]): CatalogEntry[] {
+  return [...entries].sort((a, b) => rankOf(a) - rankOf(b));
 }
 
 // CatalogLoadError —— the notice shown when the catalog failed to load (§2: empty
 // vs. failed-to-load must stay distinguishable).
 function CatalogLoadError({ show }: { show: boolean }) {
   const t = useTranslations('adminIntegrations.suppliers');
-  return show ? (
-    <p data-testid="supplier-catalog-error" className="mono text-[11px] text-(--color-accent)">
-      {t('catalogError')}
+  // The status region stays in the page; only its text changes, so the failure is announced.
+  return (
+    <p role="status" className="m-0">
+      {show ? (
+        <span data-testid="supplier-catalog-error" className="block mt-8 mono text-meta text-(--color-accent)">
+          {t('catalogError')}
+        </span>
+      ) : null}
     </p>
-  ) : null;
+  );
 }
 
 function OverwriteConfirm({ hook }: { hook: SupplierUploadHook }) {
@@ -142,20 +182,23 @@ function OverwriteConfirm({ hook }: { hook: SupplierUploadHook }) {
 
 function OverwriteConfirmBody({
   seam, onConfirm,
-}: { seam: string; onConfirm: () => void }) {
+}: { seam: string; onConfirm: () => Promise<void> }) {
   const t = useTranslations('adminIntegrations.suppliers');
+  // Busy until delete-old + create-new settle; a second press is ignored, so a double press never
+  // creates two services.
+  const pending = usePending();
   return (
-    <div className="mb-6 border border-(--color-accent)/50 rounded-sm p-3 bg-(--color-accent)/5">
-      <p className="text-[13px] text-(--color-ink) mb-2">
+    <div className="sg-panel sg-rule is-accent mt-8">
+      <p className="sg-7 font-serif text-small text-(--color-ink)">
         {t.rich('overwritePrompt', {
           seam,
           mono: (chunks) => <span className="mono">{chunks}</span>,
         })}
       </p>
       <button
-        type="button" onClick={onConfirm}
+        type="button" {...pending.props(onConfirm)}
         data-testid="supplier-overwrite-confirm"
-        className="sm-btn sm-btn-solid sm-btn-sm"
+        className="justify-self-start sm-btn sm-btn-solid sm-btn-sm sm-pending"
       >
         {t('overwrite')}
       </button>
@@ -170,7 +213,7 @@ function AddBtn({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       data-testid="supplier-add-open"
-      className="sm-btn sm-btn-solid sm-btn-sm"
+      className={HEADER_ACTION_CLS}
     >
       {t('add')}
     </button>
@@ -178,10 +221,11 @@ function AddBtn({ onOpen }: { onOpen: () => void }) {
 }
 
 function Intro() {
-  const t = useTranslations('adminIntegrations.suppliers');
+  const t = useTranslations('adminIntegrations.design.mail');
   return (
-    <p className="reading-tight text-(--color-muted) mb-6 text-[15px] max-w-[54em]">
-      {t('intro')}
-    </p>
+    <div className="sg-panel">
+      <p className="sg-7 font-serif text-lead text-(--color-ink)">{t('lead')}</p>
+      <p className="sg-prose">{t('leadWhy')}</p>
+    </div>
   );
 }

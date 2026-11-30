@@ -55,7 +55,7 @@ test.describe('transcript · download', () => {
 
   test('the download is the whole conversation, in order', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'conversations');
-    await adminPage.getByText(VISITOR, { exact: true }).click();
+    await adminPage.getByRole('button', { name: `read it: ${VISITOR}` }).click();
     const modal = adminPage.getByTestId('transcript-body');
     await expect(modal, 'the transcript has loaded').toContainText(TURNS[1]!.a, { timeout: 15_000 });
 
@@ -75,7 +75,7 @@ test.describe('transcript · download', () => {
 
   test('the download stays in reach after reading to the end', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'conversations');
-    await adminPage.getByText(VISITOR, { exact: true }).click();
+    await adminPage.getByRole('button', { name: `read it: ${VISITOR}` }).click();
     const last = adminPage.getByTestId('transcript-body').getByText(`Answer ${TURNS.length - 2}.`);
     await last.scrollIntoViewIfNeeded({ timeout: 15_000 });
     const button = adminPage.getByTestId('transcript-download');

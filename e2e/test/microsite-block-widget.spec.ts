@@ -119,7 +119,7 @@ test.describe('SDK · a microsite invokes a plugin (block) tool directly and ren
       // The fix: the reason is in words the visitor can read.
       await expect(page.getByTestId('block-widget-no-session'),
         'the reader is told to open with a code, not left staring at a greyed control')
-        .toContainText(/access code/i);
+        .toContainText(/open this page with a code/i);
       // And there is no dead run button sitting there doing nothing when clicked.
       await expect(page.getByTestId('block-widget-run'),
         'no dead run button in the no-session state').toHaveCount(0);

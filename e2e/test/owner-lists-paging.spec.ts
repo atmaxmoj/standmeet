@@ -134,6 +134,8 @@ async function applications(page: Page): Promise<void> {
 
 async function apiKeys(page: Page): Promise<void> {
   await gotoAdminSection(page, 'api-mcp');
+  // The outward-API keys sit behind the page's "Other ways in" disclosure.
+  await page.getByText('Other ways in', { exact: true }).click();
   const panel = page.getByTestId('api-keys-panel');
   const rows = panel.locator('[data-testid^="api-key-revoke-"]');
   await expect(panel.getByTestId('api-key-revoke-key-1')).toBeVisible();

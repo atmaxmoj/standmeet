@@ -23,6 +23,7 @@
 // which is an assertion that can never go red.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page, Locator } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
@@ -58,6 +59,8 @@ test.describe('supplier · connect writes a receipt, not a claim', () => {
 
     // nothing filled in → there was never a credentials request → the row isn't in the database. Clicking Connect now:
     // that UPDATE hits 0 rows. Today the backend treats it as success and the card flips to connected —— this step is already wrong.
+    // (A press before the card's derived form is in only says "still loading…": wait for the form first.)
+    await expect(card.getByTestId('supplier-connect-button')).toHaveAttribute('data-ready', 'true');
     await card.getByTestId('supplier-connect-button').click();
 
     // the truth is in the database: no row = not connected. Whatever the card says doesn't count.
@@ -138,10 +141,12 @@ class Gate {
 }
 
 async function openSupplierCard(page: Page, id: string): Promise<Locator> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   const card = page.getByTestId(`supplier-row-${id}`);
   await expect(card).toBeVisible();
+  // Every card starts closed: its form (fields, Connect) sits behind the card's own toggle.
+  await card.getByTestId('supplier-connect-toggle').click();
   return card;
 }
 

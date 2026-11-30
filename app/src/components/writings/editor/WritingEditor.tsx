@@ -44,16 +44,19 @@ interface Props {
   assetURLs?: Record<string, string>;
   onPending?: (pending: PendingFile) => void;
   placeholder?: string;
+  // labelledBy —— the id of the visible label that names the editor.
+  labelledBy?: string;
 }
 
 import { getMarkdownFromEditor } from '@/lib/writings/markdown-storage';
 
 export function WritingEditor({
-  value, onChange, placeholder, onPending, assetURLs,
+  value, onChange, placeholder, onPending, assetURLs, labelledBy,
 }: Props) {
   // urlMapRef is stable across renders: server-provided real id ->
   // presigned URL, plus pending-id -> blob URL (newly pasted). Used to
   // expand on display; on emit it's inverted then contracted back to URI.
+  const host = useRef<HTMLDivElement>(null);
   const urlMapRef = useRef<Record<string, string>>({ ...assetURLs });
   const initialContent = expandURIsToURLs(value, urlMapRef.current);
 
@@ -69,16 +72,21 @@ export function WritingEditor({
     onUpdate: ({ editor: ed }) => emitContracted(ed, urlMapRef.current, onChange),
     editorProps: {
       attributes: {
+        // The surface has no outline of its own; the box around it draws the focus ring.
         class: 'writing-editor-surface min-h-[300px] outline-none',
         'data-testid': 'writing-field-body',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        // A <label> around a contenteditable does not name it; the caller's label id does.
+        ...(labelledBy === undefined ? {} : { 'aria-labelledby': labelledBy }),
       },
     },
   });
 
   return (
-    <div className="relative border border-(--color-rule) bg-(--color-paper) px-3 py-2">
+    <div ref={host} className="relative border border-(--color-muted) bg-(--color-paper) px-3 py-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--color-ink)">
       <EditorContent editor={editor} />
-      <BubbleToolbar editor={editor} />
+      <BubbleToolbar editor={editor} host={host} />
     </div>
   );
 }

@@ -31,7 +31,7 @@ test.describe('résumé masters · delete a master a draft is based on', () => {
       await expect(row.getByTestId('draft-based-on')).toHaveText(/Doomed master/);
 
       await masterCard(page, 'Doomed master').getByTestId('master-delete').click();
-      await page.getByTestId('master-delete-confirm').click();
+      // A master delete never asks: it trashes at once and the toast offers restore.
       await expect(masterCard(page, 'Doomed master')).toHaveCount(0, { timeout: 10_000 });
 
       // The draft row is still there (its expiry chip renders) and names no master any more.

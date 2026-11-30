@@ -7,3 +7,12 @@
     ),
     var(--color-surface);
 }
+
+/* While an output is open for edit, its "save the note" is the screen's one primary: the header's
+   NEW OUTPUT steps down to the outline look (.sm-btn-outline's colours). */
+:global(body):has(.editing) .newOutput {
+  color: var(--color-ink);
+  background: transparent;
+  border-color: var(--color-rule);
+}
+:global(body):has(.editing) .newOutput:hover { border-color: var(--color-ink); }

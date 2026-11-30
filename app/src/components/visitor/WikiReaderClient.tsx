@@ -16,11 +16,13 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { useCorpusHref } from '@/lib/corpus/use-corpus-href';
+import { useStamp } from '@/lib/ui/use-stamp';
 import { ChatMarkdown } from '@standmeet/sdk';
 import { Attachments, CoverImage } from '@/components/visitor/CorpusMedia';
 import { coverURL, expandBody } from '@/lib/corpus/media';
 import { CorpusContent } from '@/components/page/CorpusContent';
-import { LanguageSwitch } from '@/components/visitor/LanguageSwitch';
+import { contentLang, LanguageSwitch } from '@/components/visitor/LanguageSwitch';
+import { ownerFirstName } from '@/components/visitor/owner-name';
 import { ReaderAboutCard } from '@/components/visitor/ReaderAboutCard';
 import { RestrictedDoc } from '@/components/visitor/RestrictedDoc';
 import { WikiScopedSubEntries } from '@/components/visitor/WikiScopedSubEntries';
@@ -64,13 +66,15 @@ export function WikiReaderClient({
   // the SSR copy is the anonymous-view fallback, overridden by the
   // token-bearing refetch.
   const { wiki, ctx } = useScopedLanding(slug, initialWiki, initialCtx, lang);
+  // The by-line says the full name; sentences ("One of Nora's notes…") say the first name.
+  const said = ownerFirstName(ownerName, handle);
   return wiki
     ? (
       <WikiLandingContent
-        wiki={wiki} handle={handle} ownerName={ownerName} slug={slug} ctx={ctx}
+        wiki={wiki} handle={said} ownerName={ownerName} slug={slug} ctx={ctx}
       />
     )
-    : <RestrictedDoc genre="wiki" slug={slug} chrome={false} />;
+    : <RestrictedDoc genre="wiki" slug={slug} handle={said} chrome={false} />;
 }
 
 // useScopedLanding —— pairs the SSR copy (anonymous view) with a
@@ -96,24 +100,25 @@ function WikiLandingContent({ wiki, handle, ownerName, slug, ctx }: {
   // doesn't flash, nothing refetches per level), and the shell stays fixed
   // with only the body scrolling on its own. This component renders only
   // this one article's own content.
+  const t = useTranslations('reader');
   return (
-    <div data-testid="wiki-landing" className="pt-10 pb-24">
+    <div data-testid="wiki-landing" className="pt-12 pb-24">
       <Breadcrumb ancestors={ctx.ancestors} current={wiki.title} />
       <OgCoverMaybe entry={wiki} seed={slug} />
       <MetaStrip entry={wiki} ownerName={ownerName} />
-      <div className="max-w-[680px] mx-auto mt-3">
+      <div className="max-w-[calc(6*var(--grid-col)+5*var(--grid-gutter))] mx-auto mt-3">
         <LanguageSwitch languages={wiki.languages ?? []} current={wiki.lang ?? ''} />
       </div>
-      <article className="max-w-[680px] mx-auto mt-2">
+      <article lang={contentLang(wiki.lang)} className="max-w-[calc(6*var(--grid-col)+5*var(--grid-gutter))] mx-auto mt-2">
         <WikiBody
           body={wiki.body} assetURLs={wiki.asset_urls} cssClasses={wiki.css_classes}
         />
         <Attachments assets={wiki.assets} testid="wiki-attachments" />
       </article>
-      <div className="max-w-[760px] mx-auto">
+      <div className="max-w-[calc(8*var(--grid-col)+7*var(--grid-gutter))] mx-auto">
         <WikiScopedSubEntries slug={slug} initial={ctx.children} />
-        <RelatedRail items={wiki.related} title="read next" testid="related-rail-read-next" />
-        <RelatedRail items={wiki.cited_by} title="cited by" testid="related-rail-cited-by" />
+        <RelatedRail items={wiki.related} title={t('wiki.readNext')} testid="related-rail-read-next" />
+        <RelatedRail items={wiki.cited_by} title={t('wiki.citedBy')} testid="related-rail-cited-by" />
         <ReaderAboutCard genre="wiki" handle={handle} />
       </div>
     </div>
@@ -156,6 +161,7 @@ function hasHero(entry: WikiEntry): boolean {
 
 function OgCover({ entry, seed }: { entry: WikiEntry; seed: string }) {
   const { head, sub } = splitTitle(entry.title);
+  const { day } = useStamp();
   return (
     <div
       className={styles['cover']}
@@ -167,7 +173,7 @@ function OgCover({ entry, seed }: { entry: WikiEntry; seed: string }) {
       />
       <CoverVeilMaybe id={entry.cover_image_asset_id} />
       <span className={styles['tag']}>{coverTag(entry.tags)}</span>
-      <span className={styles['no']}>{formatDate(entry.updated_at)}</span>
+      <span className={styles['no']}>{day(entry.updated_at)}</span>
       <span className={styles['head']}>{entry.cover_headline || head}</span>
       {sub ? <span className={styles['sub']}>{sub}</span> : null}
     </div>
@@ -197,29 +203,32 @@ function coverTag(tags: readonly string[]): string {
 
 function MetaStrip({ entry, ownerName }: { entry: WikiEntry; ownerName: string }) {
   const t = useTranslations('reader');
+  const { day } = useStamp();
   return (
-    <header className="mt-8 mb-9" data-testid="wiki-meta">
-      <div className="smallcaps flex items-baseline gap-2.5 flex-wrap mb-3">
-        <span>{formatDate(entry.updated_at)}</span>
+    // A div, not <header>: the phone stylesheet pads every <header>, which would indent this block
+    // off the page margin.
+    <div className="mt-8 mb-8" data-testid="wiki-meta">
+      <div className="smallcaps flex items-baseline gap-2 flex-wrap mb-3">
+        <span>{day(entry.updated_at)}</span>
         <span className="text-(--color-faint)">·</span>
         <span>{t('wiki.by')} <span className="text-(--color-ink)">{ownerName}</span></span>
         {entry.tags.map((tag) => (
-          <Link key={tag} href={`/writings?tag=${encodeURIComponent(tag)}`} className="ml-1.5 no-underline">
-            <span className="mono text-[10px] tracking-[0.1em] text-(--color-muted) border border-(--color-rule) rounded-[2px] px-1.5 py-0.5 hover:text-(--color-ink)">
+          <Link key={tag} href={`/writings?tag=${encodeURIComponent(tag)}`} className="sm-hit inline-flex items-center ml-2 no-underline">
+            <span className="mono text-meta tracking-[0.1em] text-(--color-muted) border border-(--color-rule) rounded-[2px] px-2 py-1 hover:text-(--color-ink)">
               #{tag}
             </span>
           </Link>
         ))}
       </div>
-      <h1 className="font-serif text-(--color-ink) text-[clamp(36px,5vw,56px)] font-[380] tracking-[-0.022em] leading-[1.04] text-pretty">
+      <h1 className="font-serif text-(--color-ink) text-hero font-[380] tracking-[-0.022em] text-pretty">
         {entry.title}
       </h1>
       {entry.excerpt && (
-        <p className="font-serif italic text-(--color-muted) text-[22px] leading-[1.45] font-[380] mt-4 max-w-[34em] text-pretty">
+        <p className="font-serif italic text-(--color-muted) text-lead font-[380] mt-4 sm-w-7 text-pretty">
           {entry.excerpt}
         </p>
       )}
-    </header>
+    </div>
   );
 }
 
@@ -244,16 +253,17 @@ function Breadcrumb({ ancestors, current }: {
   const t = useTranslations('reader');
   return (
     <nav
+      aria-label={t('wiki.breadcrumbLabel')}
       className="flex items-baseline justify-between gap-4 flex-wrap mb-6"
       data-testid="wiki-breadcrumb"
     >
-      <div className="smallcaps flex items-baseline gap-1.5 flex-wrap">
-        <Link href="/wiki" className="text-(--color-muted) hover:text-(--color-ink)">
-          {t('wiki.backToWiki')}
+      <div className="smallcaps flex items-baseline gap-2 flex-wrap">
+        <Link href="/wiki" className="sm-hit inline-flex items-center text-(--color-muted) hover:text-(--color-ink)">
+          <span className="sm-g-back">{t('wiki.backToWiki')}</span>
         </Link>
         {ancestors.map((a) => <Crumb key={a.id} node={a} />)}
-        <span className="text-(--color-faint)">{'▸'}</span>
-        <span className="font-serif italic text-[13px] normal-case tracking-normal text-(--color-ink)">
+        <span className="text-(--color-faint)" aria-hidden="true">{'▸'}</span>
+        <span className="font-serif italic text-small normal-case tracking-normal text-(--color-ink)">
           {current}
         </span>
       </div>
@@ -265,10 +275,10 @@ function Crumb({ node }: { node: TreeNode }) {
   const href = useCorpusHref();
   return (
     <>
-      <span className="text-(--color-faint)">{'▸'}</span>
+      <span className="text-(--color-faint)" aria-hidden="true">{'▸'}</span>
       <Link
         href={href({ genre: 'wiki', path: node.path })}
-        className="font-serif italic text-[13px] normal-case tracking-normal text-(--color-muted) hover:text-(--color-ink)"
+        className="sm-hit inline-flex items-center font-serif italic text-small normal-case tracking-normal text-(--color-muted) hover:text-(--color-ink)"
       >
         {node.title}
       </Link>
@@ -283,14 +293,15 @@ function RelatedRail(
   return items.length > 0 ? (
     <div className="mt-12" data-testid={testid}>
       <div className="smallcaps mb-3">{title}</div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 list-none p-0 m-0">
+      <ul className="grid grid-cols-1 sm:grid-cols-8 gap-x-(--grid-gutter) gap-y-2 list-none p-0 m-0">
         {items.map((r) => (
-          <li key={r.path}>
+          <li key={r.path} className="sm:col-span-4 min-w-0">
             <Link
               href={href({ genre: 'wiki', path: r.path })}
-              className="reading text-(--color-ink) hover:text-(--color-accent) text-[15px]"
+              className="sm-hit inline-flex items-center font-serif text-body text-(--color-ink) hover:underline underline-offset-4"
             >
-              {r.title} <span className="text-(--color-faint)">→</span>
+              {/* One span: in an inline-flex link each text child is its own flex item, which broke the underline. */}
+              <span className="sm-g-next">{r.title}</span>
             </Link>
           </li>
         ))}
@@ -343,8 +354,4 @@ function hashHue(seed: string): Hue {
 function splitTitle(title: string): { head: string; sub: string } {
   const parts = title.split(/\.\s+|:\s+/);
   return { head: parts[0] ?? title, sub: parts.slice(1).join('. ') };
-}
-
-function formatDate(iso: string): string {
-  return iso.slice(0, 10);
 }

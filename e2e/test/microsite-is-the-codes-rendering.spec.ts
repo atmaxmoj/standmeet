@@ -291,7 +291,7 @@ test.describe('everything the code carries, carries onto the page', () => {
     // able to say why -- even when bound to a page, the wording must not change. The
     // assertion is on that message, not "the input box is still there": the product
     // replacing the input box with the reason for the refusal is the correct behavior.
-    await expect(second.getByText(/reached its limit of names/i),
+    await expect(second.getByText(/this code is full/i),
       'a code with one name left tells the second reader why')
       .toBeVisible({ timeout: 20_000 });
     expect(new URL(second.url()).pathname, 'and the second reader never reaches the page')

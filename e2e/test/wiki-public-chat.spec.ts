@@ -90,7 +90,7 @@ test.describe('wiki reader · a codeless visitor chats on the public tier inline
       const byok = rail.getByTestId('agent-widget-byok');
       await expect(byok).toBeVisible({ timeout: 5_000 });
       await expect(byok, 'voluntary → not the "quota used up" copy').not.toContainText(/used up/i);
-      await expect(byok, 'voluntary → the neutral invitation').toContainText(/prefer your own/i);
+      await expect(byok, 'voluntary → the neutral invitation').toContainText(/rather ask with your own AI key/i);
 
       await reader.context().close();
       await request.dispose();

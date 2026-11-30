@@ -90,6 +90,8 @@ function NodeItem({ node, load, renderLabel, openPaths }: { node: TreeNode } & O
   );
 }
 
+// The toggle is named by its node alone ("Notes"); aria-expanded carries open/closed, so the name never
+// changes with the state. sm-g-more draws ▸ / ▾ from aria-expanded.
 function Toggle({ node, open, onToggle }: {
   node: TreeNode; open: boolean; onToggle: () => void;
 }) {
@@ -98,11 +100,10 @@ function Toggle({ node, open, onToggle }: {
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className={styles['toggle']}
+      aria-label={node.title}
+      className={`${styles['toggle']} sm-g-more`}
       data-testid={`tree-toggle-${node.path}`}
-    >
-      {open ? '▾' : '▸'}
-    </button>
+    />
   ) : <span className={styles['leaf']} aria-hidden="true" />;
 }
 

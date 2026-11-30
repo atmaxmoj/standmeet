@@ -42,11 +42,11 @@ const BAD_CODE = 'NOPE-404'; // never created
 
 const GREETING =
   "This is Intro Owner's AI — ask it anything, it answers in their voice.";
-// The exact copy from the backend's defaultGreeting(handle) (used when the role has no
-// greeting).
+// The picker's translated default (visitor.visitorNamePicker.defaultGreeting), used when the role
+// has no greeting. It names the owner by name ("Intro", the first word of "Intro Owner"), as the
+// line under it does, never by the handle ("introowner").
 const DEFAULT_GREETING =
-  "This is introowner's AI. Ask it anything — it answers in " +
-  "introowner's voice, grounded in their real work.";
+  'Intro gave you this code. An AI answers from what Intro has written, in their words.';
 
 test.describe('code intro · greeting + member-count on name picker', () => {
   test.beforeAll(async ({ playwright }) => {
@@ -116,7 +116,7 @@ test.describe('code intro · greeting + member-count on name picker', () => {
       // The picker waits for the intro; a code the backend refuses never gets "ACCESS GRANTED"
       // and a name field (2026-10-05). The visitor is told the code does not open (2026-10-16:
       // never a silent switch to the public tier), then goes on as a public visitor.
-      await expect(page.getByTestId('visitor-code-closed-why')).toContainText(/doesn.t exist/i, { timeout: 15_000 });
+      await expect(page.getByTestId('visitor-code-closed-why')).toContainText(/no such code/i, { timeout: 15_000 });
       await expect(page.getByTestId('visitor-name-input')).toHaveCount(0);
       await page.getByTestId('visitor-code-closed-continue').click();
       await expect(page.getByTestId('default-home')).toBeVisible({ timeout: 15_000 });

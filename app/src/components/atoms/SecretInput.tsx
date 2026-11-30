@@ -11,7 +11,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 
 export interface SecretInputProps {
   testid: string;
@@ -22,6 +22,18 @@ export interface SecretInputProps {
   autoComplete?: string;
   name?: string;
   disabled?: boolean;
+  // readOnly —— while a submit is in flight: unlike disabled, the field keeps focus.
+  readOnly?: boolean;
+  // id —— so a visible <label htmlFor> names the field; aria props flag it when it fails a check.
+  id?: string;
+  required?: boolean;
+  // ariaRequired —— must be filled, where the form says what is missing itself (no native bubble).
+  ariaRequired?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
+  onBlur?: () => void;
+  // inputRef —— lets a form move focus to this field when a submit fails on it.
+  inputRef?: Ref<HTMLInputElement>;
   // className —— the field's look (`sm-field-input` + modifiers); the eye adapts to it.
   className: string;
 }
@@ -31,15 +43,23 @@ export function SecretInput(p: SecretInputProps) {
   return (
     <span className="sm-secret">
       <input
+        ref={p.inputRef}
+        id={p.id}
         type={shown ? 'text' : 'password'}
         data-testid={p.testid}
         value={p.value}
         defaultValue={p.defaultValue}
         onChange={(e) => p.onChange(e.target.value)}
+        onBlur={p.onBlur}
         placeholder={p.placeholder}
         autoComplete={p.autoComplete ?? 'new-password'}
         name={p.name}
         disabled={p.disabled}
+        readOnly={p.readOnly}
+        required={p.required}
+        aria-required={p.ariaRequired}
+        aria-invalid={p.invalid}
+        aria-describedby={p.describedBy}
         spellCheck={false}
         className={p.className}
       />
@@ -54,10 +74,12 @@ function Eye({ testid, shown, onToggle }: { testid: string; shown: boolean; onTo
     <button
       type="button"
       onClick={onToggle}
-      aria-label={shown ? t('hide') : t('show')}
+      // One fixed name; aria-pressed carries the state (a name that flips with it says it twice).
+      aria-label={t('show')}
       aria-pressed={shown}
       data-testid={testid}
-      className="sm-secret-eye"
+      // sm-hit: 44×44 under a coarse pointer; centring on the field is in grid-public.css.
+      className="sm-secret-eye sm-hit min-w-6 inline-flex items-center justify-center"
     >
       <EyeIcon off={shown} />
     </button>

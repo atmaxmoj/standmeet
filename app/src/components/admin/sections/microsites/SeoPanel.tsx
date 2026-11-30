@@ -9,13 +9,14 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
   useMicrosite, useMicrosites, useHomepageSeoInit, seoPanelInit, type SeoInit,
 } from '@/lib/admin/use-microsites';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
 
 // HOMEPAGE_SLUG — the reserved site-root page. Its SEO lives on the owner (decoupled from the
 // `home` microsite), so the panel loads/saves it there, not via a microsite row.
@@ -53,34 +54,52 @@ function SeoForm({ slug, init, setSEO }: SeoFormProps) {
   const [title, setTitle] = useState(init.title);
   const [desc, setDesc] = useState(init.desc);
   const [image, setImage] = useState(init.image);
-  const save = useCallback(() => {
-    void run(() => setSEO(slug, title.trim(), desc.trim(), image.trim()), { success: t('seoUpdated') });
-  }, [run, setSEO, slug, title, desc, image, t]);
+  const save = useCallback(
+    () => run(() => setSEO(slug, title.trim(), desc.trim(), image.trim()), { key: `seo:${slug}`, success: t('seoUpdated') }),
+    [run, setSEO, slug, title, desc, image, t],
+  );
+  const pending = usePending();
+  const id = useId();
+  // Each field has a visible label tied to it (the placeholder alone vanished on the first letter).
   return (
     <details className="mt-4" data-testid="microsite-seo">
-      <summary className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-accent) cursor-pointer">
-        {t('seoHeading')}
+      <summary className="sm-hit mono text-meta tracking-[0.14em] uppercase text-(--color-muted) cursor-pointer">
+        <span className="sm-g-more">{t('seoHeading')}</span>
       </summary>
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 space-y-3">
+        <FieldLabel htmlFor={`${id}-title`} text={t('seoTitleLabel')} />
         <input
+          id={`${id}-title`}
           value={title} onChange={(e) => setTitle(e.target.value)} spellCheck={false}
           placeholder={t('seoTitlePlaceholder')} data-testid="microsite-seo-title"
           className="sm-field-input w-full"
         />
+        <FieldLabel htmlFor={`${id}-desc`} text={t('seoDescLabel')} />
         <textarea
+          id={`${id}-desc`}
           value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} spellCheck={false}
           placeholder={t('seoDescPlaceholder')} data-testid="microsite-seo-desc"
-          className="w-full bg-transparent border border-(--color-rule) p-2 reading-tight text-[13px]"
+          className="w-full bg-transparent border border-(--color-muted) p-2 font-serif text-small"
         />
+        <FieldLabel htmlFor={`${id}-image`} text={t('seoImageLabel')} />
         <input
+          id={`${id}-image`} type="url"
           value={image} onChange={(e) => setImage(e.target.value)} spellCheck={false}
           placeholder={t('seoImagePlaceholder')} data-testid="microsite-seo-image"
           className="sm-field-input w-full"
         />
-        <button type="button" onClick={save} data-testid="microsite-seo-save" className="sm-btn sm-btn-sm">
+        <button type="button" {...pending.props(save)} data-testid="microsite-seo-save" className="sm-pending sm-btn sm-btn-outline sm-btn-sm sm-hit">
           {t('seoSave')}
         </button>
       </div>
     </details>
+  );
+}
+
+function FieldLabel({ htmlFor, text }: { htmlFor: string; text: string }) {
+  return (
+    <label htmlFor={htmlFor} className="block mono text-meta tracking-[0.14em] uppercase text-(--color-faint)">
+      {text}
+    </label>
   );
 }

@@ -43,23 +43,23 @@ export function MasterComposer({ master }: { master: MasterView }) {
 }
 
 function MasterBar({ master, dirty, onBack, onSave, onNewDraft }: {
-  master: MasterView; dirty: boolean; onBack: () => void; onSave: () => void; onNewDraft: () => void;
+  master: MasterView; dirty: boolean; onBack: () => void; onSave: () => Promise<void>; onNewDraft: () => void;
 }) {
   const t = useTranslations('adminShell.composer');
   const tm = useTranslations('adminJobs.masters');
   return (
-    <header className="flex items-center justify-between gap-3 px-4 py-2 border-b border-(--color-rule)">
-      <div className="flex items-center gap-3 min-w-0">
-        <button type="button" onClick={onBack} className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink) bg-transparent" data-testid="composer-back">
-          {t('backToDrafts')}
+    <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-b border-(--color-rule)">
+      <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <button type="button" onClick={onBack} className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink) bg-transparent" data-testid="composer-back">
+          <span className="sm-g-back">{t('backToDrafts')}</span>
         </button>
         <span className="sm-pill is-accent">{tm('badge')}</span>
-        <span className="font-serif text-[18px] text-(--color-ink) truncate" data-testid="master-editor-name">{master.name}</span>
-        <span className="mono text-[11px] text-(--color-muted)">{master.is_default ? tm('metaNeverDefault') : tm('metaNever')}</span>
+        <span className="font-serif text-lead text-(--color-ink) truncate" data-testid="master-editor-name">{master.name}</span>
+        <span className="mono text-meta text-(--color-muted)">{master.is_default ? tm('metaNeverDefault') : tm('metaNever')}</span>
       </div>
-      <div className="flex items-center gap-3">
-        <a href={masterPreviewURL(master.id, Date.now())} target="_blank" rel="noreferrer" className="mono text-[11px] tracking-[0.06em] text-(--color-muted) hover:text-(--color-ink)" data-testid="composer-preview">
-          {t('previewPdf')}
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={masterPreviewURL(master.id, Date.now())} target="_blank" rel="noreferrer" className="sm-hit inline-flex items-center mono text-meta tracking-[0.06em] text-(--color-muted) hover:text-(--color-ink)" data-testid="composer-preview">
+          <span className="sm-g-out">{t('previewPdf')}</span>
         </a>
         <SaveButton dirty={dirty} onSave={onSave} />
         <button type="button" onClick={onNewDraft} className="sm-btn sm-btn-solid sm-btn-sm" data-testid="master-new-draft">
@@ -73,7 +73,7 @@ function MasterBar({ master, dirty, onBack, onSave, onNewDraft }: {
 function MasterBanner() {
   const tm = useTranslations('adminJobs.masters');
   return (
-    <p data-testid="master-editor-banner" className="px-4 py-2 border-b border-(--color-rule) text-[14px] text-(--color-muted) sm-reading">
+    <p data-testid="master-editor-banner" className="px-4 py-2 border-b border-(--color-rule) text-small text-(--color-muted) sm-reading">
       {tm('banner')}
     </p>
   );

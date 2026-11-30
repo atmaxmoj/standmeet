@@ -19,6 +19,7 @@ import {
 } from '@/lib/admin/request-rows';
 import { createPagedStore, usePaged, type PagedState } from '@/lib/state/create-paged-store';
 import type { ResourceStatus } from '@/lib/state/status';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export type { RequestStatusFilter } from '@/lib/admin/request-rows';
 
@@ -99,15 +100,16 @@ export function useRequests(): RequestsHook {
 
   // approve —— the code is issued now; the row is re-read, not assumed replied: it turns replied
   // only once its mail went out.
+  const errText = useErrorText();
   const approve = useCallback(async (id: string): Promise<ApproveOutcome> => {
     try {
       const res = await adminAPI.post(`/access-requests/${id}/approve`, {}, ApproveResultSchema);
       await rereadRow(id);
       return { ok: true, code: res.code };
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : 'Approve failed' };
+      return { ok: false, error: errText(e) };
     }
-  }, []);
+  }, [errText]);
 
   return {
     status: page.status,

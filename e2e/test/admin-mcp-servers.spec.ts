@@ -4,7 +4,7 @@
 // list -> can be removed. Real backend /mcp-servers (POST/GET/DELETE), UI-driven.
 
 import { test, expect } from '@/fixtures/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
 import { gotoAdminSection } from '@/fixtures/navigate';
@@ -25,9 +25,7 @@ test.describe('admin external MCP servers CRUD', () => {
 
   test('add an MCP server → appears in list → remove → gone',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'api-mcp');
-      const panel = adminPage.getByTestId('mcp-servers-panel');
-      await expect(panel).toBeVisible({ timeout: 5_000 });
+      const panel = await openMcpServersPanel(adminPage);
 
       await panel.getByTestId('mcp-server-name').fill('my-tools');
       await panel.getByTestId('mcp-server-url').fill('https://mcp.example.com/mcp');
@@ -37,7 +35,9 @@ test.describe('admin external MCP servers CRUD', () => {
       await expect(list.getByText('my-tools')).toBeVisible({ timeout: 5_000 });
       await expect(list.getByText('https://mcp.example.com/mcp')).toBeVisible();
 
-      await list.getByRole('button', { name: 'remove' }).click();
+      // Removing asks first (the stored auth value goes with it): remove → confirm.
+      await list.locator('[data-testid^="mcp-server-delete-"]:not([data-testid$="-confirm"])').click();
+      await list.locator('[data-testid^="mcp-server-delete-"][data-testid$="-confirm"]').click();
       await expect(list.getByText('my-tools')).toHaveCount(0);
     });
 
@@ -73,9 +73,7 @@ test.describe('admin external MCP servers CRUD', () => {
   // (POST /mcp-servers/{id}/check) + surface (this check) + this guard.
   test('a registered server can be asked whether it answers, and what it offers',
     async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'api-mcp');
-      const panel = adminPage.getByTestId('mcp-servers-panel');
-      await expect(panel).toBeVisible({ timeout: 5_000 });
+      const panel = await openMcpServersPanel(adminPage);
 
       await panel.getByTestId('mcp-server-name').fill('probe-me');
       await panel.getByTestId('mcp-server-url').fill('http://mcp-server-mock:9100/mcp');
@@ -144,14 +142,22 @@ test.describe('admin external MCP servers CRUD', () => {
     }));
 });
 
+// openMcpServersPanel — the page is "connect Claude"; the external-server panel sits behind its
+// "Other ways in" disclosure, so open that the way a person does.
+async function openMcpServersPanel(page: Page): Promise<Locator> {
+  await gotoAdminSection(page, 'api-mcp');
+  await page.getByText('Other ways in').click();
+  const panel = page.getByTestId('mcp-servers-panel');
+  await expect(panel).toBeVisible({ timeout: 5_000 });
+  return panel;
+}
+
 // expectProbeSays — register a server, click CHECK, read what its row reports.
 async function expectProbeSays(
   page: Page,
   want: { name: string; url: string; auth?: [string, string]; says: RegExp },
 ): Promise<void> {
-  await gotoAdminSection(page, 'api-mcp');
-  const panel = page.getByTestId('mcp-servers-panel');
-  await expect(panel).toBeVisible({ timeout: 5_000 });
+  const panel = await openMcpServersPanel(page);
 
   await panel.getByTestId('mcp-server-name').fill(want.name);
   await panel.getByTestId('mcp-server-url').fill(want.url);

@@ -133,7 +133,7 @@ export interface DomainBadge { cls: string; key: string }
 
 export function domainBadge(status: DomainStatus, hasDomain: boolean): DomainBadge {
   return !hasDomain ? { cls: 'text-(--color-faint)', key: 'badgeUnset' }
-    : status === 'verified' ? { cls: 'text-(--color-accent)', key: 'badgeVerified' }
+    : status === 'verified' ? { cls: 'text-(--color-ink)', key: 'badgeVerified' }
     : status === 'pending'  ? { cls: 'text-(--color-muted)',  key: 'badgePending' }
     : { cls: 'text-(--color-faint)', key: 'badgeNotAllowed' };
 }

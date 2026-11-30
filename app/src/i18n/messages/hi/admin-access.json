@@ -1,7 +1,61 @@
 {
+  "noCodeDoor": {
+    "title": "people with no code",
+    "verdictOpen": "can ask",
+    "verdictSpent": "cannot ask today",
+    "verdictClosed": "cannot ask",
+    "controlOpen": "let only people with a code ask",
+    "controlSpent": "add to the allowance",
+    "controlClosed": "open it to everyone",
+    "whyOpen": "People with no code are answered by your AI. They read only what you set to everyone — {n, plural, one {# note} other {# notes}}.",
+    "whySpent": "The allowance for visitors without a code is used up, so they see “free questions are used up for today”.",
+    "whyClosed": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "askAsVisitor": "ask as a visitor",
+    "link": "the link",
+    "runsOut": "when the allowance runs out",
+    "runsOutText": "they see “free questions are used up for today”"
+  },
+  "convPolicy": {
+    "heading": "conversations without a code",
+    "keep": "keep them at all",
+    "keepAria": "keep conversations without a code at all",
+    "deleteAfter": "delete them after",
+    "daysAfter": "days without a new question",
+    "whenChecks": "when it checks",
+    "daysInvalid": "Enter at least 1 day.",
+    "notKept": "Not kept: conversations without a code are not saved at all.",
+    "kept": "Kept until you delete them.",
+    "deleted": "Deleted after {days} days without a new question.",
+    "codedKept": "Conversations with a code are always kept.",
+    "cronDaily": "once a day",
+    "cronWeekly": "once a week",
+    "cronCustom": "custom: {cron}"
+  },
+  "codeChange": {
+    "open": "change the code",
+    "openAria": "change the code: {code}",
+    "body": "Type the new code below. The old one stops working at once — on résumés, QR codes and links you already sent — and anyone using it now is signed out. Pages on other sites and past applications keep working. This can’t be undone.",
+    "now": "now: {code}",
+    "newLabel": "the new code",
+    "placeholder": "e.g. ACME-3K2",
+    "keep": "keep the old code"
+  },
+  "codeNames": {
+    "turnOff": "turn off",
+    "turnOffAria": "turn off: {code}",
+    "whatItOpens": "what it opens",
+    "revokeTitle": "Turn off {code}?",
+    "revokeBody": "Nobody can use {code} ({label}) after this, and it cannot be turned back on. What they already asked stays under who came. To let them in again, make a new code.",
+    "revokeConfirm": "turn it off",
+    "requestClose": "close",
+    "requestCloseAria": "close: {name}",
+    "requestCloseTitle": "Close {name}’s request?",
+    "readItAria": "read it: {visitor}",
+    "removeQuestion": "remove suggested question {num}"
+  },
   "common": {
+    "close": "close",
     "cancel": "रद्द करें",
-    "create": "बनाएं",
     "delete": "हटाएं",
     "systemPill": "[सिस्टम]",
     "corpus": "कॉर्पस",
@@ -11,13 +65,23 @@
     "saveCorpus": "कॉर्पस सहेजें",
     "noneDash": "— कोई नहीं —",
     "byHand": "या इन्हें मैन्युअली लिखें:",
-    "rawDenied": "raw://** हमेशा आगंतुकों के लिए इस सूची की परवाह किए बिना अस्वीकृत है"
+    "notSaved": "not saved",
+    "nameRequired": "Give it a name first.",
+    "bodyRequired": "Write the prompt itself first.",
+    "gasShort": "count against this AI's token limit",
+    "ghostShort": "only steer toward goals your notes back",
+    "rawDenied":"raw://** हमेशा आगंतुकों के लिए इस सूची की परवाह किए बिना अस्वीकृत है"
   },
   "codes": {
-    "new": "＋ नया कोड",
+    "noMatch": "No codes match “{query}”.",
+    "attachTerm": "attaching a group",
+    "purposeLabel": "a reminder for you",
+    "new": "+ नया कोड",
     "intro": "प्रत्येक कोड आपकी विकि के एक हिस्से को एक ज्ञात संपर्क के लिए खोलता है — एक भर्ती लूप, एक निवेशक परिचय, या एक प्रेस कॉल। कई लोग एक कोड साझा कर सकते हैं; जब कोई इसे दर्ज करता है, तो एआई पूछता है कि वे कौन हैं और उन्हें कोड की सदस्य सूची को असाइन करता है। प्रत्येक कार्ड में एक क्यूआर कोड होता है।",
     "empty": "अभी तक कोई कोड नहीं।",
     "filterEmpty": "इस फ़िल्टर से कोई कोड मेल नहीं खाता।",
+    "moreLimits": "limits · questions per person, meetings, address",
+    "moreBehaviour": "how the AI behaves · tools, prompt, provider, suggested questions",
     "searchPlaceholder": "कोड या लेबल खोजें",
     "filter": { "active": "सक्रिय", "revoked": "रद्द", "expired": "समाप्त", "all": "सभी" },
     "kicker": "एक्सेस · कोड",
@@ -26,10 +90,12 @@
       "revoked": "कोड निरस्त किया गया",
       "created": "कोड {code} बनाया गया",
       "quotasUpdated": "कोटा अपडेट किया गया"
-    }
+    },
+    "moreChoices": "more choices · note, address, questions per person, meetings, tools, prompt, provider, suggested questions"
   },
   "codeCard": {
-    "preview": "पूर्वावलोकन ↗",
+    "more": "more · what it opens, its suggested questions, its tools, notes taken back",
+    "preview": "पूर्वावलोकन",
     "edit": "संपादित करें",
     "revoke": "रद्द करें",
     "changeCode": "change code",
@@ -41,7 +107,7 @@
     "roleFrozen": "भूमिका के साथ जारी (जमे हुए)",
     "quota": "कोटा",
     "status": "स्थिति · {status}",
-    "viewConversations": "बातचीत देखें →",
+    "viewConversations": "बातचीत देखें",
     "openShare": "शेयर पैनल खोलें — बड़ा क्यूआर, कॉपी करने योग्य लिंक, प्रिंट करने योग्य",
     "opensLabel": "खोलता है",
     "opensChat": "आगंतुक चैट",
@@ -54,25 +120,87 @@
     "namesUncapped": "{used} नाम · असीमित",
     "turnsCapped": "{n} टर्न",
     "turnsUncapped": "असीमित टर्न",
-    "expires": "· समाप्ति {date}",
+    "expires": "· until {date}",
     "noExpiry": "· कोई समाप्ति नहीं",
-    "followsPage": "· अपने पेज के साथ समाप्त",
+    "followsPage": "· until its page ends",
     "toast": {
       "ghostUpdated": "{code} के लिए घोस्ट नियम अपडेट किया गया",
       "opensChat": "{code} अब विज़िटर चैट खोलता है",
       "opensPage": "{code} अब /p/{slug} खोलता है"
     }
   },
+  "codeUi": {
+    "state": { "working": "working", "soon": "ends soon", "full": "full", "ended": "ended", "off": "turned off", "all": "all" },
+    "action": { "working": "share", "soon": "give it more time", "full": "add places", "ended": "give it more time", "off": "new code for them" },
+    "head": { "code": "code", "forWhom": "for whom", "state": "state", "limits": "limits" },
+    "placesCapped": "{used} / {cap} people",
+    "placesSoFar": "{n, plural, one {# person} other {# people}} so far",
+    "usageOpen": "{n, plural, one {# person} other {# people}} · no limit",
+    "whyUntil": "until {date} · {places}",
+    "whyOpen": "no end date · {places}",
+    "whySoon": "until {date} · {places}",
+    "whyFull": "all {cap} places are taken — the next person can't get in",
+    "whyEnded": "its last day was {date}",
+    "whyOff": "you turned it off; nobody can use it",
+    "whatTheyAsked": "what they asked",
+    "count": "{active} working · {all} in all",
+    "withCodeTitle": "people with a code",
+    "withCodeBody": "A code is for one person or one group. Whoever holds it reads what you set to people with a code, and what you set to everyone.",
+    "emptyMake": "Make one for the next person you want to let in — it takes three answers.",
+    "builtInRole": "the notes for people with a code",
+    "howMany": "how many",
+    "turnsEach": "{n} questions each",
+    "turnsOpen": "no question limit",
+    "form": {
+      "title": "a code for someone",
+      "save": "save",
+      "create": "create code",
+      "forWhom": "for whom",
+      "forWhomPlaceholder": "e.g. Sam at Acme, or the September talk",
+      "howManyPeople": "how many people",
+      "peoplePlaceholder": "e.g. 1",
+      "noLimit": "blank = no limit",
+      "purposeHint": "nobody else sees it",
+      "purposePlaceholder": "e.g. staff eng interview screening",
+      "codeTheyType": "the code they type",
+      "codeHint": "blank = we make one, hard to guess",
+      "kickerNew": "new code",
+      "kickerEdit": "edit code",
+      "codePlaceholder": "e.g. ACME-3K2",
+      "ownAddress": "its own address",
+      "slugHint": "/c/… · blank = we make one",
+      "slugPlaceholder": "e.g. acme-recruiter",
+      "untilWhen": "until when",
+      "untilHint": "last day it works · blank = no end",
+      "questionsPerPerson": "questions per person",
+      "turnsPlaceholder": "e.g. 10",
+      "meetings": "meetings they can book",
+      "bookingsPlaceholder": "e.g. 3",
+      "bookingsHint": "blank = no limit · only if what it can use includes booking",
+      "suggested": "suggested questions",
+      "suggestedNum": "suggested question",
+      "questionPlaceholder": "a question the visitor might ask",
+      "readsTitle": "which notes this code can read",
+      "findNotes": "another set of notes",
+      "promptSubtitle": "added to the role's own instructions"
+    }
+  },
   "codeCorpus": {
     "loadError": "इस कोड का कॉर्पस स्कोप लोड नहीं किया जा सका। पुनः लोड करें और फिर से प्रयास करें।",
     "grantsNothing": "(भूमिका कुछ नहीं देती है)",
-    "publishedSlice": "(जो आपने प्रकाशित किया है — इस भूमिका की अपनी सूची नहीं है)",
+    "publishedSlice": "(whatever is set to everyone — this role keeps no list of its own)",
     "inherited": "कॉर्पस · भूमिका से विरासत में मिला",
     "takenBack": "इस कोड पर वापस लिया गया",
-    "helpSummary": "कैसे लेना काम करता है ▸",
+    "helpSummary": "कैसे लेना काम करता है",
     "help": "यूआरआई जो यह कोड भूमिका से वापस लेता है, प्रति पंक्ति एक। यह केवल घटा सकता है, कभी जोड़ नहीं सकता — आप यहां जो कुछ भी लिखते हैं वह कभी भी नहीं खुलेगा जो भूमिका ने अनुदान नहीं दिया। विशिष्ट उपयोग: भूमिका subjectivity://** (प्रत्येक राय) देती है, और यह कोड subjectivity://cv (CV बाहर रहता है) लेता है। परिवर्तन केवल अब से जारी किए गए सत्रों को प्रभावित करते हैं: सत्र जारी होने पर भूमिका जमी हुई है, इसलिए एक आगंतुक जो पहले से चैट कर रहा है पुरानी स्कोप रखता है — लेकिन एक ही कोड पर अगला सत्र नया प्राप्त करता है।",
     "toast": {
       "narrowed": "{label} के लिए कॉर्पस सीमित किया गया"
+    },
+    "whole": {
+      "wiki": "all notes",
+      "output": "all outputs",
+      "writing": "all essays",
+      "subjectivity": "all of how I think"
     }
   },
   "members": {
@@ -84,7 +212,6 @@
   "conversations": {
     "privateHits": "{count, plural, one {# सत्र} other {# सत्र}} निजी विषयों को छुआ",
     "filterChip": "फ़िल्टर · कोड · {code}",
-    "clear": "साफ करें ×",
     "thVisitor": "आगंतुक",
     "thViaCode": "कोड के माध्यम से",
     "thIp": "आईपी",
@@ -102,11 +229,15 @@
     "empty": "इस बातचीत में कोई संदेश नहीं।",
     "cited": "उद्धृत · {kind}",
     "ghostsTitle": "दिखाया गया भूत पाठ",
-    "download": "डाउनलोड ↓",
+    "download": "डाउनलोड",
     "groundingTitle": "दृष्टिकोण नोट्स जिन्होंने इन उत्तरों को आकार दिया · आगंतुक को नहीं दिखाया गया",
     "grounded": "आधारित",
     "kicker": "बातचीत",
-    "modalTitle": "ट्रांसक्रिप्ट · {id}"
+    "modalTitle": "ट्रांसक्रिप्ट · {id}",
+    "ghostSource": {
+      "initial": "to start",
+      "policy": "after an answer"
+    }
   },
   "conversationPrune": {
     "title": "सार्वजनिक बातचीत",
@@ -131,6 +262,7 @@
   },
   "prompts": {
     "new": "+ नई प्रॉम्प्ट",
+    "create": "create prompt",
     "intro": "व्यक्तित्व की लाइब्रेरी। मालिक-स्कोप किया गया, कोई श्रेणी नहीं। प्रत्येक लेखन का एक टुकड़ा है — एजेंट वह बन जाता है जो आप इसे बताते हैं। भूमिकाओं द्वारा प्रयुक्त।",
     "empty": "अभी तक कोई प्रॉम्प्ट नहीं — सार्वजनिक आमतौर पर मालिक दावे पर बीजित होता है।",
     "modalTitle": "नई प्रॉम्प्ट",
@@ -149,7 +281,7 @@
     }
   },
   "requests": {
-    "deliveryHint": "कोई सत्यापित आउटबाउंड चैनल नहीं — सप्लायर्स के तहत एक सेट अप करें ताकि अनुरोध को मंजूरी देने से एक कोड जारी किया जा सके। अब तक आप केवल अनुरोधों को मैन्युअली रूप से उत्तर दिए / बंद कर सकते हैं।",
+    "deliveryHint": "No verified email service — set one up under services so approving a request can issue a code and send it. Until then you can only mark requests replied/closed by hand.",
     "intro": "गेट के 'कोड नहीं' पथ से प्रस्तुतियां। एक बार मंजूरी दी गई है, एक कोड जारी किया गया या जवाब दिया गया; संग्रह के लिए बंद करें। मालिक व्यक्तिगत रूप से हर एक पढ़ता है — यही बात है।",
     "empty": "कोई {filter}अनुरोध नहीं।",
     "issued": "जारी {code}",
@@ -159,8 +291,8 @@
       "failed": "ईमेल विफल"
     },
     "decline": "अस्वीकार करें",
-    "approve": "अनुमोदन करें · कोड जारी करें + ईमेल →",
     "connectMail": "कोड जारी करने के लिए मेल कनेक्ट करें",
+    "lead": "People with no code can ask you for one from your page. Each request is here until you send a code, reply, or close it.",
     "kicker": "एक्सेस · गेट इनबॉक्स",
     "countTotal": "{n} कुल",
     "countNew": "{n} नए",
@@ -171,6 +303,7 @@
   "roles": {
     "searchPlaceholder": "भूमिकाएँ खोजें",
     "new": "+ नई भूमिका",
+    "create": "create role",
     "intro": "एक भूमिका एक प्रॉम्प्ट (व्यक्तित्व), कॉर्पस यूआरआई की एक सकारात्मक सूची जो एजेंट पढ़ सकता है, कौशल का एक सेट, और यह कौन से एमसीपी सर्वर को कॉल कर सकता है। कोड सीधे अनुमतियां नहीं देते हैं — हर कोड <em>मानता है</em> समय पर एक भूमिका और वह स्नैपशॉट उस सत्र के लिए जमा दिया जाता है। एक भूमिका संपादित करें और केवल भविष्य के सत्र इसे महसूस करते हैं।",
     "empty": "अभी तक कोई भूमिका नहीं — सार्वजनिक आमतौर पर मालिक दावे पर बीजित होता है।",
     "kicker": "एक्सेस · पर्सोना",
@@ -181,7 +314,7 @@
       "skills": "स्किल",
       "mcp": "mcp",
       "codes": "कोड",
-      "published": "जो आपने प्रकाशित किया",
+      "published": "what is set to everyone",
       "uris": "{n} URI",
       "servers": "{n} सर्वर",
       "activeCodes": "{n} सक्रिय"
@@ -212,15 +345,17 @@
     },
     "namePlaceholder": "उदा. recruiter-default",
     "descPlaceholder": "इस भूमिका का उपयोग कब करें",
-    "greetingPlaceholder": "विज़िटर नाम चयनकर्ता पर दिखाया जाता है — खाली छोड़ने पर डिफ़ॉल्ट उपयोग होता है"
+    "greetingPlaceholder": "विज़िटर नाम चयनकर्ता पर दिखाया जाता है — खाली छोड़ने पर डिफ़ॉल्ट उपयोग होता है",
+    "corpusByHand": "write the list by hand (for a pattern the tree has no row for)"
   },
   "roleGas": {
-    "help": "इस भूमिका को इसके प्रदाता के टैंक के विरुद्ध मीटर करें। बंद (डिफ़ॉल्ट) का अर्थ है कोई उपयोग जांच नहीं चलती है; चालू का अर्थ है एक आगंतुक को रोक दिया जाता है एक बार प्रदाता का टैंक खाली हो जाता है। एक प्रदाता इसमें कोई ईंधन के बिना किसी भी तरह से कभी मीटर नहीं होता है।"
+    "help": "Count this role's use against the token limit of the AI it runs on. Off (the default): nothing is counted. On: a visitor is stopped once that AI's limit is used up. An AI with no limit set is never counted either way."
   },
   "roleCorpus": {
     "help": "यूआरआई की सकारात्मक सूची कि एजेंट क्या पढ़ सकता है, प्रति पंक्ति एक। मैच-कोई भी: किसी भी पंक्ति को मारना पढ़ने के लिए पर्याप्त है, इसलिए अनाज जितना आप पसंद करते हैं उतना ही ठीक हो सकता है — wiki://thinking/** पूरी सबट्री देता है, subjectivity://standpoint केवल वह एक नोट देता है। एक खाली सूची = बिल्कुल कुछ भी नहीं। परिवर्तन केवल अब से जारी किए गए सत्रों को प्रभावित करते हैं: सत्र जारी होने पर भूमिका जमी हुई है, इसलिए एक आगंतुक जो पहले से चैट कर रहा है पुरानी स्कोप रखता है — लेकिन एक ही कोड पर अगला सत्र नया प्राप्त करता है।",
     "citabilityNote": "यह केवल नियंत्रित करता है कि एजेंट क्या पढ़ सकता है। चाहे कोई प्रविष्टि जो वह पढ़ता है वह भी अपने उत्तर के तहत एक उद्धृत स्रोत के रूप में सूचीबद्ध है एक अलग, प्रति-प्रविष्टि स्विच है — उस प्रविष्टि के स्वयं के कार्ड पर 'उद्धृत स्रोत के रूप में' चेकबॉक्स, विकी / आउटपुट के तहत। तो एक प्रविष्टि यहां पठनीय हो सकती है लेकिन कभी संदर्भ में दिखाई नहीं देती।",
-    "publicIsPublished": "जो आपने प्रकाशित किया है — कोई अलग सूची नहीं। यह वह पहचान है जो एक आगंतुक बिना कोड (और बीवाईओएआई के साथ) प्राप्त करता है और वह केवल एक प्रविष्टि पढ़ता है यदि उस प्रविष्टि का प्रकाशित स्विच चालू है। विकि या आउटपुट के तहत प्रविष्टि के कार्ड से एक को चालू करें; यहां संपादित करने के लिए कुछ नहीं है, इसलिए दोनों कभी भी विभिन्न चीजें नहीं कह सकते।"
+    "publicIsPublished": "It reads only the notes and outputs set to everyone. Change that in the note's “who can read”.",
+    "save": "save what it can read"
   },
   "roleTools": {
     "help": "यह भूमिका क्या कॉल कर सकती है: आपके कौशल और बाहरी एमसीपी सर्वर जो आपने एपीआई · एमसीपी के तहत पंजीकृत किए हैं। डिफ़ॉल्ट रूप से कुछ भी नहीं दिया जाता है — एक सर्वर जो आप जोड़ते हैं वह केवल भूमिकाओं द्वारा पहुंचा जाता है जो आप इसे यहां पर टिक करते हैं। परिवर्तन केवल अब से जारी किए गए सत्रों को प्रभावित करते हैं: सत्र जारी होने पर भूमिका जमी हुई है, इसलिए एक आगंतुक जो पहले से चैट कर रहा है पुरानी स्कोप रखता है — लेकिन एक ही कोड पर अगला सत्र नया प्राप्त करता है।",
@@ -230,7 +365,10 @@
     "label": "डॉक",
     "help": "ट्रिगर वाक्यांश — वह लाइन जो सिस्टम आगंतुक की ओर से भेजता है जब यह बटन दबाया जाता है; एआई इसे आगंतुक से एक सवाल के रूप में संभालता है। उदाहरण के लिए 'अभी तक बातचीत को सारांशित करें': बटन दबाना आगंतुक को उस लाइन को टाइप करने के समान है।",
     "triggerPlaceholder": "ट्रिगर वाक्यांश (उदाहरण के लिए इस बातचीत को सारांशित करें)",
-    "save": "डॉक सहेजें · {name}"
+    "save": "डॉक सहेजें · {name}",
+    "capLabel": "button {n}: what it does",
+    "triggerLabel": "button {n}: the line it sends",
+    "triggerNeeded": "Write the line this button sends, or set the button to “{none}”."
   },
   "roleGhost": {
     "label": "भूत नियम",
@@ -259,10 +397,13 @@
     "evidencePlaceholder": "साक्ष्य uris, अल्पविराम से अलग (उदाहरण के लिए wiki://साइबरनेटिक्स)",
     "add": "+ वेपॉइंट जोड़ें",
     "remove": "हटाएं",
-    "save": "वेपॉइंट सहेजें · {name}"
+    "save": "वेपॉइंट सहेजें · {name}",
+    "idLabel": "waypoint name",
+    "descLabel": "what it is",
+    "evidenceLabel": "notes that back it"
   },
   "embeds": {
-    "new": "＋ नई एम्बेड",
+    "new": "+ नई एम्बेड",
     "intro": "एक एम्बेड इस उदाहरण की चैट को किसी और की वेबसाइट पर एक एकल <standmeet-chat> टैग के रूप में रखता है। प्रत्येक एम्बेड एक पहुंच कोड प्रदर्शित करता है — उस पृष्ठ पर आगंतुक कोड की भूमिका के तहत चैट करते हैं, कोड प्रवेश की आवश्यकता नहीं है। क्योंकि विजेट उन साइटों पर चलता है जिन्हें आप नियंत्रित नहीं करते हैं, इसे लोड कर सकते हैं इसकी मूल।",
     "empty": "अभी तक कोई एम्बेड नहीं। एक साथी साइट को ड्रॉप-इन चैट देने के लिए एक बनाएं।",
     "exposesCode": "प्रदर्शन करता है",
@@ -272,7 +413,7 @@
     "copySnippet": "कॉपी करें",
     "copied": "कॉपी किया गया",
     "keyNote": "विजेट क्रेडेंशियल जारी — इसकी कुंजी के साथ स्निपेट निर्माण पर एक बार दिखाया गया। पुनः जारी करने के लिए हटाएं और पुनः बनाएं।",
-    "kidLabel": "बच्चा {kid}",
+    "kidLabel": "key <id>{kid}</id>",
     "revealKicker": "विजेट तैयार",
     "revealTitle": "इस स्निपेट को अभी कॉपी करें",
     "revealWarning": "यह विजेट की हस्ताक्षर कुंजी रखता है और केवल एक बार दिखाया जाता है। इसे अभी कॉपी करें — इसे फिर से दिखाया नहीं जा सकता। इसमें आपकी पहुंच कोड नहीं है; सर्वर इसे हल करता है। यदि आप इसे खो देते हैं, तो इस एम्बेड को हटाएं और एक नया बनाएं।",
@@ -291,11 +432,14 @@
       "editTitle": "एम्बेड संपादित करें",
       "createKicker": "नई एम्बेड",
       "editKicker": "एम्बेड संपादित करें",
-      "labelField": "लेबल · आपके लिए निजी",
+      "labelField": "लेबल",
+      "labelHint": "आपके लिए निजी",
       "labelPlaceholder": "उदाहरण के लिए, Acme कैरियर पृष्ठ",
       "codeField": "पहुंच कोड यह एम्बेड प्रदर्शित करता है",
+      "codeHint": "decides what the chat may read",
       "codePlaceholder": "कोड चुनें…",
-      "originsField": "अनुमत मूल · प्रति पंक्ति एक · खाली = कोई भी",
+      "originsField": "अनुमत मूल",
+      "originsHint": "प्रति पंक्ति एक · खाली = कोई भी",
       "originsPlaceholder": "https://acme.example\nhttps://careers.acme.example",
       "originsHelp": "योजना + मेजबान, कोई अनुगामी पथ नहीं (https://acme.example)। विजेट को यहां सूचीबद्ध नहीं किए गए किसी भी मूल पर अस्वीकार कर दिया जाता है।",
       "hookField": "अपडेट हुक URL · वैकल्पिक",
@@ -315,6 +459,28 @@
     "kicker": "एक्सेस · विजेट",
     "thEmbed": "एम्बेड",
     "thOrigins": "ओरिजिन",
-    "thCreated": "बनाया गया"
+    "thCreated": "बनाया गया",
+    "copyFailed": "copy failed · select the text and copy it"
+  },
+  "embedsView": {
+    "intro": "An embed puts your chat on another website; visitors there talk to it as if they held one of your codes.",
+    "empty": "No embeds yet. Make one to put your chat on a partner's site.",
+    "columns": {
+      "embed": "embed",
+      "code": "uses code",
+      "where": "may appear on",
+      "actions": ""
+    },
+    "sync": {
+      "live": "reads your notes live",
+      "copy": "keeps a copy, told when notes change"
+    },
+    "working": "working",
+    "codeGone": "its code is gone",
+    "codeGoneWhy": "Visitors on that site see nothing until it uses another code.",
+    "codeGoneCta": "pick another code",
+    "anywhere": "any website",
+    "anywhereWhy": "Anyone who copies the snippet can show your chat on their own site.",
+    "anywhereCta": "limit it"
   }
 }

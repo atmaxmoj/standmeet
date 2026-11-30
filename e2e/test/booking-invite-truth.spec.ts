@@ -92,13 +92,18 @@ function bookedFrame(page: Page): FrameLocator {
 async function enterChat(
   page: Page, code: string, name: string, email: string,
 ): Promise<void> {
+  // The name picker has no email field any more; the browser's saved address (`standmeet-visitor-email`,
+  // which the picker loads and sends with the name) is the one way an email reaches a session at entry.
+  // (b): no first-visit way to give one.
+  if (email !== '') {
+    await page.addInitScript((saved) => window.localStorage.setItem('standmeet-visitor-email', saved), email);
+  }
   await openReader(page, `/?code=${code}`);
   const session = page.waitForResponse(
     (r) => r.url().endsWith('/api/v1/sessions') && r.status() === 200, { timeout: 15_000 },
   );
   await page.getByTestId('visitor-name-input').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('visitor-name-input').fill(name);
-  if (email !== '') await page.getByTestId('visitor-email-input').fill(email);
   await page.getByTestId('visitor-name-submit').click();
   await session;
   await expect(page.getByTestId('chatroom')).toBeVisible({ timeout: 5_000 });

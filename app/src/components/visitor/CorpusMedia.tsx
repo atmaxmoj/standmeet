@@ -66,8 +66,8 @@ export function Attachments(
   const t = useTranslations('reader');
   const files = (assets ?? []).filter((a) => a.kind === 'attachment');
   return files.length > 0 ? (
-    <section className="mt-10 pt-5 border-t border-(--color-rule)" data-testid={testid}>
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-2">
+    <section className="mt-12 pt-5 border-t border-(--color-rule)" data-testid={testid}>
+      <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-2">
         {t('wiki.attachments')}
       </span>
       <ul className="space-y-1">
@@ -79,12 +79,12 @@ export function Attachments(
 
 function AttachmentRow({ asset }: { asset: CorpusAsset }) {
   return (
-    <li className="flex items-baseline gap-3 mono text-[11.5px]">
+    <li className="flex items-baseline gap-3 mono text-meta">
       <a
         href={asset.url}
         download={asset.original_filename}
         data-testid={`corpus-attachment-${asset.asset_id}`}
-        className="text-(--color-ink) hover:text-(--color-accent)"
+        className="sm-hit inline-flex items-center text-(--color-ink) hover:underline underline-offset-4"
       >
         {asset.original_filename}
       </a>

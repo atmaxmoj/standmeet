@@ -42,13 +42,16 @@ test.describe('F-L-11 · expired visitor session drops the fake "unlocked" chrom
       await plantDeadSession(page);
       await gotoUnhydrated(page, '/'); // it reloads itself: no `load` wait
       // The dead token's code is rescued into pending (session-recovery.ts); DEAD-01 does not
-      // open, so the name picker's check drops it and the visitor gets the public front page.
+      // open. Since de8b865ce that is never a silent switch: the picker says why the code does not
+      // open, and the visitor chooses to go on as a public one — then gets the public front page.
       // Asserted FIRST because it is the half that proves the mount probe actually ran:
       // `toBeHidden` on the strip below passes just as well when nothing ever rendered, so on its
       // own it cannot tell "validated away" from "not there yet". (A rescued code that still opens
       // re-asks for a name: visitor-dead-session-recovery.spec.ts.)
+      await expect(page.getByTestId('visitor-code-closed')).toBeVisible({ timeout: 15_000 });
+      await page.getByTestId('visitor-code-closed-continue').click();
       await expect(page.getByTestId('default-home')).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByTestId('visitor-name-overlay')).toHaveCount(0);
+      await expect(page.getByTestId('visitor-code-closed')).toHaveCount(0);
       // The "unlocked" chrome must be gone: the liveness probe 401'd the dead token and cleared
       // the stored session. (RED before the fix: the strip renders off stale localStorage and stays.)
       await expect(page.getByTestId('session-strip')).toBeHidden({ timeout: 5_000 });

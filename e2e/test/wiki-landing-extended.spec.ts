@@ -54,10 +54,11 @@ function registerAboutCardTests(): void {
       await openReader(page, '/wiki/wiki-extended');
       const about = page.getByTestId('reader-about');
       await expect(about).toBeVisible({ timeout: 5_000 });
-      // The chat entry really renders (dock at this 1280 viewport) — not a dead "no entry" page.
-      await expect(page.getByTestId('floating-dock-pill'), '这一页现在有问的入口').toBeVisible({
-        timeout: 5_000,
-      });
+      // The chat entry really renders (the reader chat, a bottom bar at this 1280 viewport) — and
+      // it is a way to ask here (public tier or own key), not the hand-off box that sends to /gate.
+      const chat = page.getByTestId('reader-chat').getByTestId('agent-widget');
+      await expect(chat, '这一页现在有问的入口').toBeVisible({ timeout: 5_000 });
+      await expect(chat, '问的入口在这页,不是转去 /gate').toHaveAttribute('data-mode', /^(inline|byok)$/);
       // Since they can ask here, the card must NOT fall back to "go to /gate and enter a code".
       await expect(
         about.getByRole('link', { name: /access code/i }),
@@ -71,7 +72,8 @@ function registerAboutCardTests(): void {
     await createCode(request, csrf, { code: 'ABOUT-PASS', label: 'About access' });
     await enterCodeSession(page, 'ABOUT-PASS', 'Robin');
     await openReader(page, '/wiki/wiki-extended');
-    await expect(page.getByTestId('floating-dock-pill')).toBeVisible({ timeout: 5_000 });
+    // "below" is the reader chat's input, which a coded visitor can type into.
+    await expect(page.getByTestId('reader-chat').getByTestId('chat-input-field')).toBeVisible({ timeout: 5_000 });
     await expect(page.getByTestId('reader-about')).toContainText('below');
   });
 
@@ -103,7 +105,7 @@ function registerHeroTests(): void {
   test('nonexistent wiki slug → locked view',
     async ({ page }) => {
       await openReader(page, '/wiki/nonexistent-wiki-slug-xyz');
-      await expect(page.getByText('This entry requires an access code'))
+      await expect(page.getByRole('heading', { name: 'This note is for people with a code' }))
         .toBeVisible({ timeout: 5_000 });
     });
 
@@ -141,7 +143,7 @@ function registerLayoutTests(): void {
     async ({ request, page }) => {
       await seedIndexedWiki(request);
       await openReader(page, '/wiki/wiki-extended');
-      const back = page.getByTestId('wiki-breadcrumb').getByRole('link', { name: '← wiki' });
+      const back = page.getByTestId('wiki-breadcrumb').getByRole('link', { name: 'notes', exact: true });
       await expect(back).toHaveAttribute('href', '/wiki');
       await back.click();
       await page.waitForURL('**/wiki');
@@ -172,7 +174,7 @@ function registerLayoutTests(): void {
       await seedIndexedWiki(request);
       await page.setViewportSize({ width: 1512, height: 900 });
       await openReader(page, '/wiki/wiki-extended');
-      const about = page.getByText('about this entry');
+      const about = page.getByText('about this note', { exact: true });
       await about.scrollIntoViewIfNeeded();
       await expect(about).toBeInViewport({ timeout: 5_000 });
     });
@@ -186,8 +188,9 @@ function registerLayoutTests(): void {
       const bar = page.getByTestId('wiki-topbar');
       await expect(bar).toBeVisible({ timeout: 5_000 });
       await expect(bar).toContainText('standmeet');
-      await expect(bar).toContainText('wiki');
-      await expect(bar.getByRole('link', { name: 'writing' })).toHaveAttribute('href', '/writings');
+      await expect(bar).toContainText('notes');
+      await expect(bar.getByRole('link', { name: 'notes', exact: true }).first()).toHaveAttribute('href', '/wiki');
+      await expect(bar.getByRole('link', { name: 'essays' })).toHaveAttribute('href', '/writings');
       const before = await page.evaluate(() =>
         document.documentElement.classList.contains('dark'));
       await page.getByTestId('wiki-theme-toggle').click();
@@ -211,7 +214,9 @@ function registerSidebarSessionTests(): void {
       await expect(toc).toBeVisible({ timeout: 5_000 });
       const box = await toc.boundingBox();
       expect(box?.x ?? 99).toBeLessThan(4); // flush against the left edge
-      await expect(page.getByTestId('wiki-tree')).toContainText('wiki tree');
+      // The tree's header now reads "notes" (the section's own word), with the stats beneath.
+      await expect(page.getByTestId('wiki-tree')).toContainText('notes');
+      await expect(page.getByTestId('wiki-tree-stats')).toContainText('roots');
     });
 
   // owner: with a code session -> the strip names what **this specific code** grants
@@ -231,9 +236,10 @@ function registerSidebarSessionTests(): void {
       await enterCodeSession(page, 'READER-PASS', 'Sam');
       await openReader(page, '/wiki/wiki-extended');
       const strip = page.getByTestId('session-strip');
-      await expect(strip).toContainText('Reader access', { timeout: 5_000 });
+      // The strip names the code itself ("code · READER-PASS"), not only the generic "invited".
+      await expect(strip).toContainText('READER-PASS', { timeout: 5_000 });
       await expect(strip, 'a named code must not be reported as anonymous').not.toContainText('anonymous');
-      await expect(page.getByTestId('floating-dock-pill')).toBeVisible();
+      await expect(page.getByTestId('reader-chat').getByTestId('chat-input-field')).toBeVisible();
     });
 
   // Theme is a **whole-document** setting, not a per-page one: clicking dark on the
@@ -267,7 +273,11 @@ function registerSidebarSessionTests(): void {
       await seedIndexedWiki(request);
       await openReader(page, '/wiki/wiki-extended');
       await expect(page.getByTestId('wiki-landing')).toBeVisible({ timeout: 5_000 });
-      await expect(page.getByTestId('floating-dock-pill')).toBeVisible({ timeout: 5_000 });
+      // The reader chat (since b8bc17676 the wiki's one chat, not a floating pill) offers a way to
+      // ask without a session: the public tier, or the visitor's own key.
+      const chat = page.getByTestId('reader-chat').getByTestId('agent-widget');
+      await expect(chat).toBeVisible({ timeout: 5_000 });
+      await expect(chat).toHaveAttribute('data-mode', /^(inline|byok)$/);
     });
 
   // owner: it's a real tree -- a child entry nests under its parent, and landing on a

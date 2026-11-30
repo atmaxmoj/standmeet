@@ -9,7 +9,8 @@ type Props = { handle: string };
 export function Seal({ handle }: Props) {
   const t = useTranslations('gate.seal');
   return (
-    <div className="relative shrink-0">
+    // Decorative: on a phone it took ~17% of the first screen, so it shows from 640px up.
+    <div className="relative shrink-0 max-sm:hidden" aria-hidden="true">
       <div className="seal">
         <div className="seal-text">
           <span>

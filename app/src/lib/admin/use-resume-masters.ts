@@ -10,6 +10,7 @@ import { adminAPI } from '@/lib/api/admin';
 import { draftToAPIContent, type DraftModel } from '@/lib/admin/draft-model';
 import { ResumeContentSchema, toDraftModel } from '@/lib/admin/draft-wire';
 import { createPagedStore } from '@/lib/state/create-paged-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export const MasterSchema = z.object({
   id: z.string(),
@@ -101,11 +102,12 @@ interface DetailState { master: MasterView | null; error: string | null }
 // useMasterDetail —— one master for the master editor.
 export function useMasterDetail(id: string): DetailState {
   const [state, setState] = useState<DetailState>({ master: null, error: null });
+  const errText = useErrorText();
   useEffect(() => {
     adminAPI.get(`/masters/${id}`, MasterSchema).then(
       (master) => setState({ master, error: null }),
-      (e: unknown) => setState({ master: null, error: e instanceof Error ? e.message : 'load master failed' }),
+      (e: unknown) => setState({ master: null, error: errText(e) }),
     );
-  }, [id]);
+  }, [id, errText]);
   return state;
 }

@@ -1,5 +1,19 @@
 {
-  "fallback": { "settingUp": "这个页面正在搭建中。", "enter": "申请访问 ↗" },
+  "fallback": { "settingUp": "这个页面正在搭建中。" },
+  "home": {
+    "openTitle": "Ask {who} anything.",
+    "keyTitle": "Ask {who} anything with your own AI key.",
+    "insecureTitle": "Read what {who} has written.",
+    "openSub": "An AI answers from what {who} has written, in their words. When the notes don't say, it tells you so.",
+    "codesTitle": "Only people with a code can ask {who} questions here.",
+    "codesSub": "Codes go out when there is a reason to talk — a hiring loop, an introduction, a piece of press.",
+    "haveCode": "I have a code",
+    "askCode": "ask for a code",
+    "codesRead": "Reading needs no code: everything below is open to everyone.",
+    "readHeading": "read without asking",
+    "openHeading": "open to everyone",
+    "lately": "lately"
+  },
   "brand": "standmeet",
   "hero": {
     "someExamples": "一些例子"
@@ -8,7 +22,6 @@
     "ask": "提问"
   },
   "contact": {
-    "jumpToChat": "跳到聊天 ↑",
     "orDirectly": "或直接联系："
   },
   "where": {
@@ -23,11 +36,35 @@
     "live": "在线"
   },
   "footer": {
-    "requestAccess": "申请访问 ↗",
     "grounded": "基于依据的检索，不回退到开放网络"
   },
   "report": {
     "title": "报告 · {id}",
-    "print": "打印 ↗"
+    "print": "打印",
+    "stillLoading": "Still loading the report. Print again once it shows.",
+    "downloadFailed": "The PDF could not be downloaded. Try again in a moment.",
+    "download": "download PDF",
+    "loading": "loading report…",
+    "loadFailed": "This report could not be opened. Open it again from the chat it came from."
+  },
+  "meta": {
+    "description": "A personal page that argues back.",
+    "title": {
+      "room": "Conversation",
+      "gate": "Enter your code",
+      "login": "Sign in",
+      "recover": "Recover your access",
+      "setup": "Claim this instance",
+      "reset": "Reset your password",
+      "confirmEmail": "Confirm your email",
+      "writings": "Essays",
+      "cue": "Interview cues",
+      "live": "Live transcript",
+      "report": "Report",
+      "print": "Résumé",
+      "editPage": "edit page",
+      "editResume": "edit résumé draft",
+      "editMaster": "edit résumé master"
+    }
   }
 }

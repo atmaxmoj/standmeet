@@ -197,14 +197,10 @@ async function deleteGrandparentCascades({ adminPage }: { adminPage: Page }): Pr
   await expect(adminPage.getByTestId(`wiki-row-${parentID}`)).toBeVisible();
   await expect(adminPage.getByTestId(`wiki-row-${childID}`)).toBeVisible();
 
-  // Delete the grandparent: catch the confirm dialog, record its message, accept it.
-  let dialogMsg = '';
-  adminPage.once('dialog', (d) => {
-    dialogMsg = d.message();
-    void d.accept();
-  });
+  // Delete the grandparent: it goes to the trash without asking, and the toast says how many
+  // notes under it went too.
   await adminPage.getByTestId(`wiki-delete-${grandparentID}`).click();
-  await expect.poll(() => dialogMsg).toContain('2 child entries');
+  await expect(adminPage.getByTestId('toaster')).toContainText('The 2 notes under it go too');
 
   // The cascade is DB behavior. Reload to get the latest state: all three rows —
   // grandparent, parent, child — are gone.

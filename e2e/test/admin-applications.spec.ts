@@ -34,7 +34,7 @@ test.describe('admin applications UI', () => {
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'applications');
       await adminPage.waitForURL('**/admin/applications', { timeout: 5_000 });
-      await expect(adminPage.getByText(/no applications/i)).toBeVisible();
+      await expect(adminPage.getByText(/nothing sent yet/i).first()).toBeVisible();
     });
 
   test('after commit → application card appears',
@@ -45,7 +45,8 @@ test.describe('admin applications UI', () => {
       await gotoAdminSection(adminPage, 'applications');
       await adminPage.waitForURL('**/admin/applications', { timeout: 5_000 });
       // At least one row/card should appear (not the empty state)
-      await expect(adminPage.getByText(/no applications/i)).toHaveCount(0, { timeout: 5_000 });
+      await expect(adminPage.getByText(/nothing sent yet/i)).toHaveCount(0, { timeout: 5_000 });
+      await expect(adminPage.getByTestId('applications-list')).toBeVisible();
     });
 
   // F-E-3 — a just-committed application card shows `SENT —`: a label asserting "already
@@ -68,30 +69,37 @@ test.describe('admin applications UI', () => {
       const card = adminPage.getByTestId('applications-list').locator('> div').first();
       await expect(card).toBeVisible({ timeout: 5_000 });
 
-      const today = new Date().toISOString().slice(0, 10);
+      // The page writes dates in the reader's zone and the page's language, so "today" is
+      // read the same way (an ISO/UTC day would be tomorrow for a reader west of UTC).
+      const today = await adminPage.evaluate(
+        () => new Intl.DateTimeFormat(document.documentElement.lang || 'en', { dateStyle: 'medium' }).format(new Date()),
+      );
       await expect(card, 'commit 是真发生过的,日期必须是真的').toContainText(today);
 
       // Read the text once, then assert. `.not.toContainText()` retries, and it also passes
       // during the instant before the element even appears — an assertion that can never go
       // red. This version turns it into a judgment against a fixed string.
+      //
+      // The product now calls the owner's own send "sent {date}" (the commit moment); what it
+      // must NOT do is claim the application reached them: no code ever sets `submitted`.
       const cardText = (await card.innerText()).toLowerCase();
       expect(
         cardText,
-        '没有任何代码会把它变成 submitted,所以卡片不许把 commit 说成 sent',
-      ).not.toMatch(/\bsent\b/);
+        '没有任何代码会把它变成 submitted,所以卡片不许说「reached them / submitted」',
+      ).not.toMatch(/reached them|\bsubmitted\b/);
       expect(
         cardText,
         'recruiter 有没有回,产品根本没有写入口 —— 不许兜底编一个 SILENT 出来',
       ).not.toMatch(/\bsilent\b/);
       await expect(
         card.getByTestId(/^application-state-/),
-        '状态说的是投递这条轴:刚 commit = committed',
-      ).toHaveText(/committed/i);
+        '状态说的是投递这条轴:刚 commit = not confirmed(还没确认到达)',
+      ).toHaveText(/not confirmed/i);
 
       const headerText = (
         await adminPage.getByTestId('section-header').innerText()
       ).toLowerCase();
-      expect(headerText, '标题也一样:数的是申请,不是已投出的申请').not.toMatch(/\bsent\b/);
+      expect(headerText, '标题也一样:数的是申请,不是已送达的申请').not.toMatch(/reached them|\bsubmitted\b/);
     });
 });
 

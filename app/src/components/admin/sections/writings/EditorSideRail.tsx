@@ -13,10 +13,13 @@ function countCrosslinks(bodyMD: string): { outgoing: string[]; count: number } 
   return { outgoing: slugs, count: slugs.length };
 }
 
+// A hairline above, no box: a box's side padding would start the words off the column line.
+const CARD = 'border-t border-(--color-rule) pt-4';
+
 export function EditorSideRail({ bodyMD }: { bodyMD: string }) {
   const xref = countCrosslinks(bodyMD);
   return (
-    <div className="flex flex-col gap-4 sticky top-[80px]">
+    <div className="flex flex-col gap-4 sticky top-20">
       <CrosslinksCard xref={xref} />
       <KeyboardCard />
     </div>
@@ -26,9 +29,9 @@ export function EditorSideRail({ bodyMD }: { bodyMD: string }) {
 function CrosslinksCard({ xref }: { xref: { outgoing: string[]; count: number } }) {
   const t = useTranslations('adminCorpus.sideRail');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
+    <div className={CARD}>
       <div className="sm-smallcaps mb-2">{t('crosslinks')}</div>
-      <div className="mono text-[10px] tracking-[0.06em] text-(--color-muted) mb-1.5">
+      <div className="mono text-meta tracking-[0.06em] text-(--color-muted) mb-2">
         {t('outgoing', { count: xref.count })}
       </div>
       <OutgoingList slugs={xref.outgoing} />
@@ -39,13 +42,13 @@ function CrosslinksCard({ xref }: { xref: { outgoing: string[]; count: number } 
 function OutgoingList({ slugs }: { slugs: readonly string[] }) {
   const t = useTranslations('adminCorpus.sideRail');
   return slugs.length === 0 ? (
-    <div className="mono text-[10.5px] text-(--color-faint)">
+    <div className="mono text-meta text-(--color-faint)">
       {t('noneYet')}
     </div>
   ) : (
     <div className="flex flex-col gap-1">
       {slugs.map((s, i) => (
-        <div key={`${s}-${i}`} className="mono text-[11px] text-(--color-ink)">[[{s}]]</div>
+        <div key={`${s}-${i}`} className="mono text-meta text-(--color-ink)">[[{s}]]</div>
       ))}
     </div>
   );
@@ -54,9 +57,9 @@ function OutgoingList({ slugs }: { slugs: readonly string[] }) {
 function KeyboardCard() {
   const t = useTranslations('adminCorpus.sideRail');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
+    <div className={CARD}>
       <div className="sm-smallcaps mb-2">{t('keyboard')}</div>
-      <div className="mono text-[10.5px] text-(--color-muted) tracking-[0.04em] leading-[1.95]">
+      <div className="mono text-meta text-(--color-muted) tracking-[0.04em] flex flex-col gap-2">
         <Row keys="/" label={t('keyInsertBlock')} />
         <Row keys="[[" label={t('keyCrossLinkPicker')} />
         <Row keys="⌘V" label={t('keyPasteImage')} />
@@ -70,7 +73,7 @@ function KeyboardCard() {
 function Row({ keys, label }: { keys: string; label: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className="inline-block min-w-[28px] text-center border border-(--color-rule) rounded-[2px] px-1 py-0.5 text-[9.5px] text-(--color-ink) bg-(--color-paper)">
+      <span className="inline-block min-w-8 text-center border border-(--color-rule) rounded-[2px] px-1 text-meta text-(--color-ink) bg-(--color-paper)">
         {keys}
       </span>
       <span>{label}</span>

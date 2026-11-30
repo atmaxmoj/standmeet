@@ -75,21 +75,26 @@ function mountMenu(
   state: SlashStorage, props: SuggestionProps<SlashItem, SlashCommandProps>,
 ): void {
   state.renderer = new ReactRenderer(SlashMenu, {
-    props: { items: props.items, command: props.command },
+    // The menu also gets the editor, to point the editor element at the picked row.
+    props: { items: props.items, command: props.command, editor: props.editor },
     editor: props.editor,
   });
-  state.popup = createPopup(state.renderer.element, props.clientRect);
+  state.popup = createPopup(state.renderer.element, props.clientRect, props.editor.view.dom);
 }
 
+// The menu mounts inside the editor's <dialog> when there is one: a modal dialog sits in the top
+// layer, so a menu on <body> would render under it and never take a click. Fixed positioning keeps
+// the dialog's scroller from clipping it.
 function createPopup(
-  content: Element, clientRect: SuggestionProps<SlashItem, SlashCommandProps>['clientRect'],
+  content: Element, clientRect: SuggestionProps<SlashItem, SlashCommandProps>['clientRect'], editorDom: Element,
 ): TippyInstance | null {
   if (!clientRect) return null;
   const fn = clientRect;
   const getRect = () => fn() ?? new DOMRect();
   return tippy('body', {
     getReferenceClientRect: getRect,
-    appendTo: () => document.body,
+    appendTo: () => editorDom.closest('dialog') ?? document.body,
+    popperOptions: { strategy: 'fixed' },
     content,
     showOnCreate: true,
     interactive: true,
@@ -101,7 +106,7 @@ function createPopup(
 function updateMenu(
   state: SlashStorage, props: SuggestionProps<SlashItem, SlashCommandProps>,
 ): void {
-  state.renderer?.updateProps({ items: props.items, command: props.command });
+  state.renderer?.updateProps({ items: props.items, command: props.command, editor: props.editor });
   if (props.clientRect) {
     const fn = props.clientRect;
     state.popup?.setProps({ getReferenceClientRect: () => fn() ?? new DOMRect() });

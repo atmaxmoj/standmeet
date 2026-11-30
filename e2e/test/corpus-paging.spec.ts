@@ -73,7 +73,10 @@ function seedCorpus(): void {
   execSQL(`${one(WIKI_CHILD, 'wiki', 'Cross Page Child', '1 day', ', parent_id', `, '${WIKI_PARENT}'`)}`);
   execSQL(one(WIKI_OLD, 'wiki', 'Picker Target Wiki', '2 days'));
   execSQL(filler('raw'));
-  execSQL(one(RAW_FLAGGED, 'raw', '', '1 day', ', flagged_private', ', true'));
+  // The inbox has no "flagged private" tab any more (everything in it is already only-you); its tabs
+  // are "not sorted yet" · "turned into notes" · "all". So the old row is one that was turned into a
+  // note (promoted_to), which only the "turned into notes" tab narrows to.
+  execSQL(one(RAW_FLAGGED, 'raw', '', '1 day', ', flagged_private, promoted_to', `, true, '${WIKI_OLD}'`));
   execSQL(filler('output'));
   execSQL(filler('subjectivity'));
   execSQL(one(SUBJ_OLD, 'subjectivity', 'Old Subjectivity Note', '1 day'));
@@ -83,18 +86,20 @@ function seedCorpus(): void {
 
 async function rawFlagged(page: Page): Promise<void> {
   await gotoAdminSection(page, 'raw');
-  await page.getByRole('button', { name: /flagged private/i }).click();
-  await expect(page.getByTestId(`raw-row-${RAW_FLAGGED}`), 'the flagged note is 56th newest').toBeVisible();
+  await page.getByRole('button', { name: /turned into notes/i }).click();
+  await expect(page.getByTestId(`raw-row-${RAW_FLAGGED}`), 'the turned-into-a-note item is 56th newest').toBeVisible();
 }
 
 async function wikiCrossPageChild(page: Page): Promise<void> {
   await gotoAdminSection(page, 'wiki');
   await page.getByTestId('corpus-view-grid').click();
-  let asked = '';
-  page.on('dialog', (d) => { asked = d.message(); void d.dismiss(); });
+  // A delete goes to the trash and does not ask first: the toast says what went with it.
   await page.getByTestId(`wiki-delete-${WIKI_PARENT}`).click();
-  await expect.poll(() => asked, { timeout: 5_000 }).not.toBe('');
-  expect(asked, 'the child is on page 2, the warning must still count it').toMatch(/also deletes/i);
+  await expect(page.getByTestId('toaster'), 'the child is on page 2, the warning must still count it')
+    .toContainText(/note under it goes too/i, { timeout: 5_000 });
+  // Undo it: the specs below count this genre's rows (the delete used to be dismissed at its dialog).
+  await page.getByTestId('toast-action').click();
+  await expect(page.getByTestId(`wiki-row-${WIKI_PARENT}`)).toBeVisible();
 }
 
 async function wikiParentSearch(page: Page): Promise<void> {
@@ -129,7 +134,8 @@ async function subjectivityGrid(page: Page): Promise<void> {
 
 async function writingParentSearch(page: Page): Promise<void> {
   await gotoAdminSection(page, 'writings');
-  await page.getByRole('button', { name: /new writing/i }).click();
+  await page.getByRole('button', { name: /new essay/i }).click();
+  await page.getByTestId('writing-field-more').click();
   const parent = page.getByTestId('writing-field-parent');
   await expect(parent.locator(`option[value="${WRITING_OLD}"]`), 'page 1 of the picker is the newest 50')
     .toHaveCount(0);

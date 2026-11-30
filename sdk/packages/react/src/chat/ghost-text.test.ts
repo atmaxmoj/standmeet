@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { tabAccept } from './ghost-text.js';
+import { dispatchGhostKey, tabAccept } from './ghost-text.js';
 
 const base = {
   value: '',
@@ -43,5 +43,23 @@ describe('tabAccept — what Tab fills', () => {
   it('blocked (pending / exhausted) → null, never fills', () => {
     expect(tabAccept({ ...base, blocked: true, ghost: 'g' })).toBeNull();
     expect(tabAccept({ ...base, blocked: true, ghost: null })).toBeNull();
+  });
+});
+
+describe('dispatchGhostKey — which key takes the ghost', () => {
+  const press = (key: string, shiftKey: boolean) => {
+    const taken: string[] = [];
+    let prevented = false;
+    const e = { key, shiftKey, preventDefault: () => { prevented = true; } };
+    dispatchGhostKey(e as unknown as Parameters<typeof dispatchGhostKey>[0], 'g?', { onAccept: (g) => taken.push(g) });
+    return { taken, prevented };
+  };
+
+  it('Tab takes the ghost and keeps focus in the field', () => {
+    expect(press('Tab', false)).toEqual({ taken: ['g?'], prevented: true });
+  });
+
+  it('Shift+Tab leaves the field: no take, browser default', () => {
+    expect(press('Tab', true)).toEqual({ taken: [], prevented: false });
   });
 });

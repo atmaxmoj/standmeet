@@ -38,7 +38,7 @@ import { seedPublicWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { callTool, initMCP } from '@/fixtures/mcp';
 import { scriptMockReplyText } from '@/fixtures/mock-llm-script';
-import { enterCodeSession, openReader } from '@/fixtures/navigate';
+import { ADMIN_NAV_SLUGS, adminNavPlace, enterCodeSession, openReader } from '@/fixtures/navigate';
 
 const SHOTS = path.join(process.cwd(), 'manual-runs', 'mobile-sweep');
 const ROUTES_ROOT = path.join(process.cwd(), '..', 'app', 'src', 'app');
@@ -278,22 +278,32 @@ async function sweepAdminSections(adminPage: Page): Promise<string[]> {
   await toggle.click();
   await shoot(adminPage, 'admin-00b-nav-drawer');
 
-  const slugs = await adminPage.evaluate(() =>
-    [...document.querySelectorAll('[data-testid^="admin-nav-"]')]
-      .map((e) => e.getAttribute('data-testid')!.replace('admin-nav-', ''))
-      .filter((s) => s !== '' && s !== 'toggle'));
+  // The drawer lists a group's sections only while that group is open, so the walk goes group by
+  // group: its head first (that lands on the group's first section), then the section itself.
+  // The slugs come from the fixture's mirror of nav.ts.
+  const slugs = [...ADMIN_NAV_SLUGS];
+  // The drawer collapses itself after a click (correct behavior on switching sections), so it
+  // needs to be pulled open again every time.
+  const openDrawer = async () => {
+    if (!(await adminPage.getByTestId('admin-nav-group-today').isVisible())) await toggle.click();
+  };
 
   let i = 1;
   for (const slug of slugs) {
     const n = String(i).padStart(2, '0');
     i += 1;
-    // The drawer collapses itself after a click (correct behavior on switching
-    // sections), so it needs to be pulled open again every time.
-    const openIfClosed = (await adminPage.getByTestId(`admin-nav-${slug}`).isVisible())
-      ? Promise.resolve()
-      : toggle.click();
-    await openIfClosed;
-    await adminPage.getByTestId(`admin-nav-${slug}`).click();
+    const place = adminNavPlace(slug);
+    await openDrawer();
+    await adminPage.getByTestId(`admin-nav-group-${place.group}`).click();
+    // A tap on a group with several sections only opens it and leaves the drawer up, so the owner
+    // can pick one; the tap on the section is the navigation and closes the drawer. A group that is
+    // itself a page (today) has no item: its head is the link and already closed the drawer.
+    const item = adminPage.getByTestId(`admin-nav-${slug}`);
+    if ((await item.count()) > 0) {
+      await openDrawer();
+      if (!(await item.isVisible())) await adminPage.getByTestId('admin-nav-advanced').locator('summary').click();
+      await item.click();
+    }
     // Arrived at this section, and its own data has finished loading -- `shoot`'s
     // internal settle call covers the second half of that.
     await adminPage.waitForURL(new RegExp(`/admin/${slug}$`));

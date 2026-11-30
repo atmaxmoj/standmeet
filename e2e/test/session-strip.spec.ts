@@ -7,8 +7,8 @@
 //      SessionStrip appears: the code label + a 0/MAX turns gauge. The ?code= on the URL
 //      is removed immediately after being absorbed.
 //   2. SessionStrip stays sticky across surfaces (root / writings).
-//   3. A bad code -> the name picker -> submitting gets 401 -> falls back to public, the
-//      strip does not render.
+//   3. A bad code -> refused before any name is asked, the visitor is told why -> continues
+//      as a public one, the strip does not render.
 
 import { test, expect } from '@/fixtures/test';
 import type { APIRequestContext, Playwright } from '@playwright/test';
@@ -52,15 +52,16 @@ test.describe('SessionStrip · gauge / cross-surface / invalid', () => {
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
     });
 
-  test('invalid code → picker → submit fails (401) → no strip (public tier)',
+  // A refused code is refused before any name is asked (9cd663dfd) and is never a silent switch
+  // (de8b865ce): the visitor is told why and chooses to go on as a public one.
+  test('invalid code → told it does not open → continue → no strip (public tier)',
     async ({ page }) => {
       await openReader(page, '/');
       await page.evaluate(() => window.localStorage.clear());
       await openReader(page, '/?code=BOGUS-XYZ');
       await expect.poll(() => page.url(), { timeout: 3_000 }).not.toMatch(/[?&]code=/);
-      const skip = page.getByTestId('visitor-name-skip');
-      await expect(skip).toBeVisible({ timeout: 5_000 });
-      await skip.click();
+      await expect(page.getByTestId('visitor-code-closed')).toBeVisible({ timeout: 15_000 });
+      await page.getByTestId('visitor-code-closed-continue').click();
       await expect(page.getByTestId('session-strip')).toHaveCount(0, { timeout: 5_000 });
     });
 });

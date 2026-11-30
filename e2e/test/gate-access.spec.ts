@@ -44,7 +44,7 @@ test.describe('visitor uses a gate code to enter a private page', () => {
 
   test('typing code on /<handle>/gate lands visitor on that code’s /c/<slug>',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await expect(page.getByTestId('code-panel')).toBeVisible();
       await page.getByTestId('gate-code').fill(CODE);

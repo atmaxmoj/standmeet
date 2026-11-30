@@ -13,6 +13,7 @@
 // deletable, exactly the "standalone upload (no holder)" row of the design's test matrix.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -42,7 +43,7 @@ test.describe('Resources → Assets · the owner uploads straight into the pool'
   test('picking a file adds it to the pool grid, and it is immediately deletable', async ({
     adminPage: page,
   }) => {
-    await page.getByTestId('admin-nav-assets').click();
+    await (await revealAdminNavItem(page, 'assets')).click();
     // starts empty — a fresh owner has never uploaded (proves the card below came from THIS upload)
     await expect(page.getByTestId('assets-empty')).toBeVisible({ timeout: 15_000 });
 

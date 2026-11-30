@@ -34,24 +34,25 @@ test.describe('discarding a draft removes it from the list (Q0)', () => {
       const card = page.getByTestId('draft-card');
       await expect(card).toHaveCount(1);
 
-      // Clicking discard opens the confirm modal (it must NOT delete straight away).
+      // Discard asks nothing: the card leaves at once and a toast offers RESTORE. The DELETE is only
+      // sent when that toast runs out, so the draft still exists on the backend meanwhile.
       await page.getByTestId(`draft-discard-${id}`).click();
-      await expect(page.getByTestId('draft-discard-modal')).toBeVisible();
-      await expect(card, 'still there until confirmed').toHaveCount(1);
+      await expect(card, 'the card leaves the list at once').toHaveCount(0);
+      const toast = page.getByTestId('toast-success').filter({ hasText: /discarded/i });
+      await expect(toast).toBeVisible();
+      const early = await api.get(`${BACKEND}/api/admin/drafts/${id}`, { headers: { 'X-Csrftoken': csrf } });
+      expect(early.status(), 'not deleted while the restore toast is up').toBe(200);
 
-      // Cancelling leaves it be.
-      await page.getByTestId('draft-discard-cancel').click();
-      await expect(page.getByTestId('draft-discard-modal')).toHaveCount(0);
-      await expect(card).toHaveCount(1);
+      // Restore brings the card back.
+      await toast.getByTestId('toast-action').click();
+      await expect(card, 'restore brings the card back').toHaveCount(1);
 
-      // Confirming deletes it → the row leaves the list.
+      // Discard again and let the toast run out → the DELETE is sent and the draft is gone for good.
       await page.getByTestId(`draft-discard-${id}`).click();
-      await page.getByTestId('draft-discard-confirm').click();
-      await expect(card, 'the discarded draft is gone from the list').toHaveCount(0);
-
-      // And it's really gone server-side (idempotent DELETE already applied): the detail 404s.
-      const detail = await api.get(`${BACKEND}/api/admin/drafts/${id}`, { headers: { 'X-Csrftoken': csrf } });
-      expect(detail.status(), 'the draft no longer exists on the backend').toBe(404);
+      await expect(card).toHaveCount(0);
+      await expect.poll(async () => (
+        await api.get(`${BACKEND}/api/admin/drafts/${id}`, { headers: { 'X-Csrftoken': csrf } })
+      ).status(), { timeout: 40_000, message: 'the draft no longer exists on the backend' }).toBe(404);
       await api.dispose();
     });
 });

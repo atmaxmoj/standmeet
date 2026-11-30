@@ -1,6 +1,22 @@
 {
+  "editorToolbar": {
+    "bold": "bold",
+    "italic": "italic",
+    "strike": "strikethrough",
+    "code": "code",
+    "link": "link",
+    "linkLabel": "Link address",
+    "linkApply": "apply",
+    "linkBad": "Start the address with https://, http:// or mailto:."
+  },
+  "formCheck": {
+    "bodyRequired": "Write something first.",
+    "assetKind": "kind of file"
+  },
+  "tree": { "open": "open {name}", "close": "close {name}" },
   "view": { "tree": "ट्री", "grid": "ग्रिड", "groupLabel": "सूची दृश्य" },
   "assets": {
+    "fileRefused": "That file was not accepted. It must be a PNG, JPEG, GIF, WebP or AVIF image, an MP4 or WebM video, or a PDF, and what is inside must match its type.",
     "reuseToggle": "पूल से पुनः उपयोग करें",
     "reuseHide": "पूल छिपाएँ",
     "poolEmpty": "आपके पूल में कोई अन्य एसेट नहीं",
@@ -50,13 +66,18 @@
     "body": "body",
     "tagsLabel": "tags (comma-separated)",
     "noneRoot": "— none (root) —",
-    "deleteX": "delete ×"
+    "deleteX": "delete",
+    "needBoth": "Add a title and some words to save.",
+    "needTitle": "Add a title to save.",
+    "needBody": "Write some words to save."
   },
   "form": {
     "title": "title",
     "parent": "parent node (optional)",
     "parentSearch": "शीर्षक से खोजें",
-    "entryHeading": "the note itself (body, files, tags)"
+    "entryHeading": "the note itself (body, files, tags)",
+    "moreAll": "more: cover line, colour, tags",
+    "moreTags": "more: tags"
   },
   "seoEditor": {
     "heading": "public landing (url is tree-derived from the title)",
@@ -76,43 +97,44 @@
     "empty": "No wiki entries yet. Use + new entry, promote from /admin/raw, or call MCP <tool>promote_to_wiki</tool>.",
     "dotPublic": "● public",
     "dotPrivate": "● private",
-    "edit": "edit ↗",
-    "promoteToOutput": "promote → output ↗",
-    "viewLive": "view ↗"
+    "edit": "edit",
+    "promoteToOutput": "promote → output",
+    "viewLive": "view"
   },
   "output": {
     "slugPath": "/output/'<'slug>",
     "intro": "Outputs are public-facing artifacts assembled from your wiki entries — downloadable PDFs, standalone web essays, investor decks. Each gets its own SEO landing at <code>{slugPath}</code>. Three visibilities: <ink>public</ink> (open to anyone, in sitemap), <amber>unlisted</amber> (only visible with a code), <violet>private</violet> (specific code scopes only, never indexed).",
-    "newPdf": "+ pdf lead-magnet",
-    "newEssay": "+ web essay",
+    "newOutput": "new output",
     "empty": "No output entries yet. Use + new output, promote from /admin/wiki, or call MCP <tool>promote_wiki_to_output</tool>.",
     "coverKicker": "output · {visibility}",
     "views": "0 views",
     "downloads": "0 downloads",
     "pathPrefix": "/output/",
     "edit": "edit",
-    "previewLive": "preview ↗"
+    "previewLive": "preview"
   },
   "raw": {
     "untitled": "(untitled)",
     "quickDump": "quick dump",
     "dumpHint": "paste a thought · then promote",
     "dumpOrigin": "admin · or mcp",
+    "dumpSource": "source (optional)",
+    "dumpSourceMcp": "your AI",
     "dumping": "dumping…",
-    "dump": "dump ↵",
+    "dump": "dump",
     "unindexedHint": "raw stays unindexed until promoted",
     "empty": "No raw entries yet. Push one from an MCP client (raw_dump tool).",
     "flaggedPrivateBadge": "· flagged private",
-    "promoteToWiki": "promote → wiki ↗",
+    "promoteToWiki": "promote → wiki",
     "edit": "edit",
     "delete": "delete",
     "flaggedPrivateField": "flagged private (excluded from public chat)"
   },
   "writings": {
-    "newWriting": "＋ new writing",
+    "newWriting": "+ new writing",
     "intro": "Owner-curated writings. Use the block editor below — type `/` for a block menu, or hand off to Claude via the `writing_create` MCP tool. Saved as canonical markdown either way.",
     "composer": "composer · {slug}",
-    "backToList": "← back to list",
+    "backToList": "back to list",
     "empty": "No writings yet.",
     "coverHue": "cover hue",
     "hueAmber": "amber",
@@ -120,16 +142,16 @@
     "hueAcid": "acid",
     "parent": "parent (reader tree)",
     "currentParent": "वर्तमान पैरेंट",
-    "publishImmediately": "publish immediately",
+    "publishImmediately": "put on your page",
     "coverImage": "cover image (optional)",
     "chooseCover": "choose an image",
     "noImg": "no img",
     "clear": "clear"
   },
   "obsidianBar": {
-    "export": "↓ export to Obsidian",
+    "export": "export to Obsidian",
     "importing": "importing…",
-    "import": "↑ import from Obsidian",
+    "import": "import from Obsidian",
     "working": "working…",
     "result": "{created} new · {updated} updated · {deleted} deleted · {skipped} skipped",
     "errors": "· {count, plural, one {# error} other {# errors}}"
@@ -149,7 +171,9 @@
     "manualMode": "○ manual mode",
     "importExport": "import / export",
     "help": "Import picks your Obsidian vault folder (wiki / subjectivity / raw / writings) and upserts the matching corpus notes by their vault path. Export downloads your corpus as a vault of markdown + frontmatter.",
-    "noSync": "No live sync, no file watcher — these two actions are the whole mechanism, and neither runs unless you run it."
+    "noSync": "No live sync, no file watcher — these two actions are the whole mechanism, and neither runs unless you run it.",
+    "neverImported": "never imported",
+    "lastImport": "last import · {date} · {new} new · {updated} updated · {deleted} deleted · {skipped} unchanged"
   },
   "kicker": {
     "raw": "कॉर्पस · इनबॉक्स",
@@ -168,7 +192,9 @@
     "drafts": "{n} ड्राफ्ट"
   },
   "action": {
-    "create": "बनाएं",
+    "createEssay": "create essay",
+    "createNote": "create note",
+    "createOutput": "create output",
     "promote": "प्रमोट करें",
     "saveEntry": "प्रविष्टि सहेजें"
   },
@@ -200,6 +226,7 @@
     "fieldSlug": "slug",
     "fieldTitle": "शीर्षक",
     "fieldExcerpt": "अंश",
+    "moreCoverListing": "cover and listing",
     "fieldCoverHeadline": "कवर हेडलाइन",
     "fieldTags": "टैग",
     "coverPreviewAlt": "कवर पूर्वावलोकन",
@@ -230,6 +257,7 @@
     "placeholder": "क्या सोच रहे हैं? Markdown चलता है।",
     "poolShow": "+ लाइब्रेरी से चित्र",
     "poolHide": "लाइब्रेरी छिपाएँ",
+    "poolLabel": "image from your files",
     "submit": "पोस्ट करें",
     "rolesLabel": "इन भूमिकाओं को दिखे",
     "vis": { "private": "निजी", "public": "सार्वजनिक", "roles": "भूमिकाएँ" },
@@ -244,7 +272,8 @@
     "confirmDelete": "यह पोस्ट हटाएँ? यह 90 दिन ट्रैश में रहती है, जहाँ से आप इसे वापस ला सकते हैं।",
     "posted": "पोस्ट हो गई",
     "deleted": "पोस्ट हटाई गई",
-    "trashGroup": "पोस्ट"
+    "trashGroup": "पोस्ट",
+    "pickCodes": "Pick which codes can read it."
   },
   "trash": {
     "kicker": "corpus · हटाए गए",
@@ -268,5 +297,86 @@
   "savedLine": {
     "saved": "सहेजा गया",
     "savedUnpinned": "सहेजा गया — अप्रकाशित करने से इसे {sections} से भी हटा दिया गया"
+  },
+  "reach": {
+    "heading": "who can read",
+    "me": "only me",
+    "codes": "people with a code",
+    "all": "everyone",
+    "codesLine": "People holding a code can read it.",
+    "keepOutHint": "To keep one code out of it, open that code's card in <link>codes</link> and use “keep out of this code”.",
+    "allLine": "Anyone can ask about it, without a code, and read it on your page.",
+    "more": "more"
+  },
+  "notes": {
+    "subtitle": "Your AI answers from these. Each note says who can read it.",
+    "saved": "Saved <i>{title}</i>. Ask your page about it to see whether your AI uses it.",
+    "askAsVisitor": "see it as a visitor",
+    "done": "done",
+    "loading": "loading your notes…",
+    "opening": "opening the note…",
+    "all": "all {n}",
+    "allPlain": "all",
+    "tierCount": "{tier} {n}",
+    "colNote": "note",
+    "tags": "tags",
+    "footnote": "A note can reach further than the note above it: one that everyone can read stays readable under a note only people with a code can read. When that happens, the row says so.",
+    "further": "reaches further than the note above it",
+    "errorTitle": "Your notes didn't load.",
+    "errorBody": "Your notes are safe; the page couldn't reach them. Reload to try again.",
+    "emptyTitle": "No notes yet.",
+    "underIt": "{n} under it",
+    "written": "written {date}",
+    "delete": "delete"
+  },
+  "inbox": {
+    "subtitle": "What you jotted down and haven't sorted yet.",
+    "intro": "Only you can read what's here, and your AI doesn't use it. When something is ready, turn it into a note and choose who can read it. Leaving things here is fine.",
+    "emptyTitle": "Your inbox is empty.",
+    "promoteLead": "Give it a title. The note starts as <b>people with a code</b>; you can change who can read it in notes.",
+    "fromAI": "saved by your AI",
+    "fromObsidian": "from Obsidian · {path}",
+    "fromHere": "written here",
+    "alreadyNote": "already a note",
+    "seeNotes": "see notes",
+    "fromOther": "from {source}"
+  },
+  "states": {
+    "failedBody": "Nothing is lost; the page couldn't reach it. Reload to try again.",
+    "outputsFailed": "Your outputs didn't load.",
+    "thinkFailed": "These didn't load.",
+    "thinkEmpty": "Nothing here yet.",
+    "outputsEmpty": "No outputs yet.",
+    "thinkReach": "who can read: <b>only me</b> · your AI uses it to answer",
+    "obsidianNote": "A note that disappears from your Obsidian folder lands here on the next import, so nothing vanishes without a trace.",
+    "kind": {
+      "wiki": "note",
+      "raw": "inbox",
+      "output": "output",
+      "subjectivity": "how I think",
+      "writing": "essay",
+      "post": "post"
+    }
+  },
+  "essays": {
+    "intro": "Long writing for people to read. Each essay has two things of its own: is it finished, and who can read it.",
+    "empty": "No essays yet. Write the first one, or ask Claude to write one for you.",
+    "finished": "state",
+    "whoCanRead": "who can read",
+    "state": {
+      "draft": "draft",
+      "onPage": "on your page"
+    },
+    "tier": {
+      "onlyMe": "only me",
+      "code": "people with a code",
+      "everyone": "everyone"
+    },
+    "draftWhy": "Nobody else can read a draft, not even with a code.",
+    "afterPublish": "When it goes on your page: {tier}.",
+    "everyoneWhy": "Anyone who finds your page can read all of it.",
+    "teaserLabel": "Without a code, they read:",
+    "noTeaser": "You have not written what they read instead. They see the title and a line saying it needs a code.",
+    "accessNote": "Who can read it stays {tier} when you save. Saving changes only what you changed."
   }
 }

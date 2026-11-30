@@ -64,6 +64,7 @@ test.describe('owner sets quotas on access code and revokes it', () => {
       await issueSession(request, { handle: OWNER.handle, code: USED_CODE, visitor_name: 'Sam' });
 
       await page.reload();
+      await openCard(page, USED_CODE);
       const line = page.getByTestId(`code-quotas-${USED_CODE}`);
       await expect(line, '两个人进来之后，配额行说得出用了几个名额').toContainText('2 / 5');
     });
@@ -73,7 +74,7 @@ async function editQuotas(
   page: Page, code: string, sessions: string, turns: string,
 ): Promise<void> {
   // click the card's "edit" Btn (unique kind=outline / text=edit on this card).
-  const card = page.getByTestId(`code-card-${code}`);
+  const card = await openCard(page, code);
   await card.getByRole('button', { name: 'edit', exact: true }).click();
   await page.getByTestId('code-max-members').fill(sessions);
   await page.getByTestId('code-max-turns').fill(turns);
@@ -94,22 +95,36 @@ async function createCodeWithQuotas(
   await page.getByTestId('code-input').fill(code);
   await page.getByTestId('code-label').fill(label);
   await page.getByTestId('code-max-members').fill(sessions);
+  // Questions per person sits under the form's "limits" disclosure.
+  await page.getByTestId('code-form').locator('summary', { hasText: /^limits/ }).click();
   await page.getByTestId('code-max-turns').fill(turns);
   await page.getByTestId('code-create').click();
   await expect(page.getByTestId(`code-row-${code}`)).toBeVisible({ timeout: 5_000 });
 }
 
+// openCard —— a code is a collapsed row; its code is the toggle that opens the card (one at a time).
+async function openCard(page: Page, code: string) {
+  const toggle = page.getByTestId(`code-row-${code}`).getByRole('button', { name: code, exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  const card = page.getByTestId(`code-card-${code}`);
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  return card;
+}
+
 async function expectQuotaLineVisible(
   page: Page, code: string, sessions: string, turns: string,
 ): Promise<void> {
+  await openCard(page, code);
   const line = page.getByTestId(`code-quotas-${code}`);
   await expect(line).toBeVisible();
-  await expect(line).toContainText(`${sessions} names`);
-  await expect(line).toContainText(`${turns} turns`);
+  await expect(line).toContainText(`/ ${sessions} people`);
+  await expect(line).toContainText(`${turns} questions each`);
 }
 
 async function revokeCode(page: Page, code: string): Promise<void> {
   await page.getByTestId(`code-revoke-${code}`).click();
+  // Turning a code off cannot be undone, so it asks first.
+  await page.getByTestId('code-revoke-confirm-confirm').click();
   await expect(page.getByTestId(`code-revoke-${code}`)).toHaveCount(0, { timeout: 5_000 });
   // The create toast might not have dismissed yet, so filter for this specific
   // success toast by its text.
@@ -120,8 +135,8 @@ async function revokeCode(page: Page, code: string): Promise<void> {
 async function expectRevokedRow(page: Page, code: string): Promise<void> {
   // The list opens on active codes; a revoked one lives under the revoked filter.
   await page.getByTestId('codes-filter-revoked').click();
-  const card = page.getByTestId(`code-card-${code}`);
-  await expect(card).toContainText('revoked');
+  // The state is said once, on the row, in the word "turned off".
+  await expect(page.getByTestId(`code-row-${code}`)).toContainText('turned off');
 }
 
 async function expectRevokedSessionRejected(request: APIRequestContext): Promise<void> {

@@ -1,4 +1,15 @@
 {
+  "resumeEditor": {
+    "components": { "header": "Header", "summary": "Summary", "experience": "Experience", "education": "Education", "skillSet": "SkillSet", "social": "Social", "custom": "Custom" },
+    "root": { "accent": "Accent colour (#RRGGBB)", "fontScale": "Font size", "compact": "compact", "normal": "normal", "large": "large", "xLarge": "x-large", "paperSize": "Paper", "letter": "US Letter", "a4": "A4", "coverLetter": "Cover letter" },
+    "header": { "name": "Name", "email": "Email", "phone": "Phone", "location": "Location", "site": "Site", "codePicker": "Access code (QR)" },
+    "summary": { "text": "Summary" },
+    "experience": { "title": "Role", "company": "Company", "location": "Location", "start": "Start (YYYY-MM)", "end": "End (blank = present)", "bullets": "Bullets", "bullet": "Bullet" },
+    "education": { "school": "School", "degree": "Degree", "start": "Start", "end": "End" },
+    "skillSet": { "category": "Category", "items": "Items", "skill": "Skill" },
+    "social": { "kind": "Kind (github / linkedin / …)", "label": "Label", "handle": "Handle / URL" },
+    "custom": { "label": "Heading", "value": "Body", "kind": "Kind", "section": "section", "divider": "divider" }
+  },
   "sources": {
     "intro": "लूप यहाँ से लिस्टिंग खींचता है। Greenhouse / Lever / Ashby और एक दर्जन से अधिक ATS व रिमोट-जॉब फ़ीड समर्थित हैं। नीचे दिए फ़ॉर्म से एक रजिस्टर करें — फिर listings सेक्शन आपकी सोर्स से अपने-आप (या माँग पर) फ़ेच करता है। Claude वही काम MCP से भी कर सकता है।",
     "emptyKicker": "no sources registered",
@@ -8,7 +19,7 @@
     "kindLabel": "प्रकार",
     "labelLabel": "लेबल",
     "configLabel": "कॉन्फ़िग (JSON)",
-    "register": "रजिस्टर करें →",
+    "register": "रजिस्टर करें",
     "registered": "स्रोत रजिस्टर हुआ",
     "remove": "हटाएँ",
     "removed": "स्रोत हटाया गया",
@@ -18,7 +29,21 @@
     "stateNever": "कभी नहीं लाया गया",
     "stateFetched": "अंतिम · {date}",
     "stateFailed": "अंतिम प्रयास · {date} · विफल — {reason}",
-    "stateUnknownDate": "अज्ञात"
+    "stateUnknownDate": "अज्ञात",
+    "rejected": "That board's settings were not accepted. Check the marked field and try again.",
+    "missingField": "Fill in {field} to add this board.",
+    "configAdvanced": "advanced: the settings as JSON",
+    "configField": {
+      "company": "company (as in its jobs page address)",
+      "api_token": "API token",
+      "tenant": "company (as in its Workday address)",
+      "wd": "Workday server (e.g. wd5)",
+      "site": "careers site name",
+      "ats": "hiring system (e.g. greenhouse)",
+      "location": "location",
+      "sitemap": "sitemap address",
+      "feed_url": "feed address"
+    }
   },
   "screenAssistant": {
     "kicker": "नौकरियाँ · स्क्रीन सहायक",
@@ -50,7 +75,7 @@
     "emptyHint": "Ask Claude to draft a resume from a shortlisted job listing (MCP <code>resume.draft</code>) — it shows up here.",
     "metaUpdated": "updated {date}",
     "metaJob": "job · <ink>{job}</ink>",
-    "openComposer": "open composer →",
+    "openComposer": "open composer",
     "edit": "edit",
     "regenerate": "regenerate",
     "discard": "discard",
@@ -62,6 +87,7 @@
     "newCompany": "कंपनी",
     "newRole": "भूमिका",
     "newCreate": "ड्राफ़्ट बनाएँ",
+    "companyRequired": "Enter the company to create the draft.",
     "kicker": "नौकरियाँ · रिज़्यूमे ड्राफ़्ट",
     "titlePending": "{count} लंबित",
     "committed": "आवेदन सबमिट हो गया — रिज़्यूमे उसके एक्सेस कोड के साथ भेजा गया",
@@ -77,7 +103,8 @@
     "newFromDefault": "डिफ़ॉल्ट मास्टर",
     "newFromHint": "ड्राफ़्ट मास्टर की एक प्रति है: ड्राफ़्ट बदलने से मास्टर नहीं बदलता।",
     "defaultBadge": "डिफ़ॉल्ट",
-    "created": "ड्राफ़्ट बनाया गया"
+    "created": "ड्राफ़्ट बनाया गया",
+    "listHeading": "drafts · one day each"
   },
   "masters": {
     "heading": "मास्टर · कभी समाप्त नहीं होते",
@@ -106,7 +133,7 @@
     "renamed": "मास्टर का नाम बदला गया",
     "defaulted": "डिफ़ॉल्ट मास्टर सेट किया गया",
     "saved": "मास्टर सहेजा गया",
-    "saveAsMaster": "मास्टर बनाएँ ▾",
+    "saveAsMaster": "मास्टर बनाएँ",
     "saveAsMasterTitle": "इस ड्राफ़्ट को मास्टर के रूप में सहेजें",
     "saveAsMasterBody": "केवल रिज़्यूमे की सामग्री सहेजी जाती है — कोई नौकरी नहीं, कोई एक्सेस कोड नहीं। मास्टर कभी समाप्त नहीं होता।",
     "overwrite": "मास्टर “{name}” को बदलें",
@@ -114,11 +141,15 @@
     "saveAsNew": "नए मास्टर के रूप में सहेजें",
     "makeDefault": "डिफ़ॉल्ट बनाएँ (नए ड्राफ़्ट इसी से शुरू होंगे)",
     "saveConfirm": "मास्टर के रूप में सहेजें",
+    "nameRequired": "Give the new master a name to save it.",
     "savedAsMaster": "मास्टर के रूप में सहेजा गया",
     "badge": "मास्टर",
     "metaNever": "कभी समाप्त नहीं होता",
     "metaNeverDefault": "कभी समाप्त नहीं होता · डिफ़ॉल्ट",
-    "banner": "यह एक मास्टर है, किसी नौकरी से जुड़ा नहीं: यहाँ भेजना और एक्सेस कोड नहीं है। आवेदन करने के लिए पहले इससे एक ड्राफ़्ट बनाएँ।"
+    "banner": "यह एक मास्टर है, किसी नौकरी से जुड़ा नहीं: यहाँ भेजना और एक्सेस कोड नहीं है। आवेदन करने के लिए पहले इससे एक ड्राफ़्ट बनाएँ।",
+    "trashed": "“{name}” moved to the trash",
+    "restore": "restore",
+    "restored": "“{name}” is back"
   },
   "applications": {
     "searchPlaceholder": "कंपनी या भूमिका से खोजें…",
@@ -129,7 +160,7 @@
     "emptyHint": "Draft a resume from a shortlisted job listing, then send to commit it here.",
     "contact": "contact",
     "notes": "notes",
-    "open": "open ›",
+    "open": "open",
     "metaCommitted": "committed {date}",
     "metaSubmitted": "submitted {date}",
     "metaNotSubmitted": "submission not recorded",
@@ -153,12 +184,9 @@
     "followupCold": "ठंडी — दो याद दिलाने पर भी जवाब नहीं"
   },
   "detail": {
-    "kicker": "application · {id}",
-    "close": "close ✕",
-    "timeline": "timeline",
-    "contact": "contact",
-    "pingInChat": "ping in chat ↗",
-    "privateNotes": "private notes",
+    "changedTo": "to",
+    "kicker": "application · {id}",    "timeline": "timeline",
+    "contact": "contact",    "privateNotes": "private notes",
     "theirQuestions": "उनके सवाल",
     "gap": "आपके नोट्स में नहीं — लिख लें",
     "notesReadOnly": "read-only for now — nothing stores notes yet, so this box would lose whatever you typed",
@@ -173,8 +201,14 @@
     "status": "status",
     "footMeta": "committed {committedAt} · {method}",
     "withdraw": "withdraw",
+    "withdrawHint": "Withdraw this application. Its code is revoked, so the recruiter's link stops working.",
     "logUpdate": "log update",
-    "closeAction": "close"
+    "closeAction": "close",
+    "sentHead": "what you sent",
+    "sentLine": "A résumé made for {company} · {role}. The exact copy that went out is kept with this application.",
+    "backHead": "what came back",
+    "followHead": "when to follow up",
+    "notesHead": "your notes"
   },
   "resume": {
     "summary": "summary",
@@ -194,6 +228,28 @@
     "coverSigMeta": "continue the conversation · {url}"
   },
   "qr": {
-    "fallback": "qr…"
+    "fallback": "qr…",
+    "codeSelectLabel": "access code"
+  },
+  "flow": {
+    "next": "next",
+    "sourcesNone": "Add your first job board with the form below.",
+    "sourcesSome": "Your boards are set. Today's jobs fill from them every day.",
+    "sourcesCta": "see today's jobs",
+    "listingsNone": "Press fetch now to pull today's jobs from your boards.",
+    "listingsSome": "Pick one worth applying to and start a draft for it.",
+    "listingsCta": "start a draft",
+    "draftsNone": "Press + new draft to start your first résumé for a job.",
+    "draftsSome": "Open a draft, check it, and send it from there.",
+    "applicationsNone": "Nothing sent yet. Send a draft and it lands here.",
+    "applicationsNoneCta": "go to drafts",
+    "applicationsDue": "{count, plural, one {# application needs a follow-up — it is marked below.} other {# applications need a follow-up — they are marked below.}}",
+    "applicationsSome": "When one becomes an interview, get interview help ready.",
+    "applicationsCta": "interview help",
+    "assistantNone": "Download the desktop app and start a session before your call.",
+    "assistantSome": "Cards stream here live while the call runs. Keep this page open on your phone."
+  },
+  "intro": {
+    "what": "Job search finds openings on the boards you choose, drafts a résumé for each one you pick, and keeps track of what you sent and what came back."
   }
 }

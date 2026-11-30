@@ -3,14 +3,19 @@
    inline style, `--cover-img` (Cover.tsx pairs it with an eslint-disable);
    every other dimension switches via data-attributes. */
 
+/* overflow stays visible: with it, an aspect-ratio box grows to fit flowing content (the narrow
+   layout below); the image, veil and lock layers are all inset: 0, so nothing spills out. */
 .cover {
   position: relative;
-  overflow: hidden;
   border: 1px solid var(--color-rule);
   aspect-ratio: 21 / 9;
   container-type: inline-size;
   background-color: var(--color-surface, #ECE6D8);
   background-image: var(--cover-gradient);
+  /* --cover-inset —— words start one column + one gutter in, on a column line of the page grid.
+     ponytail: capped at 16cqi so a small card (WritingCards) keeps room for its headline; there the
+     inset is proportional, not on a column line. */
+  --cover-inset: min(calc(var(--grid-col) + var(--grid-gutter)), 16cqi);
 }
 
 .cover[data-hue="amber"] {
@@ -70,18 +75,24 @@
 
 .rule {
   position: absolute;
-  left: 6%; right: 6%; top: 50%;
+  left: var(--cover-inset); right: var(--cover-inset); top: 50%;
   height: 1px;
   background: var(--color-rule);
 }
 
+/* --cover-band —— the top and bottom corner bands that hold the tag and the number: 16px in,
+   one 16px meta line, 16px clear. The headline and the sub start outside them, so a tag never
+   sits on the headline and the number never sits on the sub. */
+.cover { --cover-band: 48px; }
+
 .headline {
   position: absolute;
-  top: 14%; left: 6%; max-width: 76%;
+  top: max(14%, var(--cover-band)); left: var(--cover-inset); max-width: calc(100% - 2 * var(--cover-inset));
   font-family: var(--font-serif);
   /* --fit-cqi is computed by the component from text length (see fitCqi in
-     Cover.tsx); falls back to the original 11cqi when unset. */
-  font-size: clamp(20px, calc(var(--fit-cqi, 11) * 1cqi), 96px);
+     Cover.tsx); falls back to the original 11cqi when unset. The floor is the scale's lead step;
+     between floor and ceiling the size is fitted to the box (cover art, not running text). */
+  font-size: clamp(var(--text-lead), calc(var(--fit-cqi, 11) * 1cqi), 96px);
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 0.92;
@@ -90,37 +101,61 @@
 
 .sub {
   position: absolute;
-  bottom: 14%; right: 6%; max-width: 70%;
+  bottom: max(14%, var(--cover-band)); right: var(--cover-inset); max-width: calc(100% - 2 * var(--cover-inset));
   text-align: right;
   font-family: 'Newsreader', serif;
   font-style: italic;
   /* Same as above. This is the field where that one essay overflowed its box:
      a 125-character excerpt at 64px overflowed from the top and got clipped. */
-  font-size: clamp(15px, calc(var(--fit-cqi, 7.5) * 1cqi), 64px);
+  font-size: clamp(var(--text-small), calc(var(--fit-cqi, 7.5) * 1cqi), 64px);
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 0.92;
   color: var(--color-muted);
 }
 
+/* The tag and the number sit in the corner bands (16px from the edges), not on the column line:
+   on the column line they ran into the headline and the sub (B1). */
 .tag {
   font-family: var(--font-mono);
   position: absolute;
-  top: 14px; left: 14px;
+  top: 16px; left: 16px;
   text-transform: uppercase;
   color: var(--color-muted);
-  font-size: clamp(8px, 1.4cqi, 11px);
+  font-size: var(--text-meta);
   letter-spacing: 0.18em;
 }
 
 .number {
   font-family: var(--font-mono);
   position: absolute;
-  bottom: 14px; left: 14px;
+  bottom: 16px; left: 16px;
   text-transform: uppercase;
   color: var(--color-faint);
-  font-size: clamp(8px, 1.4cqi, 11px);
+  font-size: var(--text-meta);
   letter-spacing: 0.16em;
+}
+
+/* A narrow cover (a phone, a small card) is too short for a headline and a sub placed at fixed
+   heights: they ran into each other. There the words flow top to bottom between the two corner
+   bands, and the cover grows to fit them. */
+/* Wide: the wrapper adds no box, so the headline and sub are placed against the cover itself. */
+.inner { display: contents; }
+
+@container (max-width: 559.98px) {
+  .inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: var(--cover-band) var(--cover-inset);
+  }
+  .headline, .sub {
+    position: static;
+    max-width: none;
+  }
+  .sub { text-align: left; }
+  .rule { display: none; }
 }
 
 .lockOverlay {

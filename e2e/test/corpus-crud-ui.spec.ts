@@ -54,7 +54,8 @@ async function createWikiViaUI(page: Page): Promise<void> {
   await page.getByTestId('wiki-create-body').fill(WIKI_BODY);
   await page.getByTestId('wiki-create-submit').click();
   await expect(page.getByTestId('wiki-list')).toBeVisible();
-  await expect(page.getByText(WIKI_TITLE, { exact: false })).toBeVisible();
+  // The title is in the list's heading and again in the saved receipt: name the heading.
+  await expect(page.getByRole('heading', { name: WIKI_TITLE })).toBeVisible();
 }
 
 async function promoteWikiToOutputViaUI(page: Page): Promise<void> {
@@ -62,11 +63,11 @@ async function promoteWikiToOutputViaUI(page: Page): Promise<void> {
   // title, then chain into its promote button.
   const row = page.locator('[data-testid^="wiki-row-"]', { hasText: WIKI_TITLE });
   await expect(row).toBeVisible();
-  await row.getByRole('button', { name: /promote → output/i }).click();
+  await row.getByRole('button', { name: /turn it into an output/i }).click();
   // The form appears: use a locator scoped to the row to hit the promote form's title field
   const titleInput = row.locator('[data-testid$="-title"]').first();
   await titleInput.fill(OUTPUT_TITLE);
-  await row.getByRole('button', { name: /^promote$/i }).click();
+  await row.getByRole('button', { name: /^make it$/i }).click();
   // Navigate to admin/output to see the new entry
   await gotoAdminSection(page, 'output');
   await page.waitForURL('**/admin/output', { timeout: 5_000 });
@@ -75,9 +76,9 @@ async function promoteWikiToOutputViaUI(page: Page): Promise<void> {
 }
 
 async function deleteOutputViaUI(page: Page): Promise<void> {
-  page.once('dialog', (d) => void d.accept());
   const row = page.locator('[data-testid^="output-row-"]', { hasText: OUTPUT_TITLE });
   await expect(row).toBeVisible();
-  await row.getByRole('button', { name: /delete ×/i }).click();
+  // A delete goes to the trash: it does not ask first, it offers an undo toast.
+  await row.getByRole('button', { name: /^delete/i }).click();
   await expect(page.getByText(OUTPUT_TITLE, { exact: false })).toHaveCount(0, { timeout: 5_000 });
 }

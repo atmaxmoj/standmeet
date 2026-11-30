@@ -15,6 +15,7 @@ import { adminAPI } from '@/lib/api/admin';
 import { createPagedStore, type PagedState } from '@/lib/state/create-paged-store';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
 import type { ResourceStatus } from '@/lib/state/status';
+import type { Stamp } from '@/lib/ui/use-stamp';
 
 export const MonitorSummarySchema = z.object({
   viewers: z.number(),
@@ -150,6 +151,7 @@ export const monitorSessionsPage = createPagedStore({
 // decision about the data, and a decision about the data is testable only where the data is).
 export interface MonitorRow {
   id: string;
+  // time —— the event's ISO stamp; the feed words it with useStamp().minute (page locale, reader's zone).
   time: string;
   surface: string;
   // kind —— the event's name; '' is the server-recorded page view. Shown in its own column: a read
@@ -222,7 +224,7 @@ const DASH = '—';
 export function toRow(event: MonitorEvent): MonitorRow {
   return {
     id: event.event_id,
-    time: shortTime(event.created_at),
+    time: event.created_at,
     surface: event.surface,
     kind: event.event_name,
     what: what(event),
@@ -248,19 +250,6 @@ function firstNonEmpty(candidates: readonly string[]): string {
   return candidates.find((s) => s !== '') ?? DASH;
 }
 
-// shortTime —— hh:mm in the reader's own timezone. A feed whose point is "what happened
-// recently" does not earn a column for the year.
-function shortTime(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? DASH
-    : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
 // SessionCells —— one session row reduced to the display strings the panel prints, so the
 // presentation layer holds no branches (its lint says so): which field to show, and its empty
 // fallback, are decisions about the data and belong where the data is + is tested.
@@ -276,10 +265,13 @@ export interface SessionCells {
   // network —— "AS15169 Google LLC · 8.8.8.0/24": who runs the network, then the block. Never the
   // address.
   network: string;
+  // lastSeen —— the short relative stamp ("3 hours ago") that fits one line; lastSeenFull is the
+  // full minute stamp, shown as the cell's title (the ConvList pattern).
   lastSeen: string;
+  lastSeenFull: string;
 }
 
-export function toSessionCells(s: MonitorSession): SessionCells {
+export function toSessionCells(s: MonitorSession, stamp: Pick<Stamp, 'minute' | 'ago'>): SessionCells {
   return {
     id: sessionLabel(s),
     visits: String(s.visits),
@@ -290,7 +282,10 @@ export function toSessionCells(s: MonitorSession): SessionCells {
     os: s.os === '' ? DASH : s.os,
     device: s.device === '' ? DASH : s.device,
     network: networkLabel(s),
-    lastSeen: sessionWhen(s.last_seen),
+    // The cell says how long ago (one line at every width); the exact page-locale minute, in the
+    // reader's zone, is its title.
+    lastSeen: stamp.ago(s.last_seen),
+    lastSeenFull: stamp.minute(s.last_seen),
   };
 }
 
@@ -307,14 +302,6 @@ function networkLabel(s: MonitorSession): string {
 function sessionLabel(s: MonitorSession): string {
   if (s.is_bot) return s.bot_name === '' ? 'bot' : s.bot_name;
   return s.viewer_id.slice(0, 8);
-}
-
-// sessionWhen —— month-day hh:mm in the reader's timezone. The sessions panel spans the window
-// (days), so unlike the feed it earns the date.
-function sessionWhen(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return DASH;
-  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 // worstStatus —— error beats loading beats ready. A panel is only ready when nothing is still

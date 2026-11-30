@@ -61,14 +61,16 @@ function rows(page: Page) {
 }
 
 function revokeButtons(page: Page) {
-  return page.locator('[data-testid^="session-revoke-"]');
+  // The revoke trigger only; the second step's button is `…-confirm`.
+  return page.locator('[data-testid^="session-revoke-"]:not([data-testid$="-confirm"])');
 }
 
-// revokeAllOthers — click every non-current session's revoke button, one at a time,
-// waiting for the count to drop after each (the list reloads between clicks).
+// revokeAllOthers — revoke every non-current session one at a time: the trigger, then its
+// ConfirmDelete confirm; wait for the count to drop after each (the list reloads between clicks).
 async function revokeAllOthers(page: Page): Promise<void> {
   for (let remaining = await revokeButtons(page).count(); remaining > 0; remaining -= 1) {
     await revokeButtons(page).first().click();
+    await page.locator('[data-testid^="session-revoke-"][data-testid$="-confirm"]').click();
     await expect(revokeButtons(page)).toHaveCount(remaining - 1, { timeout: 5_000 });
   }
 }

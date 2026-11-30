@@ -1,4 +1,159 @@
 {
+  "errors": {
+    "generic": "That did not work. Try again.",
+    "network": "Couldn't reach the instance. Check your connection and try again.",
+    "refused": "That request was refused. Check the values and try again.",
+    "notFound": "That isn't here any more. Reload to see the current state.",
+    "conflict": "That clashes with something that already exists or changed first. Reload and try again.",
+    "tooLarge": "That is too large to send in one go. Try something smaller.",
+    "tooMany": "Too many tries. Wait a minute, then try again.",
+    "server": "The instance didn't answer that. Nothing was changed. Try again in a moment.",
+    "promptNameTaken": "A prompt with that name already exists. Pick a different name.",
+    "roleNameTaken": "A role with that name already exists. Pick a different name.",
+    "mcpServerNameTaken": "An MCP server with that name already exists. Pick a different name.",
+    "skillNameTaken": "A skill with that name is already installed. Pick a different name.",
+    "codeTaken": "That code is already used. Pick a different one.",
+    "codeAddressTaken": "Another code already uses that address. Pick a different one.",
+    "slugTaken": "That short name is already used. Pick a different one.",
+    "siblingNameTaken": "Something in that place already has this title. Pick a different title.",
+    "parentInTrash": "The one it is listed under is in the trash. Restore that first, or pick a different one.",
+    "handleTaken": "That short name is already taken. Pick a different one.",
+    "emailTaken": "Another account already uses that email. Use a different one.",
+    "codeAlreadyEmbedded": "Another embed already uses that code. Pick a different code.",
+    "builtinReadonly": "This one is built in and cannot be changed. Make a copy to change it.",
+    "parentCycle": "That one is listed under this one, which makes a loop. Pick a different place to list it under.",
+    "homeReserved": "That short name is kept for your home page. Pick a different one.",
+    "labelRequired": "Give it a label first.",
+    "unknownScope": "One of the chosen permissions is not known here. Reload and choose again.",
+    "storePolicyInvalid": "The visitor data limit must be at least 1. Raise it and save again.",
+    "roleBuiltinImmutable": "This role is built in, so it cannot be renamed or deleted.",
+    "promptBuiltinImmutable": "This prompt is built in, so it cannot be renamed or deleted.",
+    "skillBuiltinImmutable": "This skill is built in, so it cannot be changed. Install a copy to change it.",
+    "providerIsDefault": "This is your default AI provider. Make another one the default first.",
+    "publicUrlInvalid": "The address must start with http:// or https:// and name a host. Fix it and save again.",
+    "mcpServerRefusedAuth": "That server answered but refused the auth header. Check the token.",
+    "mcpServerNoAnswer": "Nothing answered at that address. Check the URL.",
+    "installFailed": "Could not fetch or read that skill. Check the source and try again.",
+    "notInTrash": "That is not in the trash any more. Reload to see the current state.",
+    "i18nInvalid": "The languages in this note do not line up. Give each language its own complete section, then save again.",
+    "invalidManifest": "That manifest is not a valid block declaration. Check its fields and paste it again.",
+    "gone": "That item is gone — it was deleted or moved. Reload to see the current list.",
+    "invalidBody": "The instance could not read that request. Reload the page and try again.",
+    "recoverySendFailed": "無法發送恢復口令。請檢查「服務」下的郵件服務，然後重試。",
+    "unknownGenre": "That kind of note is not known here. Reload the page and try again.",
+    "wrongPassword": "The current password is wrong. Type it again.",
+    "bundleNameTaken": "A group with that name already exists. Pick a different name.",
+    "assetInUse": "Used by {notes, plural, one {# note} other {# notes}} and {pages, plural, one {# page} other {# pages}}. Remove it from those first."
+  },
+  "specIngestErrors": {
+    "fetch": "Could not fetch the spec from that URL. Is it reachable?",
+    "blocked": "That URL points at an internal or private address, which this instance does not allow.",
+    "baseUrl": "Could not apply that base URL to the spec. Is the document an OpenAPI object?",
+    "rejected": "This spec was not accepted. Check that it is an OpenAPI document with servers and operation ids.",
+    "checkFailed": "Could not check the spec. Try again.",
+    "tooLarge": "This spec is too large: it is over the size limit.",
+    "noServers": "This spec lists no servers, so there is no base URL to call. Add one under servers, or give a base URL.",
+    "version": "Only OpenAPI 3.0 and 3.1 are accepted (not Swagger 2.0).",
+    "noOperations": "This spec has no operations: its paths are empty.",
+    "parse": "This spec could not be parsed. It is not valid JSON or YAML.",
+    "missingOpId": "An operation is missing its operationId. Every operation needs one.",
+    "duplicateOpId": "Two operations share one operationId. Each must be unique.",
+    "externalRef": "This spec has a $ref to another file, which cannot be resolved here. Put everything in one document."
+  },
+  "device": {
+    "unknown": "Unknown device",
+    "browser": "Browser",
+    "on": "{browser} on {os}"
+  },
+  "visitWords": {
+    "kicker": "who came",
+    "onlyCode": "only people with code {code}",
+    "showEveryone": "show everyone",
+    "empty": "Nobody has asked anything yet. When someone asks your page a question — with a code or without — the conversation appears here.",
+    "mood": {
+      "engaged": "kept going",
+      "warm": "friendly",
+      "curious": "curious",
+      "short": "short",
+      "probing": "digging in",
+      "skeptical": "doubtful",
+      "shopping": "comparing"
+    },
+    "viaPublic": "no code",
+    "viaByoai": "no code · their own AI key",
+    "viaCode": "with the code for {label}",
+    "askedNothing": "came in, asked nothing yet",
+    "questions": "{n, plural, one {# question} other {# questions}}",
+    "headline": "{conversations, plural, one {# conversation} other {# conversations}}, {questions, plural, one {# question} other {# questions}}.",
+    "readIt": "read it",
+    "anonymous": "no name given",
+    "privateHits": "asked about something only you can read · {n}×",
+    "eventLabel": "card action",
+    "theyAsked": "they asked",
+    "pageAnswered": "your page answered",
+    "used": {
+      "output": "used your pages",
+      "wiki": "used your note",
+      "subjectivity": "used your view",
+      "writing": "used your essay"
+    },
+    "noNote": "No note was used for this answer. <link>write one</link> so it can answer from your words next time."
+  },
+  "requestWords": {
+    "mailHint": "Mail isn’t connected, so the page can’t send a code for you. You can still reply from your own mail, or close a request.",
+    "connectMail": "connect mail",
+    "filter": {
+      "open": "waiting",
+      "replied": "answered",
+      "closed": "closed",
+      "all": "all"
+    },
+    "count": {
+      "open": "{n} waiting",
+      "replied": "{n} answered",
+      "closed": "{n} closed",
+      "all": "{n} in all"
+    },
+    "empty": {
+      "open": "Nobody is waiting for a code. When someone asks from your page, they appear here.",
+      "replied": "No answered requests yet.",
+      "closed": "No closed requests.",
+      "all": "Nobody has asked for a code yet. The “ask for a code” link on your page sends requests here."
+    },
+    "issued": "Sent. Their code is {code} — it works for one person, 180 days. You'll find it under who can ask.",
+    "mailFailed": "the mail bounced — copy the code from who can ask",
+    "closedLine": "Closed. They were not sent a code.",
+    "replyInMail": "reply in your mail app",
+    "closeBody": "They are not sent a code, and the request leaves this list for good. You can still write to them from your mail app.",
+    "closeConfirm": "close it",
+    "closedToast": "Request closed",
+    "sendCode": "send a code",
+    "connectMailToSend": "connect mail to send it"
+  },
+  "shellState": {
+    "loading": "loading admin…",
+    "unauthed": "redirecting to /login…",
+    "unreachable": "couldn’t reach the server — your session is fine, the instance is not answering. Signing in again will not help; retry once it is back."
+  },
+  "sparkline": {
+    "label": "trend chart"
+  },
+  "blockSettings": {
+    "none": "This block has no settings."
+  },
+  "supplierTiles": {
+    "calendar": {
+      "name": "Calendar",
+      "blurb": "offers booking slots when a conversation gets serious."
+    },
+    "mail": {
+      "name": "Mail service",
+      "blurb": "sends through a mail service (Mailgun, SendGrid): confirmations and follow-ups in your name."
+    }
+  },
+  "editor": {
+    "slashMenu": "insert a block"
+  },
   "handle": {
     "enterNew": "輸入新的地址名",
     "rule": "2–64 個字元 · a–z 0–9 連字元",
@@ -9,6 +164,7 @@
     "instanceLabel": "實例 ·",
     "uptimeLabel": "執行時長 ·",
     "groupPrefix": "──",
+    "advanced": "進階 · {n}",
     "closeNav": "關閉區塊列表"
   },
   "topBar": {
@@ -16,14 +172,16 @@
     "admin": "管理",
     "live": "在線",
     "notAnswering": "無應答",
-    "viewPublic": "查看公開頁 ↗",
+    "viewPublic": "查看公開頁",
     "signOut": "登出",
     "signOutConfirmTitle": "登出？",
     "signOutConfirmBody": "重新進入後台需要再次登入。",
     "signOutConfirmCancel": "取消",
     "navOpen": "區塊",
     "navClose": "關閉",
-    "versionLabel": "版本 ·"
+    "versionLabel": "版本 ·",
+    "skipToContent": "skip to content",
+    "darkMode": "dark mode"
   },
   "pulse": {
     "title": "語料庫脈搏",
@@ -38,7 +196,23 @@
     "loadingMore": "載入中…"
   },
   "modal": {
-    "close": "關閉 ✕"
+    "close": "關閉",
+    "escAgain": "press Esc again to discard what you typed",
+    "closeAgain": "press close again to discard what you typed",
+    "unsaved": "you have unsaved input — keep editing, or discard it",
+    "discard": "discard what you typed"
+  },
+  "toast": {
+    "region": "notifications",
+    "close": "close",
+    "actionsAvailable": "Actions available.",
+    "kindError": "err",
+    "kindSuccess": "ok",
+    "kindInfo": "· note"
+  },
+  "helpTip": {
+    "about": "about {term}",
+    "help": "help"
   },
   "qr": {
     "fallback": "QR 碼…"
@@ -49,16 +223,13 @@
   },
   "application": {
     "idLabel": "申請 · {id}",
-    "close": "關閉 ✕",
     "closeAction": "關閉",
     "timeline": "時間線",
     "contact": "聯絡人",
-    "pingInChat": "在聊天中提及 ↗",
     "privateNotes": "私密備註",
     "resumeSnapshot": "已發送簡歷 · 快照",
     "resume": "簡歷",
     "tailoredFor": "為 {company} · {role} 訂製",
-    "viewFull": "查看完整 ↗",
     "downloadPdf": "下載 pdf",
     "status": "狀態",
     "sentMeta": "發送於 {sentAt} · {method}",
@@ -68,31 +239,27 @@
   "supplierAdd": {
     "catalogCount": "新增 supplier · 目錄中 {n} 個",
     "tagline": "擴展語料庫的觸達面。",
-    "close": "關閉 ✕",
     "installed": "已安裝",
-    "builtIn": "內建"
+    "builtIn": "內建",
+    "ownService": "Not in the list? Connect any service from its API description"
   },
   "supplierConfig": {
     "oauthHint": "在新標籤頁開啓服務供應商 OAuth",
-    "choose": "選擇…",
-    "backToCatalog": "← 返回目錄",
-    "connect": "連接 →"
+    "choose": "選擇…"
   },
   "supplierCard": {
-    "credsStored": "此 supplier 的憑證已儲存。它們不會再次顯示——留空欄位以保留，或輸入新的以替換。",
+    "credsStored": "此服務的憑證已儲存。它們不會再次顯示——留空欄位以保留，或輸入新的以替換。",
     "scopeShortfall": "已連接，但這份授權無法完成所要求的一切——需要 {scopes} 的操作將無法執行。請在上方勾選它並重新連接。"
   },
   "supplierCred": {
     "authentication": "認證",
     "apiKeyHint": "在 {where} 中作為 <code>{name}</code> 發送。",
     "discoveryHint": "發現：<code>{url}</code>",
-    "needsDance": "此方案需要一個授權步驟。請先組裝 supplier——連接按鈕在它的卡片上。",
+    "needsDance": "此方案需要一個授權步驟。請先組裝服務——連接按鈕在它的卡片上。",
     "scopes": "範圍"
   },
-  "protocolSupplier": {
-    "testConnection": "測試連接 →"
-  },
   "specIngest": {
+    "specRequired": "Paste an API description first, or fetch one from a link.",
     "heading": "貼上一份 OpenAPI 規範",
     "blurb": "任意 OpenAPI 3.0 規範（JSON 或 YAML）。我們從中推匯出憑證表單 + seam。",
     "useThisSpec": "檢查此規範",
@@ -101,21 +268,23 @@
     "bindingHint": "用 JSONata（YAML）把此 API 的操作映射到某個 seam 契約上，讓 agent 可把它當作日曆、電郵發送器等使用。留空則改為暴露原始操作。",
     "orFetchFromUrl": "…或從 URL 取得",
     "fetch": "取得",
-    "candidate": "候選 supplier",
+    "candidate": "候選服務",
     "baseUrlLabel": "base URL——僅當規範未聲明 servers 時",
-    "assemble": "組裝 supplier →",
+    "assemble": "組裝服務",
     "exposeLabel": "讓訪客的 AI 直接呼叫這些操作。規範中每個操作都成為它可用的工具，受逐存取碼授權約束。若你提供了綁定，請關閉此項。",
-    "needsBindingOrExpose": "這會組裝出一個沒人能呼叫的 supplier。請提供一個綁定來填充某個 seam，或勾選上方的框把操作開放給訪客的 AI。"
+    "needsBindingOrExpose": "這會組裝出一個沒人能呼叫的服務。請提供一個綁定來填充某個 seam，或勾選上方的框把操作開放給訪客的 AI。"
   },
   "composer": {
+    "stillLoading": "still loading…",
+    "confirmEach": "先逐項剔選改動，再傳送",
     "save": "儲存",
-    "previewPdf": "預覽 PDF ↗",
+    "previewPdf": "預覽 PDF",
     "discardTitle": "放棄修改？",
     "discardBody": "有未儲存的改動，現在離開會丟棄。",
     "discardLeave": "放棄並離開",
-    "backToDrafts": "← 草稿",
+    "backToDrafts": "草稿",
     "regenerate": "重新生成 ⌖",
-    "send": "發送 →",
+    "send": "發送",
     "match": "匹配",
     "matchOutOf": "/ 100",
     "matchTitle": "與職位描述的匹配度",
@@ -126,14 +295,14 @@
     "freezeAndSend": "凍結 + 發送",
     "confirmTitle": "把這份草稿發送給 {company}？",
     "confirmBody": "發送會凍結簡歷 + 求職信快照、渲染最終 PDF（帶QR 碼），並寫入一條申請記錄。自動簽發的存取碼將是 180 天、10 次會話、50 輪。",
-    "keepEditing": "← 繼續編輯",
+    "keepEditing": "繼續編輯",
     "findingsHead": "和母版不一樣的地方 —— 逐條確認",
     "findingMaster": "母版：{value}",
     "findingDraft": "這份草稿：{value}"
   },
   "codeModal": {
     "cancel": "取消",
-    "addQuestion": "＋ 新增",
+    "addQuestion": "+ 新增",
     "promptNone": "— 無 —",
     "roleDefault": "— 預設 —",
     "providerTitle": "服務供應商",
@@ -141,12 +310,27 @@
     "providerInherit": "— 繼承（角色，然後實例預設） —"
   },
   "codeQr": {
+    "kicker": "scan / share",
     "copyLink": "複製連結",
-    "printQr": "列印QR 碼 ↗",
+    "printQr": "列印QR 碼",
     "roleLabel": "角色 ·",
     "statusLine": "狀態 · {status}"
   },
+  "picker": {
+    "find": "find"
+  },
+  "modelLoader": {
+    "placeholder": "type a model id, or press load models",
+    "noKey": "enter your API key first",
+    "load": "load models",
+    "reload": "reload models"
+  },
   "visitorPreview": {
+    "kicker": "visitor preview · code {code}",
+    "openSession": "open test session",
+    "questionLabel": "your question",
+    "questionPlaceholder": "ask your AI a question…",
+    "send": "send",
     "ownerAiReady": "主理人的 ai · 就緒",
     "welcome": "歡迎。你是透過 <accent>{label}</accent> 進來的。開始之前——這是你本人，還是新來的人？",
     "suggestedQuestions": "建議的問題",
@@ -156,13 +340,11 @@
     "testThisCode": "測試此存取碼"
   },
   "dashboard": {
-    "corpusActive": "↑ 14 天內新增 {added} 條",
     "corpusQuiet": "14 天內無新增",
     "entriesTotal": "條目 · 總計",
     "daysAgo14": "每日新增 · 14 天前",
     "today": "今天",
-    "viewAll": "查看全部 →",
-    "all": "全部 →",
+    "all": "全部",
     "inPool": "在池中",
     "applications": "申請",
     "newestInPool": "池中最新",
@@ -173,18 +355,75 @@
     "nothingFetched": "已註冊源——但最近沒有拉取到任何東西",
     "nothingFetchedHint": "讓 Claude 執行 jobs.fetch_new；結果會在 /admin/listings 保留一天",
     "recentError": "無法載入最近的訪客。請重新整理重試。",
-    "noConversations": "還沒有對話——訪客開始聊天後就會出現在這裏",
+    "noConversations": "還沒有人問過。有了對話會出現在這裏。",
     "visitorMeta": "{label} · {turns, plural, one {# 輪} other {# 輪}} · {last}",
     "privHits": "{n} 私密",
-    "nothingPending": "沒有待處理——語料庫是最新的。",
-    "review": "審閲 →",
+    "nothingPending": "沒有等你處理的事。",
+    "review": "審閲",
     "kicker": "總覽",
     "loadingCount": "載入中…",
     "lastRefresh": "最近重新整理 · 剛剛",
     "pulseTitle": "語料庫脈搏 · 14 天",
     "jobsTitle": "求職 · 活躍閉環",
     "recentTitle": "近期訪客",
-    "needsTitle": "需要你處理",
+    "needsTitle": "等你處理",
+    "today": {
+      "kicker": "今日",
+      "headSteps": "還差 {n} 步，別人就可以問你了。",
+      "headOpen": "{n, plural, =0 {有連結的人都可以問。還沒有人問過。} other {有連結的人都可以問。到現在有 # 次對話。}}",
+      "headCodes": "{n, plural, =0 {有碼的人可以問。還沒有人問過。} other {有碼的人可以問。到現在有 # 次對話。}}",
+      "claudeHint": "想用說的，不想打字？接上 Claude，告訴它要儲存甚麼。不接頁面也用得到。",
+      "claudeCta": "接上 Claude",
+      "state": { "done": "做完了", "now": "現在", "later": "下一步" },
+      "steps": {
+        "ai": {
+          "title": "給頁面接一個用來回答的 AI",
+          "todo": "貼上一條 AI 供應商的密鑰，大約三分鐘。",
+          "done": "它可以回答了。",
+          "cta": "去設定"
+        },
+        "written": {
+          "title": "寫一條關於你自己的東西",
+          "todo": "你做甚麼，正在做甚麼。頁面是從你寫的東西裏回答的。",
+          "done": "現在有 {notes} 條筆記。",
+          "cta": "寫一條筆記"
+        },
+        "shared": {
+          "title": "讓人進來",
+          "todo": "把頁面對所有人開放，或者給某個人一個碼。",
+          "done": "{codes, plural, =0 {有連結的人都可以問。} other {已經發出 # 個碼。}}",
+          "cta": "選誰可以問"
+        }
+      },
+      "reach": {
+        "publicLabel": "沒有碼的人",
+        "public": {
+          "open": {
+            "state": "現在可以問",
+            "why": "{n, plural, =0 {還沒有公開的筆記，所以每個回答都會是「我的筆記裏沒有寫」。} other {他們讀得到你公開的 # 條筆記。}}",
+            "cta": "誰可以問"
+          },
+          "spent": {
+            "state": "免費提問用完了",
+            "why": "給沒有碼訪客的額度用完了。補上之前，他們可以用自己的密鑰。",
+            "cta": "看額度"
+          },
+          "closed": {
+            "state": "問不了",
+            "why": "公開訪客沒有被指派 AI，所以頁面會把他們送到輸碼框。",
+            "cta": "對所有人開放"
+          }
+        },
+        "codesLabel": "有碼的人",
+        "codesState": "{n, plural, =0 {沒有發出去的碼} other {# 個碼用得到}}",
+        "codesWhy": "有碼的人讀得到的比公開的多。",
+        "codesCta": "看這些碼",
+        "notesLabel": "頁面從甚麼裏回答",
+        "notesState": "{n} 條筆記",
+        "notesWhy": "{n, plural, =0 {其中沒有公開的。} other {其中 # 條是公開的。}}",
+        "notesCta": "看筆記"
+      }
+    },
     "kpi": {
       "entries": "條目",
       "unprocessed": "未處理",
@@ -193,20 +432,20 @@
       "entriesSub": "原始 + 維基 + 輸出",
       "unprocessedSub": "待審閲",
       "requestsSub": "來自門禁",
-      "trendTotal": "↑ 共 {n}",
-      "trendGrowing": "↑ 增長中",
-      "trendInFlow": "↓ 流轉中",
+      "trendTotal": "共 {n}",
+      "trendGrowing": "增長中",
+      "trendInFlow": "流轉中",
       "trendActive": "{n} 個在用",
-      "trendNew": "↑ {n} 個新",
+      "trendNew": "{n} 個新",
       "trendZero": "為零"
     },
     "needs": {
       "aiLabel": "沒有可用的 AI 提供方",
-      "aiSub": "訪客正被拒之門外 —— 去 api · mcp 配一個密鑰",
+      "aiSub": "配上密鑰之前，訪客都會被擋在門外",
       "requestsLabel": "{n} 個存取申請",
       "requestsSub": "訪客在等存取碼",
-      "rawLabel": "{n} 條原始條目待處理",
-      "rawSub": "提升、編輯，或讓它們繼續沉澱",
+      "rawLabel": "收件箱裏有 {n} 條",
+      "rawSub": "整理成筆記，或者先放着；收件箱只有你自己看得到",
       "draftsLabel": "簡歷草稿待審",
       "draftsSub": "AI 生成 · 待你審閲"
     }
@@ -259,11 +498,13 @@
     "recoveryLabel": "恢復口令",
     "generate": "生成",
     "recoverySent": "恢復口令已發送",
-    "recoveryError": "無法發送恢復口令——請先設定並驗證一個出站通道",
+    "recoveryError": "無法發送恢復口令。請檢查「服務」下的郵件服務，然後重試。",
     "recoveryDetailReady": "尚未設定",
     "recoveryDetailNeedsMail": "需要已驗證的電郵地址",
     "recoveryNoteReady": "生成一段恢復口令並透過電郵發給你。一次性使用——用它登入後即失效。",
-    "recoveryNoteNeedsMail": "請先在 Suppliers 中驗證電郵地址（SMTP）——恢復口令將透過電郵發給你。"
+    "recoveryNoteNeedsMail": "請先在「服務」中驗證電郵地址（SMTP）——恢復口令將透過電郵發給你。",
+    "newEmailLabel": "new email",
+    "confirmEmailLabel": "new email, again"
   },
   "tasks": {
     "kicker": "設定 · 後台任務",
@@ -314,10 +555,16 @@
     "requeue": "重新入隊"
   },
   "notify": {
+    "cancel": "cancel",
+    "needEvent": "Choose what happens first.",
+    "unlinkTitle": "Unlink {platform}?",
+    "unlinkBody": "Alerts stop going to this chat. To get them there again, link it again with a new line.",
+    "deleteRuleTitle": "Delete this alert?",
+    "deleteRuleBody": "You will no longer hear about “{watches}” at {to}. This cannot be undone; to stop it for a while, switch it off instead.",
     "kicker": "整合 · 通知",
     "intro": "有事發生時通知你：有人用你的某個存取碼開始對話、某個微站的資料有變化。一條規則選定事件、按需收窄範圍，再把一張卡片發到電郵、webhook 或你自己的 Telegram 聊天——附上即時查看對話的連結。",
     "chatsHeading": "你的聊天",
-    "chatsHelp": "只需連結一次你自己的 Telegram 聊天：按下面的按鈕，再把下面這行發給你的 bot（需要先連接 Telegram 供應商）。驗證碼 30 分鐘內有效。",
+    "chatsHelp": "Link your own Telegram once: press the button, then send the line that appears to your bot. The line works for 30 minutes. (Telegram must be connected under services first.)",
     "linked": "已連結",
     "waiting": "等待驗證碼",
     "unlink": "解除連結",
@@ -339,15 +586,41 @@
     "save": "新增規則",
     "keeps": "只限 {value}",
     "firstOnlyShort": "只在第一次",
+    "sendsTo": "sends to",
     "disable": "關閉",
     "enable": "開啟",
     "delete": "移除"
   },
   "webhooks": {
+    "urlRequired": "Enter the endpoint URL first.",
     "kicker": "整合 · Webhook",
     "intro": "這裏一有變化，就通知別的網站。每個端點收到的是一條帶簽名的簡短通知（改了什麼、在哪兒），從不附帶內容本身；對方再透過它已經在用的 API 讀取其餘部分。投遞失敗會自動重試，最長五天。",
     "url": "端點網址",
     "eventTypes": "事件",
+    "groups": {
+      "access_request": "存取請求",
+      "api_key": "API 金鑰",
+      "application": "申請",
+      "block": "block",
+      "booking": "預約",
+      "code": "存取碼",
+      "conversation": "對話",
+      "corpus": "筆記",
+      "gas": "AI 用量",
+      "ghost": "建議問題",
+      "instance": "本實例",
+      "ip_ban": "封鎖地址",
+      "jobs": "職位",
+      "microsite": "微站",
+      "owner": "你的帳號",
+      "page": "頁面",
+      "post": "帖子",
+      "retention": "保留副本",
+      "supplier": "服務",
+      "vault": "vault 同步",
+      "webhook": "webhook",
+      "writing": "文章"
+    },
     "create": "新增端點",
     "secretLabel": "簽名密鑰",
     "secretOnce": "現在就複製：它只顯示這一次。接收方用它核對一次投遞確實來自這個實例。",
@@ -373,6 +646,21 @@
     "openJob": "任務詳情"
   },
   "monitor": {
+    "headlineNone": "Nobody has opened your page in the last {span}.",
+    "headlineSome": "Over the last {span}: {visits, plural, one {# visit} other {# visits}}, {views, plural, one {# page opened} other {# pages opened}}.",
+    "surface": {
+      "index": "your page",
+      "gate": "the code box",
+      "reader": "a note",
+      "writings": "an essay"
+    },
+    "kind": {
+      "code_submit": "entered a code",
+      "scroll": "scrolled",
+      "read": "read to the end",
+      "ask": "asked a question"
+    },
+    "stillLoading": "still loading…",
     "collection": "流量採集",
     "collectionOn": "已開啓 —— 正在記錄新的訪問。",
     "collectionOff": "已關閉 —— 不再記錄任何新訪問。",
@@ -424,7 +712,8 @@
     "labelReason": "原因",
     "placeholderNote": "可選備註",
     "banned": "IP 已封禁",
-    "unbanned": "IP 已解封"
+    "unbanned": "IP 已解封",
+    "undo": "undo"
   },
   "system": {
     "checkForUpdates": "檢查更新",
@@ -467,6 +756,7 @@
     "cluster": "集羣 · 自有容器",
     "clusterEmpty": "無集羣數據 —— docker socket 未掛載",
     "backgroundJobs": "後台任務",
+    "noJobs": "no scheduled jobs",
     "sessions": "活動會話",
     "sessionsCurrent": "當前裝置",
     "sessionsRevoke": "吊銷",
@@ -519,5 +809,10 @@
     "secretStored": "已儲存一個私密密鑰，不會再顯示——留空即保留，填入新的即取代。",
     "save": "儲存",
     "saved": "已儲存，即時生效。"
+  },
+  "confirmDelete": {
+    "aria": "{action} {name}",
+    "ask": "This can't be undone.",
+    "keep": "keep"
   }
 }

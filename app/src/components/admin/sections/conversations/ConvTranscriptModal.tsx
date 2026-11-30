@@ -9,6 +9,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { LoadRegion } from '@/components/admin/ListPane';
 import { ModalShell } from '@/components/admin/modals/ModalShell';
 import { ChatMarkdown, DiagramDiagnostics } from '@standmeet/sdk';
 import {
@@ -20,7 +21,7 @@ import {
   type GhostLog,
 } from '@/lib/admin/use-conversations';
 import { downloadTranscript } from '@/lib/admin/transcript-export';
-import { stampMinute } from '@/lib/ui/format-time';
+import { useStamp } from '@/lib/ui/use-stamp';
 
 type Props = {
   transcript: ConvTranscript;
@@ -30,14 +31,15 @@ type Props = {
 export function ConvTranscriptModal({ transcript, onClose }: Props) {
   const t = useTranslations('adminAccess');
   return (
+    // View-only: the header's close is the one close (a foot holding only "close" repeated it).
     <ModalShell
       onClose={onClose}
-      kicker={t('transcript.kicker')}
-      title={t('transcript.modalTitle', { id: transcript.conversationID.slice(0, 8) })}
+      kicker={`${t('transcript.kicker')} · ${transcript.conversationID.slice(0, 8)}`}
+      title={t('transcript.modalTitle')}
       maxWidth={720}
       actions={<DownloadButton transcript={transcript} />}
     >
-      <div className="px-7 py-6" data-testid="transcript-body">
+      <div className="px-6 py-6" data-testid="transcript-body">
         <TranscriptBody transcript={transcript} />
         <GroundingBlock titles={transcript.grounding} />
         <GhostsBlock ghosts={transcript.ghosts} />
@@ -55,17 +57,19 @@ function DownloadButton({ transcript }: { transcript: ConvTranscript }) {
       type="button"
       data-testid="transcript-download"
       onClick={() => downloadTranscript(transcript)}
-      className="mono text-[11px] tracking-[0.14em] uppercase px-2.5 py-1 border border-(--color-ink) text-(--color-ink) rounded-sm hover:bg-(--color-ink) hover:text-(--color-paper) transition-colors"
+      className="sm-hit sm-btn sm-btn-outline sm-btn-sm"
     >
-      {t('transcript.download')}
+      <span className="sm-g-down">{t('transcript.download')}</span>
     </button>
   );
 }
 
 function TranscriptBody({ transcript }: { transcript: ConvTranscript }) {
+  const te = useTranslations('adminShell.errors');
+  // One LoadRegion at one position for loading and error: the failure is announced in place.
   const map = {
-    loading: <Loading />,
-    error: <ErrorBlock message={transcript.error ?? ''} />,
+    loading: <LoadRegion><Loading /></LoadRegion>,
+    error: <LoadRegion><ErrorBlock message={te(transcript.error ?? 'generic')} /></LoadRegion>,
     empty: <EmptyState />,
     list: <MessageList messages={transcript.messages} refs={transcript.refs} />,
   } as const;
@@ -74,17 +78,17 @@ function TranscriptBody({ transcript }: { transcript: ConvTranscript }) {
 
 function Loading() {
   const t = useTranslations('adminAccess');
-  return <p className="reading-tight italic text-(--color-muted)">{t('transcript.loading')}</p>;
+  return <p className="font-serif text-body italic text-(--color-muted)">{t('transcript.loading')}</p>;
 }
 
 function ErrorBlock({ message }: { message: string }) {
-  return <p className="mono text-[11px] text-(--color-accent)">{message}</p>;
+  return <p className="mono text-meta text-(--color-accent)">{message}</p>;
 }
 
 function EmptyState() {
   const t = useTranslations('adminAccess');
   return (
-    <p className="reading-tight italic text-(--color-muted)">
+    <p className="font-serif text-body italic text-(--color-muted)">
       {t('transcript.empty')}
     </p>
   );
@@ -115,7 +119,7 @@ function MessageItem({
     <li>
       <MessageLabel role={message.role} at={message.created_at} />
       <MessageBody role={message.role} body={message.body} />
-      <CitedTail cited={message.cited} refs={refs} />
+      {message.role === 'assistant' ? <CitedTail cited={message.cited} refs={refs} /> : null}
     </li>
   );
 }
@@ -125,27 +129,23 @@ function MessageItem({
 // says the same thing, so the body text doesn't need to repeat it.
 const EVENT_PREFIX = '[card action] ';
 
-// EVENT_LABEL — like the neighboring `visitor` / `ai`, this is a **small mono label**,
-// not a sentence: this family of labels is terminal-style metadata in the design
-// language — only reading all three together tells you "who/what" — so they share
-// one class and, like the others, stay untranslated.
-const EVENT_LABEL = 'card action';
-
 // EventLine — **something that happened** in this conversation: the visitor clicked
 // cancel on a sandbox card / sent a confirmation email (F-B-9). It has no speaker, so
 // it isn't laid out as a question-answer turn — a vertical bar + small mono text,
 // visibly distinct from visitor / ai. The previous version rendered it as an assistant
 // message, so the transcript read as if "AI" said this line — a line the AI never said.
 function EventLine({ body, at }: { body: string; at: string }) {
+  const t = useTranslations('adminShell.visitWords');
+  const stamp = useStamp();
   return (
     <div data-testid="conv-event-line" className="border-l-2 border-(--color-faint) pl-3 py-1">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase flex items-baseline gap-3">
-        <span className="text-(--color-muted)">{EVENT_LABEL}</span>
+      <div className="mono text-meta tracking-[0.18em] uppercase flex items-baseline gap-3">
+        <span className="text-(--color-muted)">{t('eventLabel')}</span>
         <span className="text-(--color-faint) normal-case tracking-[0.06em]">
-          · {stampMinute(at)}
+          · {stamp.minute(at)}
         </span>
       </div>
-      <p className="mono text-[11px] leading-[1.6] text-(--color-muted) mt-1 break-words">
+      <p className="mono text-meta text-(--color-muted) mt-1 break-words">
         {body.startsWith(EVENT_PREFIX) ? body.slice(EVENT_PREFIX.length) : body}
       </p>
     </div>
@@ -160,9 +160,9 @@ function EventLine({ body, at }: { body: string; at: string }) {
 // four renderers" was the bug itself.
 function MessageBody({ role, body }: { role: 'visitor' | 'assistant'; body: string }) {
   return role === 'visitor' ? (
-    <p className="reading sm-measure text-(--color-ink) mt-2 font-[380] text-[20px] italic">{body}</p>
+    <p className="font-serif sm-measure text-(--color-ink) mt-2 font-[380] text-lead italic">{body}</p>
   ) : (
-    <div className="reading sm-measure text-(--color-ink) mt-2 font-[380] text-[16.5px] not-italic">
+    <div className="font-serif sm-measure text-(--color-ink) mt-2 font-[380] text-body not-italic">
       {/* This is where the owner reviews the transcript — a diagram compile error must
           show up **here**. The same renderer on the visitor side hides it (the body
           still stands on its own), but the problem can't just disappear: the owner
@@ -172,15 +172,19 @@ function MessageBody({ role, body }: { role: 'visitor' | 'assistant'; body: stri
   );
 }
 
+const ROLE_WORD = { visitor: 'theyAsked', assistant: 'pageAnswered' } as const;
+
 function MessageLabel({ role, at }: { role: 'visitor' | 'assistant'; at: string }) {
-  const text = role === 'visitor' ? 'visitor' : 'ai';
+  const t = useTranslations('adminShell.visitWords');
+  const text = t(ROLE_WORD[role]);
+  const stamp = useStamp();
   return (
-    <div className="mono text-[10px] tracking-[0.18em] uppercase flex items-baseline gap-3">
-      <span className={role === 'visitor' ? 'text-(--color-ink)' : 'text-(--color-accent)'}>
+    <div className="mono text-meta tracking-[0.18em] uppercase flex items-baseline gap-3">
+      <span className={role === 'visitor' ? 'text-(--color-ink)' : 'text-(--color-muted)'}>
         {text}
       </span>
       <span className="text-(--color-faint) normal-case tracking-[0.06em]">
-        · {stampMinute(at)}
+        · {stamp.minute(at)}
       </span>
     </div>
   );
@@ -192,6 +196,18 @@ function MessageLabel({ role, at }: { role: 'visitor' | 'assistant'; at: string 
 // 6 subjectivity notes showed zero citations on the transcript (F-A-39).
 const CITED_ORDER: readonly CitedGenre[] = ['output', 'wiki', 'subjectivity', 'writing'];
 
+// An answer that used no note gets its own face: that is where the owner adds one.
+function NoNotesUsed() {
+  const t = useTranslations('adminShell.visitWords');
+  return (
+    <p className="mt-2 m-0 font-serif text-small text-(--color-amber)">
+      {t.rich('noNote', {
+        link: (chunks) => <a href="/admin/wiki" className="sm-hit inline-flex items-center text-(--color-ink) underline underline-offset-4 hover:decoration-2">{chunks}</a>,
+      })}
+    </p>
+  );
+}
+
 // CitedTail — which items a reply cited; all four genres go through **the one** render
 // path (a second copy is exactly how the next genre gets missed). If an id has no title
 // in the refs index (dirty data / already deleted), that item is skipped — better than
@@ -202,21 +218,22 @@ function CitedTail({
   cited: Record<CitedGenre, readonly string[]>;
   refs: Record<CitedGenre, Record<string, string>>;
 }) {
-  const t = useTranslations('adminAccess');
+  // What each genre is called on the owner's screens (the sidebar names).
+  const t = useTranslations('adminShell.visitWords.used');
   const items = CITED_ORDER.flatMap((kind) =>
     cited[kind].map((id) => ({ kind, id, title: refs[kind][id] })),
   ).filter((c) => c.title);
-  return items.length === 0 ? null : (
+  return items.length === 0 ? <NoNotesUsed /> : (
     <ul
-      className="mt-2 space-y-0.5 mono text-[10px] tracking-[0.12em] uppercase"
+      className="mt-2 space-y-1 mono text-meta tracking-[0.12em] uppercase"
       data-testid="transcript-cited"
     >
       {items.map((c) => (
         <li key={`${c.kind}:${c.id}`} className="flex items-baseline gap-2">
-          <span className={c.kind === 'output' ? 'text-(--color-accent)' : 'text-(--color-faint)'}>
-            {t('transcript.cited', { kind: c.kind })}
+          <span className={c.kind === 'output' ? 'text-(--color-ink)' : 'text-(--color-faint)'}>
+            {t(c.kind)}
           </span>
-          <span className="reading-tight italic text-(--color-muted) normal-case tracking-[0.04em]">
+          <span className="font-serif text-small italic text-(--color-muted) normal-case tracking-[0.04em]">
             {c.title}
           </span>
         </li>
@@ -246,14 +263,14 @@ function GroundingBlock({ titles }: { titles: readonly string[] }) {
       className="mt-8 pt-6 border-t border-(--color-rule)"
       data-testid="transcript-grounding"
     >
-      <h3 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-3">
+      <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-3">
         {t('transcript.groundingTitle')}
-      </h3>
-      <ul className="space-y-0.5 mono text-[10px] tracking-[0.12em] uppercase">
+      </h2>
+      <ul className="space-y-1 mono text-meta tracking-[0.12em] uppercase">
         {titles.map((title) => (
           <li key={title} className="flex items-baseline gap-2">
             <span className="text-(--color-faint)">{t('transcript.grounded')}</span>
-            <span className="reading-tight italic text-(--color-muted) normal-case tracking-[0.04em]">
+            <span className="font-serif text-small italic text-(--color-muted) normal-case tracking-[0.04em]">
               {title}
             </span>
           </li>
@@ -271,9 +288,9 @@ function GhostsBlock({ ghosts }: { ghosts: readonly GhostLog[] }) {
   const t = useTranslations('adminAccess');
   return ghosts.length === 0 ? null : (
     <section className="mt-8 pt-6 border-t border-(--color-rule)" data-testid="transcript-ghosts">
-      <h3 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-3">
+      <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-3">
         {t('transcript.ghostsTitle')}
-      </h3>
+      </h2>
       <ul className="space-y-2">
         {ghosts.map((s) => (
           <GhostRow key={s.id} log={s} />
@@ -284,26 +301,27 @@ function GhostsBlock({ ghosts }: { ghosts: readonly GhostLog[] }) {
 }
 
 function GhostRow({ log }: { log: GhostLog }) {
+  const t = useTranslations('adminAccess');
   const v = deriveGhostView(log);
   return (
     <li
-      className="flex items-baseline gap-3 text-[13px]"
+      className="flex items-baseline gap-3 text-small"
       data-testid="transcript-ghost-row"
       data-source={log.source}
       data-accepted={v.acceptedAttr}
     >
-      <span className={`mono text-[9.5px] tracking-[0.12em] uppercase shrink-0 ${v.sourceCls}`}>
-        {log.source}
+      <span className={`mono text-meta tracking-[0.12em] uppercase shrink-0 ${v.sourceCls}`}>
+        {t(`transcript.ghostSource.${log.source}`)}
       </span>
-      <span className="reading-tight italic text-(--color-ink) flex-1">
+      <span className="font-serif text-small italic text-(--color-ink) flex-1">
         &ldquo;{log.ghost_text}&rdquo;
       </span>
       {log.count > 1 && (
-        <span className="mono text-[10px] text-(--color-muted) shrink-0" data-testid="transcript-ghost-count">
+        <span className="mono text-meta text-(--color-muted) shrink-0" data-testid="transcript-ghost-count">
           ×{log.count}
         </span>
       )}
-      <span className="mono text-[10px] text-(--color-faint) shrink-0">
+      <span className="mono text-meta text-(--color-faint) shrink-0">
         {v.acceptedMark}
       </span>
     </li>

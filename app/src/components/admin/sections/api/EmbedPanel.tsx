@@ -30,16 +30,17 @@ export function EmbedPanel() {
   // blank during SSR, which still renders a correct relative path.
   useEffect(() => { setOrigin(window.location.origin); }, []);
   return (
-    <section>
-      <h2 className="font-serif text-(--color-ink) text-[22px] font-medium tracking-[-0.012em] mb-2">
+    <section className="sg-panel">
+      <div className="sm-smallcaps">{t('kicker')}</div>
+      <h2 className="font-serif text-(--color-ink) text-title font-medium tracking-[-0.012em]">
         {t('heading')}
       </h2>
-      <p className="reading-tight text-(--color-muted) text-[15px] max-w-[54em] mb-3">
+      <p className="sg-prose">
         {t('blurb')}
       </p>
       <pre
         data-testid="embed-snippet"
-        className="mono text-[12px] text-(--color-ink) bg-(--color-rule)/20 border border-(--color-rule) rounded-[3px] p-3 overflow-x-auto"
+        className="sg-box mono text-small text-(--color-ink) bg-(--color-rule)/20 overflow-x-auto"
       >{snippet(origin)}</pre>
     </section>
   );

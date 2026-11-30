@@ -13,36 +13,56 @@ import type { ReactNode } from 'react';
 import { useAppVersion } from '@/lib/app-version';
 import { useInstanceHash } from '@/lib/auth/use-instance-hash';
 
-// showOffers —— the "what you get" pitch belongs on /setup (owner deciding to
-// claim a fresh instance), not /login (a returning owner who already deployed —
-// the pitch is redundant there). Login passes false → single-column form.
+// showOffers —— the "what you get" pitch belongs only where an owner decides to claim a fresh
+// instance. Off by default: login, recover, reset and confirm-email are single-column forms.
+// /setup gives its own `aside`, which replaces the pitch.
 export function AuthShell({
   children,
-  showOffers = true,
+  showOffers = false,
+  aside,
 }: {
   children: ReactNode;
   showOffers?: boolean;
+  // aside —— a page's own right column (first-run setup says what the owner gets); replaces the
+  // generic offers panel.
+  aside?: ReactNode;
 }) {
   return (
     <div className="min-h-screen flex flex-col">
       <DeployStrip />
-      <main className="flex-1 mx-auto max-w-[1180px] w-full px-6 lg:px-10 py-12 lg:py-16">
-        <ShellBody showOffers={showOffers}>{children}</ShellBody>
+      <main className="flex-1 sm-span-12 py-12 lg:py-16">
+        <ShellBody showOffers={showOffers} aside={aside}>{children}</ShellBody>
       </main>
       <AuthFooter />
     </div>
   );
 }
 
-function ShellBody({ children, showOffers }: { children: ReactNode; showOffers: boolean }) {
-  const layout = showOffers
-    ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-12'
-    : 'max-w-[560px]';
+function ShellBody({ children, showOffers, aside }: { children: ReactNode; showOffers: boolean; aside?: ReactNode }) {
+  // The page's twelve columns: the form takes 1–7 and the right column 9–12; alone, the form takes 1–6.
+  const side = aside ?? OFFER_PANEL[String(showOffers)];
+  const form = FORM_SPAN[String(side !== null)];
   return (
-    <div className={layout}>
-      <div>{children}</div>
-      {showOffers ? <SidePanel /> : null}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-(--grid-gutter) gap-y-12">
+      <div className={form}>{children}</div>
+      {side}
     </div>
+  );
+}
+
+const OFFER_PANEL: Record<string, ReactNode> = { true: <SidePanel />, false: null };
+const FORM_SPAN: Record<string, string> = { true: 'lg:col-span-7 min-w-0', false: 'lg:col-span-6 min-w-0' };
+
+// SetupAside —— first-run setup's right column: what the owner gets, in three plain lines.
+export function SetupAside() {
+  const t = useTranslations('auth.setup.design');
+  return (
+    <aside className="lg:col-span-4 lg:col-start-9 min-w-0 border-t border-(--color-rule) pt-4 flex flex-col gap-4">
+      <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{t('getTitle')}</div>
+      {(['get1', 'get2', 'get3'] as const).map((k) => (
+        <p key={k} className="font-serif text-body text-(--color-ink)">{t(k)}</p>
+      ))}
+    </aside>
   );
 }
 
@@ -51,14 +71,14 @@ function DeployStrip() {
   const version = useAppVersion();
   const t = useTranslations('auth.shell');
   return (
-    <div className="border-b border-(--color-rule) px-6 lg:px-10 py-2.5 flex items-center justify-between mono text-[10.5px] tracking-[0.12em]">
+    <div className="border-b border-(--color-rule) sm-bar-x py-3 flex items-center justify-between mono text-meta tracking-[0.12em]">
       <div className="flex items-baseline gap-3 uppercase">
         <span className="text-(--color-ink)">{t('brand')}</span>
         <span className="text-(--color-faint)">/</span>
         <span className="text-(--color-muted)">{t('selfHosted')}</span>
-        <span className="ml-3 inline-flex items-center gap-1.5">
+        <span className="ml-3 inline-flex items-center gap-2">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-(--color-accent) live-dot" />
-          <span data-testid="app-version" className="text-(--color-faint) text-[10px]">{version}</span>
+          <span data-testid="app-version" className="text-(--color-faint) text-meta">{version}</span>
         </span>
       </div>
       <div className="hidden md:flex items-baseline gap-4 text-(--color-faint)">
@@ -72,48 +92,11 @@ function DeployStrip() {
   );
 }
 
+// SidePanel —— the other auth pages say the same three plain lines as first-run setup; one copy.
 function SidePanel() {
-  const t = useTranslations('auth.shell');
   return (
-    <aside data-testid="auth-offers" className="hidden lg:block border-l border-(--color-rule) pl-10">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-4">
-        {t('whatYouGet')}
-      </div>
-      <ul className="space-y-5">
-        {OFFERS.map((row) => <OfferItem key={row.k} row={row} />)}
-      </ul>
-      <SidePanelTail />
-    </aside>
-  );
-}
-
-type OfferRow = { k: string; t: string; b: string };
-
-const OFFERS: OfferRow[] = [
-  { k: '01', t: 'your own corpus', b: 'A self-hosted database that holds every raw dump, every promoted wiki entry, every conversation. You own the instance.' },
-  { k: '02', t: 'mcp push endpoint', b: 'Send entries to your corpus from Claude / ChatGPT / Cursor with one client install. No copy-pasting screenshots between tools.' },
-  { k: '03', t: 'api tokens', b: 'Generate scoped tokens for AI agents, scripts, or other apps to read or write to your corpus.' },
-  { k: '04', t: 'gated chat', b: 'A public surface visitors land on. Codes you issue grant scoped access; BYOAI handles the rest.' },
-];
-
-function OfferItem({ row }: { row: OfferRow }) {
-  return (
-    <li className="grid grid-cols-[28px_1fr] gap-4">
-      <span className="mono text-[10.5px] tracking-[0.14em] text-(--color-faint) tabular-nums pt-1.5">{row.k}</span>
-      <div>
-        <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-ink) mb-1.5">{row.t}</div>
-        <p className="reading text-(--color-muted) text-[14.5px]">{row.b}</p>
-      </div>
-    </li>
-  );
-}
-
-function SidePanelTail() {
-  const t = useTranslations('auth.shell');
-  return (
-    <div className="mt-10 pt-6 border-t border-(--color-rule) mono text-[10px] tracking-[0.04em] leading-[1.7] text-(--color-faint)">
-      <p><span className="text-(--color-muted)">{t('dataLives')}</span> {t('neverSee')}</p>
-      <p className="mt-1">{t('stack')}</p>
+    <div data-testid="auth-offers" className="hidden lg:contents">
+      <SetupAside />
     </div>
   );
 }
@@ -122,15 +105,15 @@ function AuthFooter() {
   const t = useTranslations('auth.shell');
   return (
     <footer className="border-t border-(--color-rule)">
-      <div className="max-w-[1180px] mx-auto px-6 lg:px-10 py-7 mono text-[10.5px] tracking-[0.06em] leading-[1.7] text-(--color-muted) flex flex-col md:flex-row md:items-baseline md:justify-between gap-2">
+      <div className="sm-span-12 py-8 mono text-meta tracking-[0.06em] text-(--color-muted) flex flex-col md:flex-row md:items-baseline md:justify-between gap-2">
         <div>
           <span className="text-(--color-ink)">{t('brand')}</span>
           <span className="text-(--color-faint) mx-2">·</span>
           <span>{t('tagline')}</span>
         </div>
         <div className="flex items-baseline gap-4">
-          <a className="hover:text-(--color-ink)" href="https://github.com/atmaxmoj/standmeet">{t('docs')}</a>
-          <a className="hover:text-(--color-ink)" href="https://github.com/atmaxmoj/standmeet">{t('source')}</a>
+          <a className="sm-hit inline-flex items-center hover:text-(--color-ink)" href="https://github.com/atmaxmoj/standmeet">{t('docs')}</a>
+          <a className="sm-hit inline-flex items-center hover:text-(--color-ink)" href="https://github.com/atmaxmoj/standmeet">{t('source')}</a>
         </div>
       </div>
     </footer>

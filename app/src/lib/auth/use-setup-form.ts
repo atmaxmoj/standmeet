@@ -35,16 +35,17 @@
 //
 // Business rules:
 //   - step 1: name + handle + publicUrl required, handle allows only [a-z0-9-]
-//   - step 2: email + password + confirm, password >= 8, both entries must match
+//   - step 2: email + password + confirm, password >= 12 (MIN_PASSWORD), both entries must match
 //   - step 3: a chosen provider must have a key (ollama is the exception, no key needed locally); the whole step can be skipped
 //   - step 4: just a review of the summary card, submittable at any time
 //
 // Placed in lib/ because components/ + app/**/*.tsx forbid `if`, so the
 // wizard's branch logic lives cleanly in a hook instead.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { claim, type ClaimResult } from '@/lib/api/auth';
+import { presetLabel } from '@/lib/inference/preset-label';
 
 export type SetupStep = 1 | 2 | 3 | 4;
 
@@ -52,6 +53,8 @@ export interface AIProviderEntry {
   id: string;
   label: string;
   defaultModel: string;
+  // prefix —— the key's own format as a placeholder ("sk-ant-…"); '' when it has no fixed shape,
+  // and the field shows a translated placeholder instead.
   prefix: string;
   issuer: string;
   needsKey: boolean;
@@ -59,40 +62,41 @@ export interface AIProviderEntry {
 
 export const SETUP_PROVIDERS: readonly AIProviderEntry[] = [
   {
-    id: 'anthropic', label: 'Anthropic', defaultModel: 'claude-sonnet-4',
+    id: 'anthropic', label: presetLabel('anthropic'), defaultModel: 'claude-sonnet-4',
     prefix: 'sk-ant-…', issuer: 'console.anthropic.com', needsKey: true,
   },
   {
-    id: 'openai', label: 'OpenAI', defaultModel: 'gpt-5',
+    id: 'openai', label: presetLabel('openai'), defaultModel: 'gpt-5',
     prefix: 'sk-…', issuer: 'platform.openai.com', needsKey: true,
   },
   {
-    id: 'deepseek', label: 'DeepSeek', defaultModel: 'deepseek-chat',
+    id: 'deepseek', label: presetLabel('deepseek'), defaultModel: 'deepseek-chat',
     prefix: 'sk-…', issuer: 'platform.deepseek.com', needsKey: true,
   },
   {
-    id: 'kimi', label: 'Kimi · Moonshot', defaultModel: 'moonshot-v1-8k',
+    id: 'kimi', label: presetLabel('kimi'), defaultModel: 'moonshot-v1-8k',
     prefix: 'sk-…', issuer: 'platform.moonshot.cn', needsKey: true,
   },
   {
-    id: 'groq', label: 'Groq', defaultModel: 'llama-3.3-70b-versatile',
+    id: 'groq', label: presetLabel('groq'), defaultModel: 'llama-3.3-70b-versatile',
     prefix: 'gsk_…', issuer: 'console.groq.com', needsKey: true,
   },
   {
-    id: 'siliconflow', label: 'SiliconFlow', defaultModel: 'deepseek-ai/DeepSeek-V3',
+    id: 'siliconflow', label: presetLabel('siliconflow'), defaultModel: 'deepseek-ai/DeepSeek-V3',
     prefix: 'sk-…', issuer: 'siliconflow.cn', needsKey: true,
   },
   {
-    id: 'openrouter', label: 'OpenRouter', defaultModel: 'anthropic/claude-sonnet-4',
+    id: 'openrouter', label: presetLabel('openrouter'), defaultModel: 'anthropic/claude-sonnet-4',
     prefix: 'sk-or-…', issuer: 'openrouter.ai', needsKey: true,
   },
   {
-    id: 'together', label: 'Together AI', defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-    prefix: 'API key', issuer: 'together.ai', needsKey: true,
+    id: 'together', label: presetLabel('together'), defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+    prefix: '', issuer: 'together.ai', needsKey: true,
   },
   {
-    id: 'custom', label: 'Custom · self-hosted (ollama / vllm / lm-studio)', defaultModel: 'llama3.3',
-    prefix: 'no key — runs locally', issuer: 'your endpoint', needsKey: false,
+    // A local model needs no key and has no issuer: the field says so in words (SetupProviderFields).
+    id: 'custom', label: presetLabel('custom'), defaultModel: 'llama3.3',
+    prefix: '', issuer: '', needsKey: false,
   },
 ];
 
@@ -108,10 +112,34 @@ export interface SetupFormState {
   aiModel: string;
 }
 
+// SetupError —— what the form shows under the step: always a message key (auth.setup.design.<key>),
+// rendered through t(). A failed claim maps the server's error code to a key; the server's own
+// sentence ("handle already in use") never reaches the owner.
+export type SetupErrorKey =
+  | 'errName' | 'errHandle' | 'errAddress' | 'errSignIn'
+  | 'errPasswordShort' | 'errPasswordMatch' | 'errKeyShort' | 'errClaim'
+  | 'errClaimHandleTaken' | 'errClaimEmailTaken' | 'errClaimToken' | 'errClaimAddress';
+export interface SetupError { key: SetupErrorKey; values?: Record<string, number> }
+
+// CLAIM_ERROR_KEY —— the claim endpoint's error codes (backend routes/admin/claim.go) to plain words.
+// An unknown code falls back to errClaim ("Your page could not be started. Try again.").
+const CLAIM_ERROR_KEY: Record<string, SetupErrorKey> = {
+  handle_taken: 'errClaimHandleTaken',
+  email_taken: 'errClaimEmailTaken',
+  invalid_setup_token: 'errClaimToken',
+  public_url_invalid: 'errClaimAddress',
+};
+
+// claimErrorKey —— lib/api/auth claim() puts the server's error code in the Error's `cause`.
+function claimErrorKey(e: unknown): SetupErrorKey {
+  const code = e instanceof Error && typeof e.cause === 'string' ? e.cause : '';
+  return CLAIM_ERROR_KEY[code] ?? 'errClaim';
+}
+
 export interface SetupFormHook {
   step: SetupStep;
   form: SetupFormState;
-  error: string | null;
+  error: SetupError | null;
   busy: boolean;
   canAdvance: boolean;
   provider: AIProviderEntry;
@@ -119,17 +147,22 @@ export interface SetupFormHook {
   pickProvider: (id: string) => void;
   next: () => void;
   back: () => void;
+  // goTo —— straight to one step (the review's "change" links); every entered value stays.
+  goTo: (step: SetupStep) => void;
   submit: () => Promise<ClaimResult | null>;
 }
 
 const HANDLE_PATTERN = /[^a-z0-9-]/g;
-const MIN_PASSWORD = 8;
+// The same floor as the account page's password change: 12 characters.
+export const MIN_PASSWORD = 12;
 
 export function useSetupForm(setupToken: string): SetupFormHook {
   const [step, setStep] = useState<SetupStep>(1);
   const [form, setForm] = useState<SetupFormState>(initialState());
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SetupError | null>(null);
   const [busy, setBusy] = useState(false);
+  // The short name follows the full name until the owner types in the short-name field itself.
+  const handleEdited = useRef(false);
   // Prefill the public URL with the domain the claimer is already on (origin, path stripped) — they
   // are almost always sitting on the exact domain they'll use. initialState() must be SSR-safe (no
   // window), so this runs once on the client after mount, only when the field is still untouched.
@@ -139,7 +172,9 @@ export function useSetupForm(setupToken: string): SetupFormHook {
   const provider = SETUP_PROVIDERS.find((p) => p.id === form.aiProvider) ?? SETUP_PROVIDERS[0]!;
 
   const setField = useCallback((key: keyof SetupFormState, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: normalizeField(key, value) }));
+    if (key === 'handle') handleEdited.current = true;
+    const derive = !handleEdited.current;
+    setForm((prev) => withField(prev, key, value, derive));
   }, []);
 
   const pickProvider = useCallback((id: string) => {
@@ -157,6 +192,11 @@ export function useSetupForm(setupToken: string): SetupFormHook {
   const back = useCallback(() => {
     setError(null);
     setStep((s) => toStep(Math.max(1, s - 1)));
+  }, []);
+
+  const goTo = useCallback((to: SetupStep) => {
+    setError(null);
+    setStep(to);
   }, []);
 
   const submit = useCallback(async (): Promise<ClaimResult | null> => {
@@ -179,7 +219,7 @@ export function useSetupForm(setupToken: string): SetupFormHook {
         ai_key: form.aiKey.trim(),
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'claim failed');
+      setError({ key: claimErrorKey(e) });
       return null;
     } finally {
       setBusy(false);
@@ -190,7 +230,7 @@ export function useSetupForm(setupToken: string): SetupFormHook {
 
   return {
     step, form, error, busy, canAdvance, provider,
-    setField, pickProvider, next, back, submit,
+    setField, pickProvider, next, back, goTo, submit,
   };
 }
 
@@ -226,32 +266,48 @@ function normalizeField(key: keyof SetupFormState, value: string): string {
   return value;
 }
 
-function validateStepAdvance(step: SetupStep, f: SetupFormState): string | null {
+// withField —— one field changed. While the owner has not typed a short name, a change to the full
+// name also rebuilds the short name from it.
+function withField(prev: SetupFormState, key: keyof SetupFormState, value: string, derive: boolean): SetupFormState {
+  const next = { ...prev, [key]: normalizeField(key, value) };
+  if (key === 'full' && derive) next.handle = handleFromName(value);
+  return next;
+}
+
+// handleFromName —— "Nora Núñez" → "nora-nunez": accents dropped, spaces to hyphens, then the
+// same [a-z0-9-] cleaning as the short-name field. A name with no latin letters gives ''; the
+// short-name field then asks for one.
+function handleFromName(name: string): string {
+  return name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+    .replace(/\s+/g, '-').replace(HANDLE_PATTERN, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+}
+
+function validateStepAdvance(step: SetupStep, f: SetupFormState): SetupError | null {
   if (step === 1) return validateIdentity(f);
   if (step === 2) return validateCredentials(f);
   if (step === 3) return validateProvider(f);
   return null;
 }
 
-function validateIdentity(f: SetupFormState): string | null {
-  if (f.full.trim() === '') return 'full name required';
-  if (f.handle === '') return 'handle required';
-  if (!isHTTPURL(f.publicUrl)) return 'public URL must start with http:// or https://';
+function validateIdentity(f: SetupFormState): SetupError | null {
+  if (f.full.trim() === '') return { key: 'errName' };
+  if (f.handle === '') return { key: 'errHandle' };
+  if (!isHTTPURL(f.publicUrl)) return { key: 'errAddress' };
   return null;
 }
 
-function validateCredentials(f: SetupFormState): string | null {
-  if (f.email.trim() === '' || f.password === '') return 'email + password required';
-  if (f.password.length < MIN_PASSWORD) return `password must be at least ${MIN_PASSWORD} characters`;
-  if (f.password !== f.passwordConfirm) return 'passwords don’t match';
+function validateCredentials(f: SetupFormState): SetupError | null {
+  if (f.email.trim() === '' || f.password === '') return { key: 'errSignIn' };
+  if (f.password.length < MIN_PASSWORD) return { key: 'errPasswordShort', values: { n: MIN_PASSWORD } };
+  if (f.password !== f.passwordConfirm) return { key: 'errPasswordMatch' };
   return null;
 }
 
-function validateProvider(f: SetupFormState): string | null {
+function validateProvider(f: SetupFormState): SetupError | null {
   const p = SETUP_PROVIDERS.find((x) => x.id === f.aiProvider) ?? SETUP_PROVIDERS[0]!;
   if (!p.needsKey) return null;
   if (f.aiKey.trim() === '') return null; // empty key = skip, can be filled in later from the admin panel
-  if (f.aiKey.trim().length < 8) return 'that key looks too short';
+  if (f.aiKey.trim().length < 8) return { key: 'errKeyShort' };
   return null;
 }
 

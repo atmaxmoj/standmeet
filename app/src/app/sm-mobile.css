@@ -2,10 +2,9 @@
  * so the design adapts on narrow screens. canonical source:
  * docs/design/project/sm-mobile.css (handoff bundle).
  *
- * Breakpoints:
- *   - ≤ 720px : phone portrait
- *   - ≤ 900px : phone landscape / small tablet
- *   - ≤ 1024px: tablet / iPad
+ * One phone breakpoint, the grid's own: max-width 639px (6 columns, margin 16,
+ * gutter 16). Sizes stay on the type scale (12/14/16/20/25/31) and the spacing
+ * steps (4/8/12/16/20/24/32/48/64/96).
  */
 
 /* ── viewport hardening ─────────────────────────────────────────── */
@@ -16,76 +15,63 @@
 html, body { overflow-x: clip; }
 body { padding-bottom: env(safe-area-inset-bottom, 0); }
 
-/* ── session strip · stacks on phones, gauge wraps ──────────────── */
-@media (max-width: 720px) {
+@media (max-width: 639px) {
+  /* ── session strip · stacks on phones, gauge wraps (padding and size: grid-public.css) ── */
   .sm-session-strip {
-    padding: 6px 14px;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    font-size: 9.5px;
   }
   .sm-session-strip-left,
   .sm-session-strip-right { width: 100%; gap: 8px; }
   .sm-session-strip-right { justify-content: space-between; }
-  .sm-session-strip-gauge-bar { width: 60px; }
+  .sm-session-strip-gauge-bar { width: 64px; }
   .sm-session-strip-meta { display: none; }
-}
 
-/* ── topbar · hide ticker, tighten gaps ─────────────────────────── */
-@media (max-width: 900px) {
-  .ticker-host { display: none !important; }
-}
-@media (max-width: 720px) {
-  header { padding-left: 14px !important; padding-right: 14px !important; }
-}
+  /* ── chat room strip (it carries the brand and the site nav, ChatRoom.tsx) ──
+     Stacked like the strip above it was six rows. Now its groups dissolve (display: contents) into
+     one wrapping row set in this order: the brand alone, the site nav right under it at the same
+     place as on home (16px top, a 24/44px brand row, an 8px gap: SiteTopBar's pt-4 + gap-y-2), then
+     the code with LEAVE and FULL PAGE on one row, then the quota. "invited" drops on a phone: the
+     code beside it already says so. */
+  .sm-session-strip:has(.sm-strip-brand) {
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px;
+  }
+  .sm-session-strip:has(.sm-strip-brand) :is(.sm-session-strip-left, .sm-session-strip-right, .sm-strip-trailing) {
+    display: contents;
+  }
+  .sm-strip-brand { order: -2; flex-basis: 100%; min-height: 24px; align-items: center; }
+  .sm-strip-brand-sep { display: none; }
+  /* The nav is one row at 390: five 44px-tall entries (287px) with SiteNav's 16px phone gaps fill
+     351 of 358px, the same as on every other public page. */
+  .sm-strip-trailing > nav { order: -1; flex-basis: 100%; }
+  .sm-session-strip:has(.sm-strip-brand) .sm-session-strip-label { display: none; }
+  .sm-session-strip:has(.sm-strip-brand) :is(.sm-session-strip-gauge, .sm-session-strip-gauge-text) { order: 1; }
 
-/* ── composer · safer bottom inset, smaller prompt arrow ────────── */
-@media (max-width: 720px) {
-  .sm-composer { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0)); }
-  .sm-composer-prompt { font-size: 22px !important; }
-  .sm-composer-input  { font-size: 17px !important; }
-  .sm-composer-form   { padding: 10px 4px !important; gap: 10px !important; }
-}
+  /* ── composer · safer bottom inset ── */
+  .sm-composer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0)); }
 
-/* ── chips · compact, wrap nicely ───────────────────────────────── */
-@media (max-width: 720px) {
-  .sm-chip, .sm-pill { font-size: 9.5px; padding: 2px 6px; }
-}
+  /* ── chips · compact, wrap nicely; the scale's smallest step is 12 ── */
+  .sm-chip, .sm-pill { font-size: var(--text-meta); padding: 4px 8px; }
 
-/* ── headings tighten on mobile ─────────────────────────────────── */
-@media (max-width: 720px) {
-  h1 { line-height: 1.04 !important; }
-}
-
-/* ── article / reading body slightly tighter ─────────────────── */
-@media (max-width: 720px) {
-  .reading,
-  .article-body p,
-  .o-body p { font-size: 17px !important; line-height: 1.55 !important; }
-  .article-body blockquote,
-  .o-body blockquote {
-    font-size: 19px !important;
+  /* ── article quotes run the full measure on a phone ── */
+  .article-body blockquote {
     margin-left: 0 !important; margin-right: 0 !important;
     padding-left: 16px !important; padding-right: 0 !important;
   }
-}
 
-/* ── gate seal · stacks centered, smaller ───────────────────── */
-@media (max-width: 720px) {
-  .seal { --r: 72px !important; }
-}
-
-/* ── small print padding for footers ────────────────────────── */
-@media (max-width: 720px) {
+  /* ── small print padding for footers ── */
   footer > * {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 8px !important;
   }
-}
 
-/* ── topbar buttons: hide secondary text on phones, keep icons ── */
-@media (max-width: 540px) {
-  header .mono { font-size: 10px !important; letter-spacing: 0.06em !important; }
+  /* ── topbar labels: tighter tracking on phones ── the chat room's strip carries the same site nav,
+     so it wraps where home's does. */
+  header .mono, .sm-session-strip .mono { font-size: var(--text-meta) !important; letter-spacing: 0.06em !important; }
+}
+/* The brand row is as tall as home's (its links carry sm-hit: 44px under a coarse pointer). */
+@media (max-width: 639px) and (pointer: coarse) {
+  .sm-strip-brand { min-height: 44px; }
 }

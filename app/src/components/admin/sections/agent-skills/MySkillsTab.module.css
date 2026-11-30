@@ -1,17 +1,17 @@
-.group { margin-bottom: 26px; }
+.group { margin-bottom: 24px; }
 
 .groupHeader {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 8px;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
   border-bottom: 1px solid color-mix(in oklab, var(--color-rule) 60%, transparent);
 }
 
 .groupTitle {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-meta);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-ink);
@@ -19,7 +19,7 @@
 
 .groupCount {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--text-meta);
   color: var(--color-faint);
   letter-spacing: 0.06em;
 }

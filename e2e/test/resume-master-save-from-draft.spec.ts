@@ -38,7 +38,7 @@ test.describe('résumé masters · save a draft as a master', () => {
 
       // Before: the strip is there and holds no master of that name.
       await openDrafts(page);
-      await expect(page.getByTestId('masters-strip')).toContainText(/masters/i);
+      await expect(page.getByTestId('masters-strip')).toContainText(/master résumés/i);
       await expect(masterCard(page, NAME)).toHaveCount(0);
 
       // In the composer: set as master → a new master named NAME.

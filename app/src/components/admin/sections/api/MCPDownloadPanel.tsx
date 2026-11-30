@@ -29,13 +29,13 @@ export function MCPDownloadPanel() {
   const endpoint = useMcpEndpoint();
   const t = useTranslations('adminIntegrations.mcpDownload');
   return (
-    <div>
+    <div className="sg-panel">
       <Header />
-      <p className="reading-tight text-(--color-muted) text-[14.5px]">
+      <p className="sg-prose">
         {t('intro')}
       </p>
       <EndpointBlock endpoint={endpoint} />
-      <p className="mono text-[10.5px] tracking-[0.06em] text-(--color-faint) mt-4 leading-relaxed">
+      <p className="sg-7 mono text-meta text-(--color-faint)">
         {t('note')}
       </p>
     </div>
@@ -45,7 +45,7 @@ export function MCPDownloadPanel() {
 function Header() {
   const t = useTranslations('adminIntegrations.mcpDownload');
   return (
-    <AdminSectionHead className="mb-3" aside={t('badge')}>{t('heading')}</AdminSectionHead>
+    <AdminSectionHead aside={t('badge')}>{t('heading')}</AdminSectionHead>
   );
 }
 
@@ -54,12 +54,12 @@ function EndpointBlock({ endpoint }: { endpoint: string }) {
   return (
     <div
       data-testid="mcp-endpoint"
-      className="mt-5 border border-(--color-rule) rounded-sm p-3.5 bg-(--color-surface)/30"
+      className="sg-row sg-rule"
     >
-      <div className="mono text-[9.5px] tracking-[0.12em] uppercase text-(--color-faint) mb-1">
+      <div className="sg-label">
         {t('endpointLabel')}
       </div>
-      <code className="mono text-[12px] text-(--color-ink) break-all select-all">{endpoint}</code>
+      <code className="sg-8 mono text-small text-(--color-ink) break-all select-all">{endpoint}</code>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { adminAPI, ConversationSummarySchema, type ConversationSummary } from '@/lib/api/admin';
 import { createPagedStore, usePaged, type PagedState } from '@/lib/state/create-paged-store';
 import type { ResourceStatus } from '@/lib/state/status';
-import { ago } from '@/lib/ui/format-time';
+import { errorKey, type ErrorKey } from '@/lib/ui/error-text';
 
 export interface ConvTurn {
   who: 'visitor' | 'ai';
@@ -26,6 +26,7 @@ export interface ConvTurn {
 export interface ConvView {
   id: string;
   visitor: string;
+  // last —— the last message's ISO stamp; the list formats it in the page locale (useStamp().ago).
   last: string;
   code: string;
   code_label: string;
@@ -85,7 +86,8 @@ export interface ConvTranscript {
   // until the conversation has loaded.
   summary: ConvView | null;
   loading: boolean;
-  error: string | null;
+  // error —— why the load failed, as an adminShell.errors key (the component words it, P-i18n).
+  error: ErrorKey | null;
   messages: ConvTranscriptMessage[];
   // An id → title index, the frontend looks up cited[genre][i] to render
   // "cited: <title>". One per genre, using the same names as CITED_GENRES.
@@ -229,7 +231,7 @@ async function loadTranscript(id: string, setTranscript: (t: ConvTranscript) => 
       conversationID: id,
       summary: null,
       loading: false,
-      error: e instanceof Error ? e.message : 'load failed',
+      error: errorKey(e),
       messages: [],
       refs: emptyRefs(),
       grounding: [],
@@ -318,7 +320,7 @@ export interface GhostView {
 
 export function deriveGhostView(log: GhostLog): GhostView {
   const sourceCls = log.source === 'initial'
-    ? 'text-(--color-accent)' : 'text-(--color-muted)';
+    ? 'text-(--color-ink)' : 'text-(--color-muted)';
   return {
     sourceCls,
     acceptedMark: log.accepted ? '✓ tab' : '—',
@@ -329,8 +331,9 @@ export function deriveGhostView(log: GhostLog): GhostView {
 function toView(s: ConversationSummary): ConvView {
   return {
     id: s.id,
-    visitor: s.visitor_name || '(anonymous)',
-    last: formatRelative(s.last_at),
+    // '' = the visitor gave no name; the component words it (adminShell.conversations.anonymous).
+    visitor: s.visitor_name,
+    last: s.last_at,
     code: s.code_value ?? (s.mode === 'byoai' ? 'byoai' : '—'),
     code_label: s.code_label ?? (s.mode === 'byoai' ? 'BYOAI' : s.mode),
     sentiment: s.sentiment ?? '',
@@ -338,11 +341,4 @@ function toView(s: ConversationSummary): ConvView {
     turns: s.turns,
     private_hits: s.private_hits ?? (s.hit_private ? 1 : 0),
   };
-}
-
-// This function is called formatRelative, yet it used to return
-// `toLocaleString()` — an absolute time ([[names-that-lie]]). The
-// conversation list is where freshness gets scanned, so it now genuinely is a relative time (UX-46).
-function formatRelative(iso: string): string {
-  return ago(iso);
 }

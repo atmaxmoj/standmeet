@@ -1,9 +1,31 @@
 {
+  "supplierErrors": {
+    "formLoad": "無法載入此服務的設定表單。請重新整理後重試。",
+    "danceFailed": "The connection didn't complete. Check your credentials and try again.",
+    "saveFailed": "Couldn't save the credentials. Check your connection and try again.",
+    "disconnectFailed": "Couldn't disconnect. Check your connection and try again.",
+    "connectFailed": "The connection could not be completed.",
+    "testFailed": "The connection test failed. Check the host, port and credentials.",
+    "noCredentials": "請先填寫上方此服務的憑證，再連接。",
+    "unreadable": "This instance can no longer read these credentials. Type them in again and connect."
+  },
+  "modelErrors": {
+    "fill": "This provider gives no model list. Type the model name.",
+    "endpoint": "Fill in the endpoint first.",
+    "blocked": "That endpoint is not allowed.",
+    "unreachable": "Couldn't reach the provider. Check the endpoint.",
+    "forbidden": "The provider refused to list models for this key.",
+    "busy": "The provider is busy. Wait a moment and try again.",
+    "none": "No model list came back. Type the model name."
+  },
   "blockMap": {
     "empty": "還沒有 block",
-    "error": "無法載入 block 依賴圖"
+    "error": "無法載入 block 依賴圖",
+    "lead": "Solid boxes are tools; dashed boxes are services. An arrow points from a tool to each service that can serve it; connect one of them in “services”. A tool with no arrow needs nothing. A dashed box with no arrow is a service no tool here uses yet."
   },
   "blocks": {
+    "manifestRequired": "Paste a tool's manifest above to install it.",
+    "groupNameRequired": "Give the group a name to create it.",
     "installKicker": "安裝",
     "installHeading": "新增一個 block",
     "installIntro": "把 block 的 manifest 貼進來。它寫明這個 block 叫什麼、面向誰、怎麼啓動、要哪些設定。",
@@ -20,7 +42,7 @@
     "removedToast": "已移除",
     "addBlock": "+ {id}",
     "addedToast": "已加入",
-    "grantNet": "net(允許)",
+    "grantNet": "可以連上互聯網",
     "blocksFailed": "{count} 個 block 啓動失敗",
     "settings": "設定",
     "save": "儲存",
@@ -33,7 +55,9 @@
     "help": {
       "group": "組就是一組有名字的 block。在這裏組裝一個，再掛到一張 code 上。",
       "attach": "把一張 code 指向一個組，它就正好能用那些 block——即時生效，拿掉一塊會立刻影響已開啓的會話。"
-    }
+    },
+    "groupNameLabel": "new group's name",
+    "undo": "undo"
   },
   "credField": {
     "host": "主機",
@@ -52,11 +76,9 @@
     "scope": "權限範圍"
   },
   "common": {
-    "connect": "連接",
-    "close": "✕"
-  },
+    "stillLoading": "still loading…",
+    "connect": "連接"  },
   "api": {
-    "intro": "MCP 密鑰讓 AI 客户端（Claude、Cursor、自訂腳本）把 raw 條目推入你的語料庫、提升它們、管理存取碼。每個密鑰是一對 Ed25519 密鑰——伺服器只存公鑰；你把私鑰 PEM 儲存在 <code>~/.standmeet/credentials.json</code>，客户端每次請求都簽名。",
     "keysHeading": "mcp 密鑰",
     "empty": "還沒有密鑰 · 生成一個來接入你的第一個 AI 客户端",
     "kicker": "整合 · 程式介面",
@@ -69,7 +91,7 @@
     "endpoint": "端點",
     "model": "模型",
     "apiKey": "api 密鑰",
-    "clearKey": "清除密鑰 ×",
+    "clearKey": "清除密鑰",
     "keyPlaceholderSet": "● 已設定 · 輸入以替換",
     "keyPlaceholderUnset": "在此貼上密鑰",
     "hintReplace": "儲存時將替換現有密鑰",
@@ -78,7 +100,10 @@
     "saving": "儲存中…",
     "save": "儲存",
     "savedToast": "已儲存 AI 供應商",
-    "clearedToast": "已清除 AI 供應商"
+    "clearedToast": "已清除 AI 供應商",
+    "clearConfirm": "Remove the key? Your page stops answering.",
+    "clearYes": "remove",
+    "clearNo": "keep"
   },
   "mcpClient": {
     "heading": "mcp 設定",
@@ -88,7 +113,7 @@
   },
   "mcpDownload": {
     "heading": "連接你的 mcp 客户端",
-    "badge": "Sigv1 · /mcp",
+    "badge": "/mcp",
     "intro": "把你的 AI 客户端指向你實例的 MCP 端點。認證用你在上方生成的 Ed25519 密鑰對（Sigv1）。該端點透過 MCP-over-HTTP 聚合你的主理人工具。",
     "note": "Claude Desktop / Cursor 透過上方設定中的 stdio 客户端（npx standmeet-mcp）連接，它在底層用 Sigv1 以 MCP-over-HTTP 與此端點通訊。",
     "endpointLabel": "mcp 端點"
@@ -116,6 +141,8 @@
     "fieldAuthValue": "認證頭值（可選）"
   },
   "newToken": {
+    "options": "key options",
+    "nameRequired": "Name the computer first.",
     "label": "生成密鑰",
     "submit": "生成",
     "namePlaceholder": "裝置標籤 — 例如 'mojat-mbp'",
@@ -130,13 +157,14 @@
     "keyId": "密鑰 id",
     "pem": "私鑰（pem）",
     "download": "下載 .pem",
-    "dismiss": "關閉"
+    "dismiss": "關閉",
+    "saveAs": "The key for “{name}” is ready. Save the block below as a file named",
+    "saveHow": "Easiest: press download, then move credentials.json into a folder named .standmeet in your home folder. Step 2 points Claude at this file."
   },
   "tokenRow": {
     "meta": "建立於 {created} · 最近使用 {lastUsed}",
     "never": "從未",
     "lastFrom": "{device} · {ip}",
-    "algo": "ed25519",
     "scopes": "可以：{list}",
     "tools": "僅限：{list}",
     "revoke": "吊銷",
@@ -145,23 +173,27 @@
   },
   "suppliers": {
     "intro": "supplier 讓 agent 觸達外部服務——日曆和電郵已在下方就緒，你也可上傳自己的（OpenAPI / 協議）supplier 來新增更多。",
-    "catalogError": "無法載入 supplier 目錄——請重新整理後重試。",
-    "overwritePrompt": "已存在一個 <mono>{seam}</mono> supplier。要覆蓋它嗎？",
+    "catalogError": "無法載入服務目錄——請重新整理後重試。",
+    "overwritePrompt": "已存在一個 <mono>{seam}</mono> 服務。要覆蓋它嗎？",
     "overwrite": "覆蓋",
     "add": "+ 新增 supplier",
     "builtinHeading": "可連接",
     "builtinCount": "{count} 個可用",
-    "uploadedHeading": "你上傳的 supplier",
+    "moreHeading": "More services",
+    "uploadedHeading": "你上傳的服務",
     "uploadedCount": "已安裝 {count} 個",
     "kicker": "整合",
     "count": "日曆 · 電郵已上線 · 可上傳自訂",
-    "removedToast": "已移除 supplier"
+    "removedToast": "已移除服務"
   },
   "calendar": {
+    "panelHeading": "When people can book",
+    "noCalendar": "no calendar connected",
+    "calendarConnected": "{name} connected",
     "heading": "Google 日曆",
     "credentialsHint": "Google Cloud 控制台 → API 與服務 → 憑證 → OAuth 客户端 ID（桌面）。用主理人自己的客户端；沒有全域的 StandMeet OAuth。",
     "saveCredentials": "儲存憑證",
-    "authorize": "在 Google 上授權 →",
+    "authorize": "在 Google 上授權",
     "disconnect": "斷開連接（保留憑證）",
     "policyHeading": "預約策略",
     "timezone": "時區（IANA）",
@@ -178,6 +210,8 @@
     "bufferMin": "緩衝分鐘數（現有事件前後）"
   },
   "blockPanel": {
+    "needsDependency": "needs {name} — not connected",
+    "supplierLock": "已鎖定 · 在它的服務卡片上連接或斷開來開關",
     "reliedLock": "已鎖定 · 被 {who} 依賴",
     "kicker": "可用性",
     "heading": "block",
@@ -194,19 +228,56 @@
     "disconnect": "斷開連接",
     "statusConnecting": "連接中…",
     "statusConnected": "已連接",
-    "statusNotConnected": "未連接"
+    "statusNotConnected": "未連接",
+    "toggleConnect": "connect",
+    "toggleChange": "change",
+    "scheme": {
+      "bearer": "an access token",
+      "oauth2": "sign in with the provider",
+      "basic": "a username and password",
+      "apikey": "an API key"
+    }
+  },
+  "supplierName": {
+    "smtp": "Email from your own mailbox",
+    "bearer-api": "A service you reach with an access token",
+    "caldav": "Calendar on your own server (CalDAV)"
+  },
+  "required": {
+    "endpoint": "Fill in the address the AI is reached at first.",
+    "model": "Choose a model first: type its name or load the list.",
+    "mcpName": "Give the server a name first.",
+    "mcpUrl": "Fill in the server's address first.",
+    "clientId": "Paste the client_id first.",
+    "clientSecret": "Paste the client_secret first.",
+    "skillName": "Give the skill a name first.",
+    "skillPrompt": "Write the skill's prompt first.",
+    "banIp": "Type the address to ban first.",
+    "limitWhole": "The limit is a whole number, 1 or more.",
+    "limitSame": "That is already the limit.",
+    "fullName": "Type your name first.",
+    "nameUnchanged": "That is already your name.",
+    "currentPassword": "Type your current password first.",
+    "newEmail": "Type the new email address.",
+    "emailUnchanged": "That is already your email address.",
+    "confirmEmail": "Type the new email address a second time.",
+    "emailMismatch": "The two email addresses differ. Check them.",
+    "newPassword": "Type a new password.",
+    "passwordShort": "The new password needs at least 12 characters.",
+    "confirmPassword": "Type the new password a second time.",
+    "passwordMismatch": "The two new passwords differ. Check them."
   },
   "supplierOp": {
     "run": "執行",
     "running": "執行中…",
-    "sent": "已被 {kind} supplier 接受——請查看收件箱確認送達。",
+    "sent": "已被 {kind} 服務接受——請查看收件箱確認送達。",
     "unreachable": "無法觸達你的實例——請檢查網絡後重試。",
-    "failedNoReason": "沒有成功，且 supplier 未給出原因——請查看伺服器日誌。"
+    "failedNoReason": "沒有成功，且服務未給出原因——請查看伺服器日誌。"
   },
   "supplierList": {
-    "loadError": "無法載入你的 supplier——請重新整理後重試。",
+    "loadError": "無法載入你的服務——請重新整理後重試。",
     "delete": "刪除",
-    "removeAria": "移除 supplier"
+    "removeAria": "移除服務"
   },
   "skills": {
     "new": "+ 新增技能",
@@ -240,40 +311,44 @@
     "repoStars": "★ {stars} 儲存庫",
     "author": "{author} · v{version}",
     "authorOnly": "{author}",
-    "installed": "✓ 已安裝",
+    "installed": "已安裝",
     "needs": "需要 {missing}",
     "installing": "安裝中…",
-    "install": "安裝 ↓"
+    "install": "安裝"
   },
   "marketplaceTab": {
+    "noMatch": "No skills match “{query}”.",
     "intro": "技能聚合自兩個來源——開放的 <ink>anthropics/skills</ink> GitHub 儲存庫（任何人都可 fork + PR）和 <ink>SkillsMP</ink>（商業渠道）。安裝會拉取該技能的 SKILL.md、解析其 frontmatter，並寫一份你完全擁有的本地副本——之後可編輯提示詞或允許的工具，與市場脱鈎。",
     "manualHint": "在別處找到了技能？貼上它的 <ink>SKILL.md</ink>（YAML frontmatter + 正文）。它會作為你擁有的本地副本安裝——不經市場，不聯網拉取。",
     "manualInstall": "安裝",
-    "loadMore": "載入更多",
-    "searchIcon": "⌕",
-    "empty": "沒有匹配的技能。換個詞，或切換來源——GitHub 儲存庫和 SkillsMP 是並行查詢的。",
+    "manualEmpty": "Paste a SKILL.md above to install it.",
+    "loadMore": "載入更多",    "empty": "沒有匹配的技能。換個詞，或切換來源——GitHub 儲存庫和 SkillsMP 是並行查詢的。",
     "pasteToggle": "貼上一個 SKILL.md",
     "namePlaceholder": "名稱（可選 — 預設取 frontmatter）",
     "searchPlaceholder": "搜尋技能…",
     "sourceAriaLabel": "市場來源",
     "sourceAll": "全部",
-    "installedToast": "已安裝技能"
+    "installedToast": "已安裝技能",
+    "searchLabel": "find",
+    "manualMdLabel": "the SKILL.md text",
+    "manualNameLabel": "name (optional)"
   },
   "mySkills": {
     "empty": "還沒有技能——從市場標籤頁安裝一個，或在「技能」下新增你自己的。"
   },
   "providerBook": {
+    "labelRequired": "請先給這個 AI 起個名字。",
     "heading": "服務供應商簿",
-    "intro": "所有你能發送一輪對話的服務供應商。其中一個是預設——當存取碼和角色都未指定其他時所用的那個。刪除某條是安全的：指向它的存取碼和角色會回退到預設。",
-    "empty": "還沒有條目 · 你上面設定的那個就是預設",
+    "intro": "你的頁面可以用來回答的所有 AI。其中一個是預設——存取碼和角色都沒有指定其他 AI 時用的那個。刪除任何一個都是安全的：指向它的存取碼和角色會回退到預設。",
+    "empty": "還沒有 AI · 你上面設定的那個就是預設",
     "defaultBadge": "預設",
     "makeDefault": "設為預設",
-    "delete": "刪除 ×",
+    "delete": "刪除",
     "keySet": "● 已設密鑰",
     "keyUnset": "○ 無密鑰",
-    "addHeading": "新增一條",
+    "addHeading": "新增一個 AI",
     "label": "標籤",
-    "labelHint": "你給這條起的名字",
+    "labelHint": "你給這個 AI 起的名字",
     "add": "新增",
     "gasUnmetered": "不計量",
     "gasFill": "設預算",
@@ -283,12 +358,19 @@
     "gasHelp": "這個 provider 的 token 預算——你自己設的、每個週期最多花多少。按下面的計劃自動續滿；花完時訪客會被引導去拿一個存取碼，或自帶 key。",
     "gasRefillSet": "設定計劃",
     "gasRefillSaved": "計劃已儲存",
+    "gasRefillUnchanged": "Nothing changed.",
     "fieldProvider": "供應商",
     "fieldEndpoint": "端點",
     "fieldModel": "模型",
-    "fieldApiKey": "api 密鑰"
+    "fieldApiKey": "api 密鑰",
+    "gasLabel": "limit, in tokens",
+    "gasFillWhyOff": "type how many tokens first, e.g. 100000",
+    "gasRefillLabel": "refills on (cron)"
   },
   "apiKeys": {
+    "badge": "smk_…",
+    "labelRequired": "Write who this key is for first.",
+    "roleRequired": "There is no role for the key to use yet. Wait for the list to load, or create a role first.",
     "heading": "對外 api 密鑰",
     "intro": "第三方程式用來呼叫你公開 API 的密鑰（smk_…）。與上方的 MCP 密鑰不同：那些為你自己的 AI 客户端簽名，這些則交給別人的程式碼。若某個洩露，在此吊銷它。",
     "labelField": "標籤",
@@ -304,6 +386,8 @@
     "statusRevoked": "已吊銷"
   },
   "embed": {
+    "kicker": "on other sites",
+    "pointer": "To put your chat on another website, go to <link>your pages → on other sites</link>.",
     "heading": "嵌入到另一個站點",
     "blurb": "把這兩行放進任意頁面——你自己的網誌、客户的站點、一個落地頁。無需構建步驟，也無需 React：腳本會註冊一個與本實例通訊的 <standmeet-chat> 元素。"
   },
@@ -319,6 +403,133 @@
       "port": "連接埠",
       "from": "發件地址",
       "tls": "TLS (none | starttls | tls)"
+    }
+  },
+  "design": {
+    "claude": {
+      "scope": {
+        "read": "讀筆記",
+        "write": "寫筆記",
+        "destructive": "刪除",
+        "credential": "管理密鑰",
+        "authority": "改誰能進來",
+        "spend": "花 AI 的錢",
+        "egress": "發郵件和訊息"
+      },
+      "lead": "Talk in Claude and save as you go.",
+      "leadWhy": "Once connected, you tell Claude Desktop “save this” and it lands in your notes. Not required — you can always write here.",
+      "step": "{n} · {state}",
+      "state": {
+        "done": "done",
+        "now": "now",
+        "next": "next"
+      },
+      "step1": "Give this computer a key",
+      "step1Why": "Name it after the computer. The key lets Claude read and write your notes.",
+      "step1Done": "“{name}” has a key. If you pressed download when you made it (on that computer), go on to step 2. If you didn't, make a new key here — a key's file is given only once.",
+      "anotherKey": "A key for another computer",
+      "options": "What this key may do",
+      "step2": "Paste this into Claude",
+      "step2Why": "Open the app you use, find its settings file below, and paste the whole block. It tells Claude where the file from step 1 is.",
+      "step3": "Restart Claude and say a line",
+      "step3NoKey": "Waiting for step 1.",
+      "step3Waiting": "Waiting for Claude to use “{name}”. When it does, this says connected.",
+      "step3Connected": "Connected. Claude used “{name}” on {when}.",
+      "tryTitle": "Then try saying",
+      "try1": "“Save what we just concluded to my StandMeet.”",
+      "try2": "“What have I written in StandMeet about sign-up flows?”",
+      "try3": "“Turn the notes in my inbox into one note, only for me.”",
+      "tryWhere": "What Claude saves goes to your inbox first. Only you read it until you decide.",
+      "keys": "Your keys",
+      "keysWhy": "One line per key: what it may do and when it was last used.",
+      "otherWays": "Other ways in",
+      "otherWaysWhy": "Keys for other programs, your address for any MCP client, tools from other servers, and the chat on another website."
+    },
+    "ai": {
+      "lead": "Your page answers visitors with an AI. Pick one, give it a key, and check it answers.",
+      "question": "Which AI answers for you?",
+      "recommended": "recommended",
+      "recommendedWhy": "Good answers, low cost — about a cent or two a question.",
+      "openaiWhy": "Also good. Pick it if you already pay for OpenAI.",
+      "other": "Something else — DeepSeek, Kimi, Groq, or your own machine",
+      "keyLabel": "Your key",
+      "keyHelp": "Don't have one? Get it from the provider's website — it takes a few minutes. The key stays on your server and is never shown again.",
+      "details": "Which model it runs",
+      "detailsSummary": "{model} · {endpoint}",
+      "detailsEmpty": "pick a model",
+      "save": "save and try it",
+      "check": {
+        "unchecked": "還沒試過。儲存金鑰後，頁面會向你的服務商詢問它提供哪些模型，結果顯示在這裡。",
+        "works": "可以用。服務商接受了這個金鑰，並列出了它的模型。",
+        "badKey": "It didn't work: the provider says this key is wrong. Check that you copied all of it.",
+        "noReach": "It didn't work: your server can't reach the provider. Its network may be closed.",
+        "cantTell": "已儲存，但這個服務商不提供模型列表，所以頁面無法判斷金鑰是否可用。"
+      },
+      "allowance": "How much it may spend",
+      "allowanceLead": "Every answer costs a little. This limit is for people with no code; people with a code have their own limit on each code.",
+      "unit": "The limit is counted in tokens, the unit AI providers charge by. A token is about three quarters of a word; one answer usually uses a few thousand.",
+      "left": "{percent}% left",
+      "leftOf": "{left} of {total} tokens left",
+      "noLimit": "No limit set",
+      "noLimitWhy": "Your page may spend as much as visitors ask for. Set a limit below if your page is open to everyone.",
+      "refill": "Fills up again: {cron}",
+      "noRefill": "Doesn't fill up by itself — set it again when it runs out.",
+      "runsOut": "When it runs out, people with no code read “The free questions here are used up for now.” and may bring their own key. People with a code are not affected.",
+      "noDefault": "No AI is set yet, so there is nothing to spend.",
+      "more": "more AIs",
+      "moreWhy": "Keep several AIs and choose which one a code or a role uses."
+    },
+    "mail": {
+      "lead": "Let your AI send mail, book time, and tell you when someone comes.",
+      "leadWhy": "None of these is required. Each one says what it adds when connected.",
+      "field": {
+        "signInWith": "sign in with",
+        "callback": "give the provider this address",
+        "permissions": "what it may do"
+      },
+      "does": {
+        "calendar": "Visitors with a code can book time with you.",
+        "mail": "Approving a request mails the code; visitors can ask for access; you can get a recovery phrase.",
+        "im": "You get a message when someone starts talking or asks for access.",
+        "other": "Your AI can call this service's actions for visitors."
+      },
+      "why": {
+        "connected": "Connected and in use.",
+        "connecting": "Waiting for the other side to answer.",
+        "stored": "Your details are saved. Press connect to try them.",
+        "empty": "Open connect and fill in its fields."
+      }
+    },
+    "account": {
+      "name": "Your name",
+      "signIn": "Signing in",
+      "signInWhy": "Your email signs you in and receives your recovery phrase.",
+      "recovery": "If you forget your password",
+      "recoveryNeedsMail": "Needs mail first — the phrase is sent by email.",
+      "connectMail": "connect mail",
+      "address": "Your address",
+      "addressWhy": "Your link is where people find you; your short name is the part after the slash. Your own domain is optional — changing it later breaks links and QR codes you already shared.",
+      "more": "more"
+    },
+    "advanced": {
+      "kicker": "settings",
+      "title": "advanced",
+      "lead": "Your page works without touching any of these.",
+      "leadWhy": "Each line says what the section is for. Anything that needs you moves to the top.",
+      "needsYou": "needs you",
+      "open": "open",
+      "roles": "Different visitors, different versions of your AI — what each kind of visitor may read and do.",
+      "prompts": "The instructions your AI follows before every answer.",
+      "skills": "Step-by-step routines your AI can follow when a visitor asks for them.",
+      "blocks": "The tools your AI may use — search notes, book time, send mail — on or off.",
+      "blockMap": "Which tool depends on which service, drawn as a map.",
+      "webhooks": "Tell other programs when something happens here.",
+      "tasks": "Work your server does in the background, and anything that failed.",
+      "ip-bans": "Stop a network from reaching your page.",
+      "obsidian": "Bring notes in from an Obsidian vault.",
+      "system": "This server: its version, updates, and health.",
+      "webhooksFailing": "{n, plural, other {有 # 個地址一直失敗，收不到事件。}}",
+      "webhooksOff": "{n, plural, other {有 # 個地址已被關閉。}}"
     }
   }
 }

@@ -6,7 +6,6 @@
     "empty": "no pins yet — this section is hidden on the page.",
     "unpin": "unpin",
     "add": "+ pin a published entry",
-    "close": "× close",
     "noneToPin": "nothing to pin — publish a corpus entry first."
   },
   "saveBar": {
@@ -51,7 +50,7 @@
     "verifyFailed": "이 도메인을 확인할 수 없습니다. 다시 시도해 주세요.",
     "inputPlaceholder": "yourdomain.com",
     "checking": "확인 중…",
-    "verifyDns": "dns 확인 ↗",
+    "verifyDns": "dns 확인",
     "badgeUnset": "○ 미설정 · 기본값 사용",
     "badgeVerified": "● 확인됨 · 라이브",
     "badgePending": "◐ 허용 목록에 추가 중…",
@@ -145,29 +144,28 @@
     "rename": "rename",
     "renamed": "renamed to /p/{slug}",
     "saveName": "save",
-    "nameSaved": "✓ saved",
+    "nameSaved": "saved",
     "slugPrefix": "/p/",
-    "publish": "build + publish →",
+    "publish": "build + publish",
     "published": "Page published",
+    "publishingKeepOpen": "publishing — keep this tab open until it's live",
     "buildRunning": "building…",
     "buildBuilt": "built",
     "buildFailed": "build failed",
-    "buildPreview": "미리보기 빌드 →",
-    "newPage": "＋ 새 페이지",
+    "newPage": "+ 새 페이지",
     "homepage": {
       "title": "홈페이지",
-      "hint": "/ 에 제공되는 페이지 — 다른 마이크로사이트처럼 편집",
-      "edit": "홈페이지 편집 →"
+      "hint": "/ 에 제공되는 페이지 — 다른 마이크로사이트처럼 편집"
     },
     "previewEmpty": "아직 빌드 없음 — 빌드하여 미리보기",
     "homepageBadge": "홈페이지",
     "edit": "편집",
-    "backToList": "← 모든 페이지",
+    "backToList": "모든 페이지",
     "viewCode": "코드",
     "viewSplit": "분할",
     "viewRender": "렌더",
     "addFile": "파일 추가",
-    "needSlug": "↑ 먼저 페이지 이름 입력",
+    "needSlug": "먼저 페이지 이름 입력",
     "staged": "빌드됨 — 아래 미리보기",
     "stagingLabel": "스테이징 미리보기 — 아직 게시되지 않음",
     "boundNone": "없음",
@@ -179,6 +177,8 @@
     "byoaiVoid": "byok · decided by the code",
     "takeDown": "take down",
     "tookDown": "/p/{slug} is no longer served",
+    "putBack": "put it back",
+    "backLive": "/p/{slug} is live again",
     "delete": "delete",
     "deleted": "/p/{slug} is gone",
     "byoaiNote": "Applies only when nobody presents a code. A reader arriving with a code is scoped by that code, and this setting does not apply.",
@@ -214,7 +214,14 @@
     "seoUpdated": "SEO 업데이트됨",
     "seoTitlePlaceholder": "페이지 제목 (브라우저 탭 + 검색)",
     "seoDescPlaceholder": "검색 결과용 한 줄 설명",
-    "seoImagePlaceholder": "공유 카드 이미지 URL (og:image)"
+    "seoImagePlaceholder": "공유 카드 이미지 URL (og:image)",
+    "seoTitleLabel": "title in search results",
+    "seoDescLabel": "description in search results",
+    "seoImageLabel": "picture when the link is shared",
+    "pageNameLabel": "short name",
+    "trashed": "/p/{slug} moved to the trash",
+    "restore": "restore",
+    "restored": "/p/{slug} is back"
   },
   "assets": {
     "searchPlaceholder": "파일 이름으로 검색",
@@ -224,11 +231,16 @@
     "delete": "삭제",
     "deleted": "휴지통으로 이동했습니다 (90일 보관)",
     "upload": "에셋 추가",
+    "uploading": "uploading…",
     "uploaded": "에셋이 추가되었습니다",
-    "kicker": "리소스 · 에셋"
+    "kicker": "리소스 · 에셋",
+    "count": "{n, plural, one {# file} other {# files}}",
+    "unused": "not used anywhere",
+    "usedBy": "in use by {n, plural, one {# note or page} other {# notes and pages}}"
   },
   "data": {
     "slugPath": "/p/{slug}",
+    "docFrom": "from {author} · {date}",
     "intro": "각 마이크로사이트에는 방문자가 쓸 수 있는 자체 데이터 저장소가 있습니다(설문 집계, 신청서 등). 열어서 내용을 확인하거나 문서를 삭제하거나 저장소를 비울 수 있습니다.",
     "empty": "아직 마이크로사이트가 없습니다. 페이지를 만들면 데이터 저장소가 나타납니다.",
     "error": "마이크로사이트를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.",
@@ -241,10 +253,82 @@
     "pending": "검토 대기 중",
     "approve": "승인",
     "approved": "승인됨 — 이제 방문자에게 보입니다",
-    "clear": "저장소 비우기",
+    "clear": "모든 항목 지우기",
     "cleared": "저장소를 비웠습니다",
     "delete": "삭제",
     "docDeleted": "문서를 삭제했습니다",
     "kicker": "리소스 · 데이터"
+  },
+  "writingCheck": {
+    "needBoth": "Add a short name and a title to save.",
+    "needSlug": "Add a short name to save.",
+    "needTitle": "Add a title to save."
+  },
+  "pagesView": {
+    "intro": "Pages people land on. Your homepage is one of them. For each page, two questions: which version is live now, and who can open it.",
+    "empty": "No pages yet besides your homepage. A page lives at its own address, /p/short-name — for one person, one event, one talk.",
+    "columns": {
+      "page": "page",
+      "live": "what's live",
+      "who": "who can open",
+      "actions": ""
+    },
+    "homeAddress": "served at /",
+    "face": {
+      "live": {
+        "state": "live",
+        "why": "Visitors see the version from {date}.",
+        "cta": "edit"
+      },
+      "building": {
+        "state": "building",
+        "why": "A new version is being built. Visitors still see the live one.",
+        "cta": "watch it"
+      },
+      "ready": {
+        "state": "ready, not live",
+        "why": "A new version is built and waiting. Visitors still see the old one.",
+        "cta": "look, then publish"
+      },
+      "failed": {
+        "state": "build failed",
+        "why": "The newest build did not finish, so it is not live. Open the page to see why. Visitors still see the live version, if there is one.",
+        "cta": "fix and try again"
+      },
+      "off": {
+        "state": "not live",
+        "why": "Visitors can't open it. The page and its versions are kept.",
+        "cta": "put it live"
+      },
+      "default": {
+        "state": "the starter page",
+        "why": "Visitors see the built-in homepage until you publish your own.",
+        "cta": "make your own"
+      }
+    },
+    "who": {
+      "everyone": "everyone",
+      "everyoneAndCodes": "everyone, and people with {codes}",
+      "codes": "people with {codes}",
+      "nobody": "nobody yet",
+      "nobodyWhy": "Bind a code to it, or open it to everyone below."
+    }
+  },
+  "seeAs": {
+    "intro": "Pick who you are, and see what that person sees when they arrive.",
+    "chooseWho": "who are you?",
+    "noCode": "No code",
+    "noCodeLine": "someone who found your page",
+    "codeLine": "{code} · until {date}",
+    "codeLineNoEnd": "{code} · no end date",
+    "ownKey": "Their own key",
+    "ownKeyLine": "no code, pays for their own AI",
+    "frameTitle": "what they see first",
+    "noCodeBanner": "no code",
+    "noCodeState": "only with their own key",
+    "noCodeWhy": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "canRead": "They can read: {scope}.",
+    "scopeOwnKey": "only what everyone can read",
+    "scopeCode": "what the role {role} allows"
   }
 }

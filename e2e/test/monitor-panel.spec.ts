@@ -16,7 +16,7 @@ import { seedWiki, publishEntry } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
 import { HUMAN_UA } from '@/fixtures/monitor';
-import { gotoAdminSection } from '@/fixtures/navigate';
+import { gotoAdminSection, revealAdminNavItem } from '@/fixtures/navigate';
 
 const OWNER = {
   email: 'monitor-panel@example.com',
@@ -40,10 +40,11 @@ test.describe('monitor panel · settings → monitor shows real traffic', () => 
     await initOwnerWithEntry(playwright);
   });
 
-  test('the section is reachable from the settings group, translated', async ({ adminPage }) => {
+  test('the section is reachable from the sidebar, translated', async ({ adminPage }) => {
     // No goto: the adminPage fixture already lands signed in on /admin, which is the known
     // entry point. Navigating by URL would skip whatever the shell does on the way in.
-    const link = adminPage.getByTestId('admin-nav-monitor');
+    // The item shows once its group ("who came") is open, so open it the way a person does.
+    const link = await revealAdminNavItem(adminPage, 'monitor');
     await expect(link).toBeVisible();
     // A raw catalog key rendering as a label is the failure this catches: it looks like a
     // working nav until you read it.
@@ -111,7 +112,8 @@ test.describe('monitor panel · settings → monitor shows real traffic', () => 
     await expect(row.first()).toBeVisible();
     // The feed names the ENTRY, not its path: an owner recognises what they wrote.
     await expect(row.first().getByTestId('monitor-row-what')).toHaveText(ENTRY.title);
-    await expect(row.first()).toContainText('reader');
+    // The "where" column names the surface a note is read on: "a note" (was "reader").
+    await expect(row.first()).toContainText('a note');
     await expect(row.first()).toContainText('Chrome');
   });
 
@@ -216,17 +218,17 @@ async function sendReadComplete(playwright: Playwright, path: string): Promise<v
 // expectFeedNamesEvents —— the feed has a header, and the view and the read_complete differ.
 async function expectFeedNamesEvents(page: Page): Promise<void> {
   const feed = page.getByTestId('monitor-feed');
-  await expect(feed.getByRole('columnheader', { name: 'event' }), 'the event column is named').toBeVisible();
+  await expect(feed.getByRole('columnheader', { name: 'what they did' }), 'the event column is named').toBeVisible();
   await expect(feed.getByRole('columnheader', { name: 'came from' }), 'the referrer column is named').toBeVisible();
   await expect(feed.getByTestId('monitor-row-kind').filter({ hasText: /^view$/ }).first(),
     'the page view says it is a view').toBeVisible({ timeout: 15_000 });
-  await expect(feed.getByTestId('monitor-row-kind').filter({ hasText: /^read_complete$/ }).first(),
+  await expect(feed.getByTestId('monitor-row-kind').filter({ hasText: /^read complete$/ }).first(),
     'the beacon says what it was').toBeVisible({ timeout: 15_000 });
 }
 
 async function readerRowCount(page: Page): Promise<number> {
   await openPanel(page);
-  return page.getByTestId('monitor-row').filter({ hasText: 'reader' }).count();
+  return page.getByTestId('monitor-row').filter({ hasText: 'a note' }).count();
 }
 
 // readAsVisitor —— a real visitor, from a context that carries none of the owner's cookies.

@@ -14,7 +14,7 @@
 /* ── live transcript (LiveTranscript): the owner's read-only view of one conversation ── */
 .smc-live { max-width: 46rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 .smc-live-heading, .smc-live-waiting, .smc-live-invalid {
-  font-family: var(--smc-mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   color: var(--color-muted);
 }
 .smc-live-heading { color: var(--color-accent); }
@@ -23,87 +23,113 @@
 
 /* ── transcript (ChatTranscript) ──────────────────────────────────── */
 .smc-transcript { flex: 1; }
-.smc-dialog { padding-top: 2.5rem; padding-bottom: 2.5rem; border-bottom: 1px solid var(--color-rule); }
+.smc-dialog { padding-top: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--color-rule); }
 .smc-dialog-you {
-  font-family: var(--smc-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   margin-bottom: .75rem; display: flex; align-items: baseline; gap: .75rem; color: var(--color-ink);
 }
-.smc-progress { padding: 0 1.5rem .25rem; text-align: left; }
-@media (min-width: 1024px) { .smc-progress { padding-left: 0; padding-right: 0; } }
+/* Flush with the transcript column at every width (the column already carries the gutter). */
+.smc-progress { padding: 0 0 .25rem; text-align: left; }
 .smc-throbber, .smc-thinking {
-  font-family: var(--smc-mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   color: var(--color-muted);
 }
 .smc-throbber { margin-bottom: .75rem; }
 .smc-thinking { margin-top: .75rem; }
 .smc-speaker {
-  font-family: var(--smc-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
-  color: var(--color-accent); margin-bottom: .75rem;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--color-muted); margin-bottom: .75rem;
 }
-.smc-para { margin-bottom: 1rem; font-size: 18px; }
+.smc-para { margin-bottom: 1rem; font-size: 1.25rem; }
 .smc-para:last-child { margin-bottom: 0; }
 .smc-citations { margin-top: 1.5rem; }
+/* The "searches · notes read" line sits above the answer, not on it. */
+.smc-tools-summary { display: block; margin-bottom: .75rem; }
 .smc-citations > summary {
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   color: var(--color-muted); cursor: pointer; list-style: none; user-select: none;
-  display: inline-flex; align-items: baseline; gap: .375rem;
+  display: inline-flex; align-items: baseline; gap: .5rem;
   transition: color var(--smc-ease);
 }
 .smc-citations > summary::-webkit-details-marker { display: none; }
-.smc-citations > summary:hover { color: var(--color-accent); }
-.smc-citations-caret { color: var(--color-faint); transition: transform var(--smc-ease); display: inline-block; }
-.smc-citations[open] .smc-citations-caret { transform: rotate(90deg); }
+.smc-citations > summary:hover { color: var(--color-ink); }
 .smc-citation-list { display: flex; flex-direction: column; gap: .25rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 .smc-citation {
-  font-family: var(--smc-mono); font-size: 11px; color: var(--color-muted); text-decoration: none;
+  font-family: var(--smc-mono); font-size: .75rem; color: var(--color-muted); text-decoration: none;
   display: flex; align-items: baseline; gap: .5rem; transition: color var(--smc-ease);
 }
-.smc-citation:hover { color: var(--color-accent); }
+.smc-citation:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
 .smc-faint { color: var(--color-faint); }
-.smc-citation-out { font-size: 10px; color: var(--color-faint); margin-left: auto; }
+/* The ↗ (smc-g-out on the same link) sits at the row's far end. */
+.smc-citation-out::after { color: var(--color-faint); margin-left: auto; }
+/* A source this visitor cannot open: not a link, and says so before anyone clicks. */
+.smc-citation.is-locked:hover { color: var(--color-muted); }
+.smc-citation-lock {
+  margin-left: auto; color: var(--color-muted); letter-spacing: .14em; text-transform: uppercase;
+}
+/* The answer leans on a closed note: one sentence and the way to ask, under the answer text. */
+.smc-closed-source {
+  margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-rule);
+  font-family: var(--smc-serif, Georgia, serif); font-size: 1rem; line-height: 1.5rem; color: var(--color-muted);
+}
+.smc-closed-source-ask {
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap;
+}
+.smc-closed-source-ask:hover { text-decoration-thickness: 2px; }
+/* Under the progress line: how long this usually takes, so a wait does not read as a hang. */
+.smc-progress-hint {
+  margin: .25rem 0 0; font-family: var(--smc-serif, Georgia, serif); font-size: .875rem; line-height: 1.25rem;
+  color: var(--color-faint);
+}
+/* The key panel's why: before the first field, across both columns. */
+.smc-byok-why {
+  grid-column: 1 / -1; margin: 0; font-family: var(--smc-serif, Georgia, serif); font-size: .875rem;
+  line-height: 1.25rem; color: var(--color-muted);
+}
 
 /* ── the visitor's question + long pastes (ComposerAttachments) ───── */
-.smc-question { margin-bottom: 1.75rem; }
+.smc-question { margin-bottom: 1.5rem; }
 .smc-question-text {
-  font-family: var(--smc-serif); font-style: italic; font-size: 22px; line-height: 1.3;
+  font-family: var(--smc-serif); font-style: italic; font-size: 1.25rem; line-height: 1.75rem;
   font-weight: 380; letter-spacing: -.003em; margin: 0;
 }
-.smc-attachments { display: flex; flex-direction: column; gap: .375rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.smc-attachments { display: flex; flex-direction: column; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
 .smc-attachment {
   display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem;
   border: 1px solid var(--color-rule); color: var(--color-muted);
 }
 .smc-attachment-kind {
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--color-accent); flex-shrink: 0;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-muted); flex-shrink: 0;
 }
 .smc-attachment-name {
-  font-family: var(--smc-mono); font-size: 11px; min-width: 0; flex: 1;
+  font-family: var(--smc-mono); font-size: .75rem; min-width: 0; flex: 1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .smc-attachment-remove {
-  font-family: var(--smc-mono); font-size: 12px; color: var(--color-faint); flex-shrink: 0;
+  font-family: var(--smc-mono); font-size: .75rem; color: var(--color-faint); flex-shrink: 0;
   background: none; border: 0; cursor: pointer; transition: color var(--smc-ease);
 }
 .smc-attachment-remove:hover { color: var(--color-accent); }
 .smc-pasted { margin-top: .75rem; border: 1px solid var(--color-rule); }
 .smc-pasted > summary {
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
   color: var(--color-muted); cursor: pointer; list-style: none; padding: .5rem .75rem;
   display: flex; align-items: center; gap: .5rem; transition: color var(--smc-ease);
 }
 .smc-pasted > summary::-webkit-details-marker { display: none; }
-.smc-pasted > summary:hover { color: var(--color-accent); }
-.smc-pasted-kind { color: var(--color-accent); }
+.smc-pasted > summary:hover { color: var(--color-ink); }
+.smc-pasted-kind { color: var(--color-muted); }
 .smc-pasted-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .smc-pasted-body {
-  font-size: 13px; white-space: pre-wrap; padding: .75rem; margin: 0;
+  font-size: .875rem; white-space: pre-wrap; padding: .75rem; margin: 0;
   border-top: 1px solid var(--color-rule); max-height: 40vh; overflow-y: auto;
 }
 
 /* ── partial answer (PartialNotice) ───────────────────────────────── */
 .smc-partial {
-  font-family: var(--smc-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .16em; text-transform: uppercase;
   color: var(--color-accent); margin-top: 1.25rem;
 }
 
@@ -117,96 +143,146 @@
 .smc-composer.is-dock, .smc-composer.is-inline {
   position: static; background: none; backdrop-filter: none; border-top: 0; padding: .75rem 0;
 }
+/* The composer's visible label when no heading on screen names it (Composer labelledBy). Mono
+   kicker, like the dock's title. */
+.smc-composer-label {
+  display: block; margin-bottom: 8px;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--color-muted);
+}
 .smc-composer-row {
   display: flex; align-items: flex-start; gap: 1rem; padding: .75rem 0; position: relative;
   border-top: 1px solid var(--color-ink); border-bottom: 1px solid var(--color-ink);
+  transition: border-color var(--smc-ease);
 }
+/* The textarea draws no ring of its own (below); the row's bottom rule thickens to 2px ink instead,
+   so a keyboard user still sees where focus is — in ink, never the accent of an error. */
+.smc-composer-row:focus-within { box-shadow: 0 1px 0 0 var(--color-ink, #1B1814); }
 .smc-composer-prompt {
-  color: var(--color-accent); font-family: var(--smc-serif); flex-shrink: 0; line-height: 1;
-  padding-top: .25rem; font-size: 26px;
+  color: var(--color-ink); font-family: var(--smc-serif); flex-shrink: 0; line-height: 1;
+  padding-top: .25rem; font-size: 1.5625rem;
 }
-.is-dock .smc-composer-prompt { font-size: 20px; }
+/* The prompt mark is drawn here, not typed in the TSX; empty alt text keeps it out of the field's name. */
+.smc-composer-prompt::before { content: "›"; content: "›" / ""; }
+.is-dock .smc-composer-prompt { font-size: 1.25rem; }
 .smc-composer-cell { position: relative; flex: 1; min-width: 0; }
+/* On a phone the input takes the row's whole first line and the controls sit under it, at the
+   right: beside the input they left it too narrow for one line of placeholder. */
+@media (max-width: 639px) {
+  .smc-composer-row { flex-wrap: wrap; row-gap: .5rem; }
+  .smc-composer-cell { flex-basis: calc(100% - 2.5rem); }
+  /* One row of controls: the secondary one (the mic) at the left, send at the right edge. */
+  .smc-mic, .smc-composer-send, .smc-composer-full {
+    min-height: 44px; display: inline-flex; align-items: center; align-self: center; padding-bottom: 0;
+  }
+  .smc-composer-send, .smc-composer-full { margin-left: auto; }
+}
 /* The textarea and the ghost under it share one typography, or the caret lands on another
    baseline than the ghost (GhostText). */
 .smc-composer-input, .smc-ghost {
-  font-family: var(--smc-serif); font-size: 22px; line-height: 1.4; font-weight: 380;
+  font-family: var(--smc-serif); font-size: 1.25rem; line-height: 1.75rem; font-weight: 380;
 }
-.is-dock .smc-composer-input, .is-dock .smc-ghost { font-size: 17px; }
+.is-dock .smc-composer-input, .is-dock .smc-ghost { font-size: 1rem; }
 .smc-composer-input {
   width: 100%; background: transparent; color: var(--color-ink); resize: none;
   border: 0; padding: 0; margin: 0; display: block;
 }
 .smc-composer-input::placeholder { color: var(--color-faint); }
-/* The row's ink rules already frame the input; a browser focus ring would be a second frame. */
+/* The row's rules already frame the input and thicken on focus (:focus-within above); a
+   browser focus ring would be a second frame. */
 .smc-composer-input:focus, .smc-composer-input:focus-visible { outline: none; }
 .smc-composer-input:disabled { opacity: .6; }
 .smc-composer-input.is-over-ghost { position: absolute; inset: 0; height: 100%; }
 .smc-ghost { pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: var(--color-faint); }
-.smc-ghost-hint {
-  pointer-events: none; margin-top: .125rem; text-align: right;
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--color-faint);
+/* "use this question" (GhostAccept): its own line under the input row, at every width; Tab does
+   the same on a keyboard. A quiet text button, the same voice as the key offer. */
+.smc-ghost-accept {
+  display: inline-flex; align-items: center; margin-top: .25rem; padding: 0; background: none; border: 0;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-muted); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
 }
+.smc-ghost-accept:hover { color: var(--color-ink); }
 .smc-composer-send, .smc-composer-full {
   font-family: var(--smc-mono); text-transform: uppercase; flex-shrink: 0; align-self: flex-end;
   padding-bottom: .25rem;
 }
 .smc-composer-send {
-  font-size: 11.5px; letter-spacing: .18em; color: var(--color-muted); background: none; border: 0;
+  font-size: .75rem; letter-spacing: .18em; color: var(--color-muted); background: none; border: 0;
   cursor: pointer; transition: color var(--smc-ease);
 }
 .smc-composer-send:hover { color: var(--color-accent); }
 .smc-composer-send:disabled { color: var(--color-faint); }
-.smc-composer-send-key { font-size: 14px; }
-.smc-composer-full { font-size: 10.5px; letter-spacing: .16em; color: var(--color-accent); }
+.smc-composer-full { font-size: .75rem; letter-spacing: .16em; color: var(--color-accent); }
 /* The mic: a microphone and its word, set in ASK's own type and box so the two share a baseline
    (same font, size, line box, flex-end and bottom padding). Accent and pulsing while it listens. */
 .smc-mic, .smc-composer-send { line-height: 1; }
+/* A mouse target of at least 24px (WCAG 2.5.8); a finger gets 44 (the coarse rule below). */
+.smc-mic, .smc-composer-send { min-height: 24px; }
 .smc-mic {
-  display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0; align-self: flex-end;
+  display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0; align-self: flex-end;
   background: none; border: 0; padding: 0 0 .25rem; cursor: pointer;
-  font-family: var(--smc-mono); font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   color: var(--color-ink); transition: color var(--smc-ease);
 }
 .smc-mic-icon {
   width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.smc-mic:hover { color: var(--color-accent); }
+.smc-mic:hover { color: var(--color-muted); }
 .smc-mic.is-recording { color: var(--color-accent); }
-.smc-mic.is-recording .smc-mic-icon { animation: smc-mic-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .smc-mic.is-recording .smc-mic-icon { animation: smc-mic-pulse 1.2s ease-in-out infinite; }
+}
 .smc-mic.is-transcribing { color: var(--color-faint); cursor: progress; }
-.smc-voice-line {
-  font-family: var(--smc-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--color-muted);
-  margin: .5rem 0 0;
+/* The composer's one status slot (empty-ASK reason, mic line): always mounted and always one line
+   tall, so ASK and SPEAK do not move when a message appears. Never display:none (that would drop
+   the live region). */
+.smc-composer-status {
+  font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; letter-spacing: .06em;
+  color: var(--color-muted); margin: .5rem 0 0; min-height: 1lh;
 }
 @keyframes smc-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .smc-mic.is-recording .smc-mic-icon { animation: none; } }
+/* Out of questions: a sentence a person reads (serif), and the way forward beside it. */
 .smc-limit {
-  font-family: var(--smc-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--color-muted);
-  margin: .5rem 0 0;
+  font-family: var(--smc-serif); font-size: 1rem; line-height: 1.5rem; color: var(--color-muted);
+  margin: .75rem 0 0;
 }
+/* Focus lands on the sentence when the input hides at the limit: a landing point, not a control. */
+.smc-limit:focus { outline: none; }
+/* The way forward is the strongest thing on screen: a solid button on its own line. */
+.smc-limit-ask {
+  display: flex; width: fit-content; align-items: center; min-height: 44px; margin-top: .75rem; padding: 0 1rem;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-paper, #F3EFE6); background: var(--color-ink, #1B1814); text-decoration: none; white-space: nowrap;
+}
+.smc-limit-ask:hover { background: var(--color-accent, #A83318); }
+/* Already 44px everywhere (above); restated where the touch-target sweep reads coarse rules. */
+@media (pointer: coarse) { .smc-limit-ask { min-height: 44px; } }
+/* Out of questions: no dead input with a faded question in it. */
+form[data-exhausted="true"] .smc-composer-row, form[data-exhausted="true"] .smc-composer-label { display: none; }
 .smc-starters { display: flex; flex-wrap: wrap; column-gap: .25rem; row-gap: .5rem; margin-bottom: .75rem; overflow-x: auto; }
 .smc-starters-label {
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
-  color: var(--color-faint); margin-right: .75rem; flex-shrink: 0; padding-top: .125rem;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--color-faint); margin-right: .75rem; flex-shrink: 0; padding-top: .25rem;
 }
 .smc-starter {
   font-family: var(--smc-serif); font-style: italic; color: var(--color-muted); text-align: left;
-  flex-shrink: 0; font-size: 14.5px; line-height: 1.4; background: none; border: 0; padding: 0;
+  flex-shrink: 0; font-size: .875rem; line-height: 1.25rem; background: none; border: 0; padding: 0;
   cursor: pointer; transition: color var(--smc-ease);
 }
-.smc-starter:hover { color: var(--color-accent); }
+.smc-starter:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
 .smc-starter:disabled { opacity: .5; }
 .smc-starter-sep { color: var(--color-faint); font-style: normal; margin: 0 .5rem; }
 .smc-dock-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 .smc-dock-button {
-  font-family: var(--smc-mono); font-size: 11px; letter-spacing: .06em; padding: .375rem .75rem;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .06em; padding: .5rem .75rem;
   border: 1px solid var(--color-rule); color: var(--color-ink); background: none; cursor: pointer;
 }
 .smc-dock-button:hover { border-color: var(--color-ink); }
 .smc-dock-button:disabled { opacity: .4; cursor: not-allowed; }
+/* A greyed dock button and, beside it, the reason in words (not only in a hover title). */
+.smc-dock-button-wrap { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.smc-dock-button-reason { font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; color: var(--color-muted); }
 
 /* ── diagram and widget blocks inside an answer ───────────────────── */
 .smc-widget-frame { width: 100%; border: 1px solid var(--color-rule); border-radius: 3px; margin: 1rem 0; }
@@ -221,40 +297,50 @@
 .smc-figure-zoom {
   position: absolute; top: 4px; right: 4px; z-index: 1;
   width: 28px; height: 28px; display: grid; place-items: center;
-  font: 15px/1 var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  color: var(--color-muted, #6b6258);
+  font: 1rem/1 var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  color: var(--color-muted, #625A50);
   background: color-mix(in oklab, var(--color-paper, #F3EFE6) 85%, transparent);
-  border: 1px solid var(--color-rule, rgba(27, 24, 20, 0.14)); border-radius: 2px;
-  cursor: zoom-in; opacity: .55; transition: opacity 120ms, color 120ms;
+  border: 1px solid var(--color-rule, #DCD3BF); border-radius: 2px;
+  cursor: zoom-in; transition: color 120ms;
 }
-.smc-figure:hover .smc-figure-zoom, .smc-figure-zoom:focus-visible { opacity: 1; color: var(--color-accent, #B5391C); }
-@media (hover: none) { .smc-figure-zoom { opacity: 1; } }
+/* At rest the glyph is solid muted (no opacity on text, round 16 F5); hover and focus turn it ink. */
+.smc-figure:hover .smc-figure-zoom, .smc-figure-zoom:focus-visible { color: var(--color-ink, #1B1814); }
 
+/* A modal <dialog> filling the viewport (ZoomOverlay): a click on it, off the stage, closes. */
 .smc-zoom {
-  position: fixed; inset: 0; z-index: var(--z-modal, 60);
-  display: grid; place-items: center; padding: 4vh 4vw;
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; border: 0; color: inherit; place-items: center; padding: 4vh 4vw;
   /* A fixed dark scrim, not mixed from --color-ink: ink is light in a dark theme, and the backdrop
      then washed the page out instead of dimming it (v0.1.99 smoke). */
   background: rgba(12, 10, 8, 0.78);
   cursor: zoom-out;
 }
+.smc-zoom[open] { display: grid; }
+.smc-zoom:modal { overscroll-behavior: contain; }
+.smc-zoom::backdrop { background: transparent; overflow: hidden; overscroll-behavior: contain; }
 .smc-zoom-stage {
   max-width: 92vw; max-height: 88vh; padding: 20px; overflow: auto; cursor: auto;
-  background: var(--color-paper, #F3EFE6); border: 1px solid var(--color-rule, rgba(27, 24, 20, 0.14));
+  background: var(--color-paper, #F3EFE6); border: 1px solid var(--color-rule, #DCD3BF);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35); transform-origin: center center;
 }
 .smc-zoom-stage svg {
   display: block; width: min(86vw, 1400px) !important; max-width: none !important;
   height: auto !important; max-height: 80vh;
 }
+/* The close button sits on the scrim, which is a fixed dark in both themes, so its light is fixed
+   too: the theme's paper is near-black in a dark theme and the page's ink ring is near-black in a
+   light one (1.6:1 on the scrim). Hover and keyboard focus keep the light glyph and make the edge
+   full light, plus a 2px light ring on focus: above 3:1 on the scrim in either theme. */
 .smc-zoom-close {
+  --smc-zoom-light: #F3EFE6;
   position: fixed; top: 16px; right: 16px; width: 36px; height: 36px;
-  display: grid; place-items: center; font: 22px/1 var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  color: var(--color-paper, #F3EFE6); background: transparent;
-  border: 1px solid color-mix(in oklab, var(--color-paper, #F3EFE6) 45%, transparent); border-radius: 2px;
+  display: grid; place-items: center; font: 1.25rem/1 var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  color: var(--smc-zoom-light); background: transparent;
+  border: 1px solid color-mix(in oklab, var(--smc-zoom-light) 45%, transparent); border-radius: 2px;
   cursor: pointer;
 }
-.smc-zoom-close:hover, .smc-zoom-close:focus-visible { border-color: var(--color-accent, #B5391C); color: var(--color-accent, #B5391C); }
+.smc-zoom-close:hover, .smc-zoom-close:focus-visible { border-color: var(--smc-zoom-light); }
+.smc-zoom-close:focus-visible { outline: 2px solid var(--smc-zoom-light); outline-offset: 2px; }
 
 .smc-tikz { margin: 1.5rem 0; display: flex; justify-content: center; overflow-x: auto; }
 .smc-tikz svg { max-width: 100%; height: auto; }
@@ -272,7 +358,9 @@
 .smc-tikz-loading {
   margin: 1.5rem 0; height: 6rem;
   background: color-mix(in oklab, var(--color-rule) 30%, transparent);
-  animation: smc-pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smc-tikz-loading { animation: smc-pulse 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 }
 @keyframes smc-pulse { 50% { opacity: .5; } }
 .smc-app-card { width: 100%; border: none; display: block; }
@@ -281,74 +369,170 @@
 .smc-agent.is-inline { width: 100%; }
 .smc-handoff {
   display: flex; align-items: center; gap: .75rem; padding-bottom: .5rem;
-  border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 25%, transparent);
+  /* muted, not a 25% ink mix: the field's only boundary needs 3:1 against the paper (WCAG 1.4.11). */
+  border-bottom: 1px solid var(--color-muted);
   transition: border-color var(--smc-ease);
 }
-.smc-handoff:focus-within { border-color: var(--color-accent); }
+/* Focus is a 2px ink rule, never the accent (the accent is the error and the primary action). */
+.smc-handoff:focus-within { border-color: var(--color-ink); box-shadow: 0 1px 0 0 var(--color-ink); }
 .smc-handoff-input {
   flex: 1; min-width: 0; background: transparent; border: 0; outline: none; padding: 0;
-  font-family: var(--smc-serif); font-size: 20px; color: var(--color-ink);
+  font-family: var(--smc-serif); font-size: 1.25rem; color: var(--color-ink);
 }
 .smc-handoff-input::placeholder { color: var(--color-faint); }
 .smc-handoff-ask {
-  font-family: var(--smc-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
   color: var(--color-accent); background: none; border: 0; cursor: pointer; flex-shrink: 0;
-  transition: letter-spacing var(--smc-ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smc-handoff-ask { transition: letter-spacing var(--smc-ease); }
 }
 .smc-handoff-ask:hover { letter-spacing: .2em; }
-.smc-examples { margin: 1.25rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .5rem; }
-.smc-examples .smc-starter { font-size: 16px; }
-.smc-key-offer {
-  margin-bottom: .75rem; font-family: var(--smc-mono); font-size: 11px; letter-spacing: .06em;
-  color: var(--color-accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer;
+/* Why asking with your own key cannot work on this page (plain http): the gate hand-off's reason,
+   right under the box, in the error colour of the own-key panel's status line. */
+.smc-handoff-insecure {
+  margin: .75rem 0 0; font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .06em;
+  line-height: 1.5; color: var(--color-accent);
 }
+.smc-examples { margin: 1.25rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .5rem; }
+.smc-examples .smc-starter { font-size: 1rem; }
+.smc-key-offer {
+  margin-bottom: .75rem; font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .06em;
+  color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; padding: 0; cursor: pointer;
+}
+/* ── bring your own key (ByokPanel) ────────────────────────────────
+   Shut: the whole sentence (wrapping, at most two lines, never cut mid-word with "…") and a caret.
+   Open: the four fields follow, each under its own visible label. No box: a rule above, so the
+   words start where the page's text starts. */
+.smc-byok { margin-bottom: 1rem; border-top: 1px solid var(--color-rule); }
+.smc-byok-summary {
+  display: flex; align-items: baseline; gap: .75rem; padding: .75rem 0; cursor: pointer;
+  list-style: none; font-family: var(--smc-serif); font-size: 1rem; line-height: 1.5rem;
+  color: var(--color-muted); transition: color var(--smc-ease);
+}
+.smc-byok-summary::-webkit-details-marker { display: none; }
+.smc-byok-summary:hover { color: var(--color-ink); }
+.smc-byok-intro { flex: 1; min-width: 0; }
+.smc-byok-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem 1.5rem; padding-bottom: .75rem; }
+@media (min-width: 640px) { .smc-byok-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.smc-byok-field { display: grid; gap: .25rem; position: relative; min-width: 0; }
+.smc-byok-field > span {
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-muted);
+}
+.smc-byok-input {
+  width: 100%; min-width: 0; background: transparent; color: var(--color-ink);
+  border: 0; border-bottom: 1px solid var(--color-muted); border-radius: 0; padding: .5rem 0;
+  font-family: var(--smc-mono); font-size: .875rem; line-height: 1.25rem;
+  appearance: none; -webkit-appearance: none;
+}
+/* The replacement focus ring: the underline at 2px ink (>= 3:1), unlike the accent error state. */
+.smc-byok-input:focus-visible {
+  outline: none; border-bottom-color: var(--color-ink); box-shadow: 0 1px 0 0 var(--color-ink);
+}
+.smc-byok-input[aria-invalid="true"] { border-bottom-color: var(--color-accent); }
+.smc-byok-input::placeholder { color: var(--color-faint); }
+/* The select draws no native arrow; its own caret sits at the field's right end. */
+.smc-byok-field.is-select::after {
+  content: '▾'; content: '▾' / ''; position: absolute; right: 0; bottom: .5rem; pointer-events: none;
+  font-size: .75rem; color: var(--color-ink);
+}
+.smc-byok-field.is-select .smc-byok-input { padding-right: 1.5rem; cursor: pointer; }
+.smc-byok-error, .smc-byok-submit { grid-column: 1 / -1; font-family: var(--smc-mono); font-size: .75rem; }
+/* Always one line tall, so SAVE below does not move when the reason appears. */
+.smc-byok-error { margin: 0; color: var(--color-accent); min-height: 1lh; }
+/* The one way forward: solid ink, accent on hover — the gate's submit (the app's sm-btn-solid). */
+.smc-byok-submit {
+  justify-self: end; display: inline-flex; align-items: center; padding: .75rem 1rem;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--color-paper, #F3EFE6);
+  background: var(--color-ink, #1B1814); border: 0; cursor: pointer; transition: background var(--smc-ease);
+}
+.smc-byok-submit:hover { background: var(--color-accent, #A83318); }
+.smc-byok-submit:disabled { opacity: .4; cursor: not-allowed; }
+/* "advanced · endpoint and model": the endpoint (from the provider) and the model (from its list)
+   folded away, one row across the form; the chosen model shows after the words. */
+.smc-byok-advanced { grid-column: 1 / -1; }
+.smc-byok-advanced-summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; cursor: pointer; list-style: none;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--color-ink);
+}
+.smc-byok-advanced-summary::-webkit-details-marker { display: none; }
+.smc-byok-advanced-value { color: var(--color-muted); text-transform: none; letter-spacing: .02em; min-width: 0; overflow-wrap: anywhere; }
+.smc-byok-advanced-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem 1.5rem; padding-top: .75rem; }
+@media (min-width: 640px) { .smc-byok-advanced-body { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The key is being saved: dimmed, a trailing ellipsis that holds its width either way. */
+.smc-byok-submit::after { content: "…"; content: "…" / ""; visibility: hidden; }
+.smc-byok-submit[aria-busy="true"] { opacity: .6; cursor: progress; }
+.smc-byok-submit[aria-busy="true"]::after { visibility: visible; }
+@media (pointer: coarse) {
+  .smc-byok-summary, .smc-byok-input, .smc-byok-submit, .smc-byok-advanced-summary { min-height: 44px; }
+  /* iOS zooms the page when a field under 16px takes focus; the SDK runs on pages without the
+     app's CSS, so its own controls carry the rule. */
+  /* Only the fields that are small (.875rem): the composer is already 1.25rem (1rem docked), and
+     its ghost overlay must keep the same size as the text it lies over. */
+  .smc-byok-input { font-size: 1rem; }
+}
+
+/* The key controls' wrapper exists only to find the agent around it (Agent.tsx focus moves); it
+   draws no box, so the offer, the panel and the active line lay out as before. */
+.smc-key-controls { display: contents; }
+/* The "required" mark after the key's label: the gate's key note voice, lowercase. */
+.smc-byok-required { margin-inline-start: .25rem; text-transform: lowercase; letter-spacing: .06em; }
 .smc-key-active {
-  margin: 0 0 .75rem; font-family: var(--smc-mono); font-size: 10.5px; color: var(--color-faint);
+  margin: 0 0 .75rem; font-family: var(--smc-mono); font-size: .75rem; color: var(--color-faint);
   display: flex; gap: .5rem;
 }
 .smc-key-forget { text-decoration: underline; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
 .smc-key-forget:hover { color: var(--color-accent); }
 .smc-clear-row { display: flex; justify-content: flex-end; }
 .smc-clear {
-  font-family: var(--smc-mono); font-size: 11px; color: var(--color-faint); background: none; border: 0;
+  font-family: var(--smc-mono); font-size: .75rem; color: var(--color-faint); background: none; border: 0;
   cursor: pointer; transition: color var(--smc-ease);
 }
 .smc-clear:hover { color: var(--color-accent); }
 
 /* ── dock head ────────────────────────────────────────────────────── */
 .smc-dock-title {
-  font-family: var(--smc-mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
   color: var(--color-muted);
 }
-.smc-dock-caret { font-size: 14px; }
+/* The dock panel's close button: the head's last item, mono like its title. */
+.smc-dock-close {
+  margin-left: auto;
+  display: inline-flex; align-items: center;
+  font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--color-muted); background: none; border: 0; padding: 0; cursor: pointer;
+}
+.smc-dock-close:hover { color: var(--color-ink); }
 
 /* ── motion atoms the transcript uses ─────────────────────────────── */
 @keyframes sm-rise {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.sm-rise { animation: sm-rise var(--m-rise, .35s cubic-bezier(.2,.7,.2,1)) both; }
-
 @keyframes sm-dot-bounce {
   0%, 80%, 100% { opacity: .25; transform: translateY(0); }
   40%           { opacity: 1;   transform: translateY(-2px); }
 }
-.sm-dot {
-  display: inline-block;
-  animation: sm-dot-bounce 1.2s ease-in-out infinite;
+.sm-dot { display: inline-block; }
+/* Movement only for visitors who have not asked the system for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .sm-rise { animation: sm-rise var(--m-rise, .35s cubic-bezier(.2,.7,.2,1)) both; }
+  .sm-dot { animation: sm-dot-bounce 1.2s ease-in-out infinite; }
+  .sm-dot:nth-child(2) { animation-delay: .15s; }
+  .sm-dot:nth-child(3) { animation-delay: .3s; }
 }
-.sm-dot:nth-child(2) { animation-delay: .15s; }
-.sm-dot:nth-child(3) { animation-delay: .3s; }
 
 /* ── floating chat dock · chat without leaving the page ───────────── */
 .sm-floating-chat-trigger {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 16px;
+  bottom: 16px;
   z-index: var(--z-float, 40);
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 11px;
+  font-size: .75rem;
   letter-spacing: var(--tk-label, 0.14em);
   text-transform: uppercase;
   color: var(--color-paper);
@@ -368,21 +552,27 @@
 .sm-floating-chat-pending {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   color: inherit;
 }
+/* A <dialog popover="manual"> on the top layer. The UA centres a popover (inset 0, margin auto) and
+   gives a dialog padding and its own colours, so those are reset here. display is set only while
+   open: an unconditional display would override the closed popover's display:none (MWG dialog). */
 .sm-floating-chat-panel {
   position: fixed;
-  right: 18px;
-  bottom: 64px;
-  z-index: calc(var(--z-float, 40) + 1);  /* sits right above its trigger */
+  inset: auto 16px 64px auto;
+  margin: 0;
+  padding: 0;
+  color: inherit;
   width: 380px;
-  max-width: calc(100vw - 36px);
+  max-width: calc(100vw - 32px);
   max-height: 70vh;
   background: var(--color-paper);
   border: 1px solid var(--color-rule);
   border-radius: 4px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.sm-floating-chat-panel:popover-open {
   display: flex;
   flex-direction: column;
 }
@@ -405,30 +595,30 @@
   flex: 1;
   padding: 16px;
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  font-size: 14.5px;
+  font-size: .875rem;
   color: var(--color-muted);
-  line-height: 1.55;
+  line-height: 1.25rem;
 }
 /* sm-floating-chat-compact — #35: the floating panel reuses the main chat's ChatTranscript,
    but in a compact form: tightens DialogCard's large padding + the answer font size
    (high-specificity override of Tailwind's explicit sizing). */
-.sm-floating-chat-compact article { padding-top: 14px; padding-bottom: 14px; }
+.sm-floating-chat-compact article { padding-top: 16px; padding-bottom: 16px; }
 /* Class selectors only: the release build strips data-testid, so a [data-testid] rule dies in prod. */
-.sm-floating-chat-compact .smc-answer .reading { font-size: 15px; }
+.sm-floating-chat-compact .smc-answer .reading { font-size: 1rem; }
 .sm-floating-chat-compact .smc-progress { padding-left: 0; padding-right: 0; }
 
 /* The dock's input is the shared Composer (compact); this only frames it. */
 .sm-floating-chat-form {
-  padding: 0 14px;
+  padding: 0 16px;
   border-top: 1px solid var(--color-rule);
 }
 
-@media (max-width: 540px) {
+@media (max-width: 639px) {
   .sm-floating-chat-panel {
     right: 8px;
     left: 8px;
     width: auto;
-    bottom: 60px;
+    bottom: 64px;
   }
 }
 
@@ -447,8 +637,8 @@
   display: flex;
   flex-direction: column;
 }
-.sm-agent-rail-head { padding: 18px 22px 12px; border-bottom: 1px solid var(--color-rule); }
-.sm-agent-rail-transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 0 22px; }
+.sm-agent-rail-head { padding: 16px 24px 12px; border-bottom: 1px solid var(--color-rule); }
+.sm-agent-rail-transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px; }
 
 /* Scrollbars inside the chat stay out of the way (owner 2026-10-04, a light system bar on a dark
    page: "scrolling bar能不能css上隐藏一下"). The area still scrolls; the track is invisible and the
@@ -457,8 +647,87 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-rule) transparent;
 }
-.sm-agent-rail-transcript article { padding-top: 18px; padding-bottom: 18px; }
-.sm-agent-rail-transcript .smc-answer .reading { font-size: 16px; }
-.sm-agent-rail-composer { padding: 0 22px 14px; }
+.sm-agent-rail-transcript article { padding-top: 16px; padding-bottom: 16px; }
+.sm-agent-rail-transcript .smc-answer .reading { font-size: 1rem; }
+.sm-agent-rail-composer { padding: 0 24px 16px; }
+
+/* Touch: every control in the chat is at least 44px tall and wide under a finger. */
+/* Fine pointers: every control is at least 24×24 (WCAG 2.5.8). min-* lets the content grow the box.
+   Scoped away from coarse pointers: unscoped, this list came after the coarse 44px rules of the
+   same weight earlier in the sheet (.smc-byok-submit) and shrank them back to 24px under a finger. */
+@media not (pointer: coarse) {
+  .smc-composer-send, .smc-mic, .smc-starter, .smc-clear, .smc-key-forget, .smc-key-offer,
+  .smc-handoff-ask, .smc-citations-summary, .smc-attachment-remove, .smc-citation,
+  .smc-citation-lock, .smc-handoff-input, .smw-corpus-open, .smw-nav-link, .smc-closed-source-ask,
+  .smc-byok-submit, .smc-byok-advanced-summary, .smc-ghost-accept {
+    min-height: 24px; min-width: 24px;
+  }
+}
+/* A citation row is a link: the taller box centres its one line of text. */
+.smc-citation { align-items: center; }
+/* Inline links that carry a target box centre their one line of text in it. */
+.smc-citation-lock, .smw-corpus-open, .smc-closed-source-ask { display: inline-flex; align-items: center; }
+@media (pointer: coarse) {
+  .smc-composer-send, .smc-mic, .smc-dock-button, .smc-attachment-remove, .smc-figure-zoom,
+  .smc-zoom-close, .sm-floating-chat-trigger, .smc-dock-close, .smc-handoff-ask, .smc-clear, .smc-key-offer,
+  .smc-key-forget, .smc-starter, .smc-citations-summary, .smc-pasted-summary,
+  .smc-citation, .smc-tools-toggle, .smw-card-toggle,
+  .smc-citation-lock, .smc-handoff-input, .smw-corpus-open, .smw-nav-link, .smc-closed-source-ask,
+  .smw-gate-widget, .smc-ghost-accept {
+    min-height: 44px; min-width: 44px;
+  }
+  /* The composer's field is a 44px target too. The textarea lies over the ghost (is-over-ghost,
+     height 100%), so the ghost, which sizes the cell, carries the same minimum. */
+  .smc-composer-input, .smc-ghost { min-height: 44px; }
+  /* Toggle rows: the 44px box centres its one line of text. */
+  .smc-tools-toggle { display: flex; align-items: center; }
+}
 /* The page beside the rail keeps its column clear of it. */
 body.sm-has-agent-rail { padding-right: var(--sm-rail-width, 400px); }
+
+/* Direction and state glyphs (round 18 P-glyph). No translated string carries a glyph; a control
+   gets one of these classes, and the glyph's alt text is empty so it never joins the name.
+   next = same-tab navigation or the next step; back; out = opens a new tab (target=_blank);
+   enter = a form's submit; close = a close or remove button with no words. */
+.smc-g-next::after { content: "\00a0→"; content: "\00a0→" / ""; }
+.smc-g-back::before { content: "←\00a0"; content: "←\00a0" / ""; }
+.smc-g-out::after { content: "\00a0↗"; content: "\00a0↗" / ""; }
+.smc-g-enter::after { content: "\00a0↵"; content: "\00a0↵" / ""; }
+.smc-g-down::after { content: "\00a0↓"; content: "\00a0↓" / ""; }
+.smc-g-up::before { content: "↑\00a0"; content: "↑\00a0" / ""; }
+.smc-g-close::after { content: "✕"; content: "✕" / ""; }
+.smc-g-more::after { content: "\00a0▸"; content: "\00a0▸" / ""; }
+:is([aria-expanded="true"], [open] > summary).smc-g-more::after,
+:is([aria-expanded="true"], [open] > summary) .smc-g-more::after { content: "\00a0▾"; content: "\00a0▾" / ""; }
+.smc-g-menu::after { content: "\00a0▾"; content: "\00a0▾" / ""; }
+[aria-expanded="true"].smc-g-menu::after,
+[aria-expanded="true"] .smc-g-menu::after { content: "\00a0▴"; content: "\00a0▴" / ""; }
+/* One shape for every glyph: mono, because the serif falls back to a large triangle. inline-block
+   stops a link's underline from reaching the glyph (decoration does not propagate into it). */
+:is(.smc-g-back, .smc-g-up)::before,
+:is(.smc-g-next, .smc-g-out, .smc-g-enter, .smc-g-down, .smc-g-close, .smc-g-more, .smc-g-menu)::after {
+  display: inline-block; font-family: var(--smc-mono); text-decoration: none;
+}
+
+/* Pending —— a button whose action is in flight carries aria-busy. Never disabled (focus stays); a
+   repeat press is ignored by its handler. The "…" is always there, shown only while busy, so the
+   button keeps one width; its empty alt text keeps it out of the name. Same as the app's sm-pending. */
+.smc-pending[aria-busy="true"] { opacity: .6; cursor: progress; }
+.smc-pending::after { content: "…"; content: "…" / ""; visibility: hidden; }
+.smc-pending[aria-busy="true"]::after { visibility: visible; }
+
+/* Widget type steps (GateWidget, PageNavWidget, CorpusWidget): the scale's meta 12 / body 16 /
+   lead 20 in this sheet, so a host page whose Tailwind has no such theme steps still gets them. */
+.smw-t-meta { font-size: .75rem; line-height: 1rem; }
+.smw-t-body { font-size: 1rem; line-height: 1.5rem; }
+.smw-t-lead { font-size: 1.25rem; line-height: 1.75rem; }
+
+/* Forced colours (Windows High Contrast) drop box-shadow, so every focus ring this sheet draws with
+   a shadow (composer row, handoff, key input, site-wiki fields) would vanish. An outline in the
+   system ink stands in. The selectors match each ring's own, so it outranks its `outline: none`. */
+@media (forced-colors: active) {
+  .smc-composer-row:focus-within, .smc-handoff:focus-within, .smc-byok-input:focus-visible,
+  .smw-field input:focus-visible, .smw-field textarea:focus-visible {
+    outline: 2px solid CanvasText; outline-offset: 2px;
+  }
+}

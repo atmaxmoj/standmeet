@@ -34,6 +34,11 @@ type Props = {
   kind?: BtnKind;
   size?: BtnSize;
   inputRef?: RefObject<HTMLInputElement | null>;
+  // busy —— the picked file is uploading: the words stay the same, sm-pending trails an aria-hidden
+  // "…", and the input carries aria-busy until the caller's upload settles. busyLabel is no longer
+  // shown (a control's words do not change with its state); it is kept so callers still compile.
+  busy?: boolean;
+  busyLabel?: string;
 };
 
 // pickerClass —— defaults to ghost/sm: this is a secondary action (a real primary
@@ -43,18 +48,27 @@ function pickerClass(kind: BtnKind | undefined, size: BtnSize | undefined): stri
   return resolveBtnClass(kind ?? 'ghost', size ?? 'sm');
 }
 
+// pickUnlessBusy —— the picker stays enabled while a file uploads (aria-busy says so); a file picked
+// meanwhile is ignored, so a second pick cannot start a second upload.
+function pickUnlessBusy(props: Props, files: FileList | null): void {
+  return props.busy ? undefined : props.onPick(files);
+}
+
+const DIM: Record<string, string> = { true: 'opacity-50', false: '' };
+
 export function FilePicker(props: Props) {
-  const dim = props.disabled ? 'opacity-50' : '';
+  const busy = props.busy || undefined;
   return (
-    <label className={`${pickerClass(props.kind, props.size)} cursor-pointer ${dim}`}>
+    <label aria-busy={busy} className={`${pickerClass(props.kind, props.size)} sm-pending cursor-pointer ${DIM[String(Boolean(props.disabled))]!}`}>
       {props.label}
       <input
         ref={props.inputRef}
+        aria-busy={busy}
         type="file"
         accept={props.accept}
         disabled={props.disabled}
         data-testid={props.testid}
-        onChange={(e) => props.onPick(e.target.files)}
+        onChange={(e) => pickUnlessBusy(props, e.target.files)}
         className="sr-only"
       />
     </label>

@@ -29,8 +29,11 @@ test.describe.serial('access codes · the owner names the landing path', () => {
     await adminPage.getByRole('button', { name: /new code/i }).click();
     await adminPage.getByTestId('code-input').fill(CODE);
     await adminPage.getByTestId('code-label').fill('Acme recruiter');
+    // The address sits under the form's "limits" disclosure.
+    await adminPage.getByTestId('code-form').locator('summary', { hasText: /^limits/ }).click();
     await adminPage.getByTestId('code-slug').fill('acme-recruiter');
     await adminPage.getByTestId('code-create').click();
+    await openCard(adminPage);
     await expect(adminPage.getByTestId(`code-landing-${CODE}`), 'the card shows the path')
       .toHaveText('/c/acme-recruiter', { timeout: 10_000 });
 
@@ -53,14 +56,23 @@ test.describe.serial('access codes · the owner names the landing path', () => {
     await openEdit(adminPage);
     await adminPage.getByTestId('code-slug').fill('already-used');
     await adminPage.getByTestId('code-save').click();
-    await expect(adminPage.getByText(/already used by another code/i), 'says why').toBeVisible({ timeout: 10_000 });
+    await expect(adminPage.getByText(/another code already uses that address/i), 'says why').toBeVisible({ timeout: 10_000 });
     await adminPage.keyboard.press('Escape');
     await expect(adminPage.getByTestId(`code-landing-${CODE}`), 'the path stayed').toHaveText('/c/acme-2026');
   });
 });
 
+// openCard —— a code is a collapsed row; its code is the toggle that opens the card (one at a time).
+async function openCard(page: Page): Promise<void> {
+  const toggle = page.getByTestId(`code-row-${CODE}`).getByRole('button', { name: CODE, exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(page.getByTestId(`code-card-${CODE}`)).toBeVisible({ timeout: 10_000 });
+}
+
 // openEdit —— the card's own "edit" button (the card has other buttons whose names contain "edit").
+// Editing opens the form with "limits" (where the address lives) already open.
 async function openEdit(page: Page): Promise<void> {
+  await openCard(page);
   await page.getByTestId(`code-card-${CODE}`).getByRole('button', { name: 'edit', exact: true }).click();
 }
 

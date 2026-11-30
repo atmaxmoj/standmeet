@@ -160,18 +160,24 @@ export function BlockWidget(
     <div data-testid="block-widget" data-tool={tool} data-state={dataState}>
       <button
         type="button"
+        className="smc-dock-button smc-pending"
         data-testid="block-widget-run"
-        disabled={state === 'pending'}
-        onClick={() => { void call(args); }}
+        // Never disabled while the call runs (focus stays): aria-busy says so, a repeat press is ignored.
+        aria-busy={state === 'pending' || undefined}
+        onClick={state === 'pending' ? undefined : () => { void call(args); }}
       >
         {runLabel ?? t('blockRun')}
       </button>
-      {error !== null && <div data-testid="block-widget-error">{error}</div>}
-      {result !== undefined && (
-        <pre data-testid="block-widget-result">
-          {typeof result === 'string' ? result : JSON.stringify(result)}
-        </pre>
-      )}
+      {/* One polite live region, always mounted: only its content changes, so the error or the
+          result is read when it arrives. */}
+      <div role="status">
+        {error !== null && <span data-testid="block-widget-error">{error}</span>}
+        {result !== undefined && (
+          <pre data-testid="block-widget-result">
+            {typeof result === 'string' ? result : JSON.stringify(result)}
+          </pre>
+        )}
+      </div>
     </div>
   );
 }

@@ -32,12 +32,13 @@
 import { execSync } from 'node:child_process';
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Page, Playwright, Locator } from '@playwright/test';
 
 import { claim, login } from '@/fixtures/admin';
 import {
-  ensureDisconnected, expectConnected, fillOAuth2Creds,
-  openSupplierCard, resetMockOAuthRecord, selectScope,
+  expectConnected, fillOAuth2Creds,
+  openSupplierCard as openSupplierCardClosed, resetMockOAuthRecord, selectScope,
 } from '@/fixtures/supplier-card';
 import { DB_CONTAINER, findSetupToken, resetInstance } from '@/fixtures/instance';
 
@@ -155,7 +156,7 @@ test.describe('supplier · connect flow happy (§8 area D)', () => {
       // An earlier happy-path test may already have connected this supplier; the
       // scope checkboxes only appear on an **unconnected** card. Disconnect via the UI
       // (this file's convention) so this test starts from a clean state.
-      await ensureDisconnected(card);
+      await disconnectViaUI(card);
       await fillOAuth2Creds(card, clientID, 'mock-client-secret');
 
       // Check a **subset** (READ checked, WRITE not), deliberately omitting the rest
@@ -209,7 +210,7 @@ test.describe('supplier · connect flow oauth2 errors (§8 area D)', () => {
       const card = await runOAuth2Dance(page, 'mock-client-id', 'mock-client-secret');
       // CSRF protection: a state mismatch must be rejected as an attack, no token stored.
       await expectNotConnected(card);
-      await expect(card.getByTestId('supplier-error')).toBeVisible();
+      await errorLineOf(card);
       expect((await getSupplierStatus(page, OAUTH2_SUPPLIER_ID)).connected).toBe(false);
     });
 
@@ -236,7 +237,9 @@ test.describe('supplier · reconnect / rotate / disconnect (§8 area D)', () => 
       // Rotate the identity fields (switching Google projects) → change
       // client_id/secret → rerun the dance.
       // Identity changes → the old token is invalidated → the dance must be rerun to
-      // restore Connected (D-5 re-verify).
+      // restore Connected (D-5 re-verify). The return trip leaves the card closed: open its form
+      // (the toggle reads "change" now that it is connected).
+      await card.getByTestId('supplier-connect-toggle').click();
       await fillOAuth2Creds(card, 'mock-client-id-ROTATED', 'mock-client-secret-ROTATED');
       await card.getByTestId('supplier-connect-button').click();
       await page.waitForURL('**/admin/suppliers**');
@@ -250,8 +253,10 @@ test.describe('supplier · reconnect / rotate / disconnect (§8 area D)', () => 
       const card = await runOAuth2Dance(page, 'mock-client-id', 'mock-client-secret');
       await expectConnected(card);
 
-      // Click Disconnect (via UI; backend DELETE .../{id}/disconnect) → clears the token.
-      await card.getByTestId('supplier-disconnect-button').click();
+      // Click Disconnect (via UI; backend DELETE .../{id}/disconnect) → clears the token. The dance's
+      // return trip leaves the card closed; open it, then disconnect asks first (disconnect → confirm).
+      await card.getByTestId('supplier-connect-toggle').click();
+      await disconnectViaUI(card);
       await expectNotConnected(card);
       expect((await getSupplierStatus(page, OAUTH2_SUPPLIER_ID)).connected).toBe(false);
     });
@@ -265,7 +270,8 @@ test.describe('supplier · reconnect / rotate / disconnect (§8 area D)', () => 
       const card = await runOAuth2Dance(page, 'mock-client-id', 'mock-client-secret');
       await expectConnected(card);
 
-      await card.getByTestId('supplier-disconnect-button').click();
+      await card.getByTestId('supplier-connect-toggle').click();
+      await disconnectViaUI(card);
       await expectNotConnected(card);
       // Credentials preserved: status is still has_credentials; the UI fields are also
       // still filled back in (masked).
@@ -339,9 +345,35 @@ async function expectNotConnected(card: Locator): Promise<void> {
 // expectFriendlyError — the error banner is visible, and it doesn't leak underlying
 // jargon (the forbidden regex).
 async function expectFriendlyError(card: Locator, forbidden: RegExp): Promise<void> {
-  const err = card.getByTestId('supplier-error');
-  await expect(err).toBeVisible();
+  const err = await errorLineOf(card);
   await expect(err).not.toContainText(forbidden);
+}
+
+// openSupplierCard — the fixture lands on the card and opens its form (fields, Connect) with the
+// card's own toggle; a second press here would shut it again.
+async function openSupplierCard(page: Page, id: string): Promise<Locator> {
+  return openSupplierCardClosed(page, id);
+}
+
+// errorLineOf — the card's failure line sits inside its form. The dance's return trip lands on a
+// closed card, so open it with its toggle until the line shows. Retried as a whole: before the page
+// has navigated away the old card is still on screen, and a toggle there only shuts it.
+async function errorLineOf(card: Locator): Promise<Locator> {
+  const err = card.getByTestId('supplier-error');
+  await expect(async () => {
+    if (!(await err.isVisible())) await card.getByTestId('supplier-connect-toggle').click({ timeout: 2_000 });
+    await expect(err).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  return err;
+}
+
+// disconnectViaUI — disconnect asks in place first (the trigger, then its "-confirm"). A card that is
+// not connected has no such button, so there is nothing to do.
+async function disconnectViaUI(card: Locator): Promise<void> {
+  const trigger = card.getByTestId('supplier-disconnect-button');
+  if (await trigger.count() === 0) return;
+  await trigger.click();
+  await card.getByTestId('supplier-disconnect-button-confirm').click();
 }
 
 // ─── supplier status (read-only GET; eslint permits GET) ──────────
@@ -416,18 +448,22 @@ async function getMockTokenCallCount(request: APIRequestContext): Promise<number
 // navigates away and back on a full page; after returning, polls GET /suppliers to
 // get the id of the now-connected supplier.
 async function assembleUploadedOAuth2(page: Page, request: APIRequestContext): Promise<string> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   await page.getByTestId('supplier-add-open').click();
-  await page.getByTestId('supplier-card-calendar').click();
+  // A service that is not a built-in is assembled from its API description, behind one disclosure at
+  // the foot of the modal (there is no per-seam "calendar" tile any more). The cards on the page
+  // behind the modal own the same supplier-field-* / supplier-connect-button testids: scope to it.
+  await page.getByText(/not in the list\?/i).click();
+  const modal = page.getByRole('dialog');
   // spec and binding are now two separate fields (after F-C-21 only one implementation
   // remains: the real form at the catalog level). This used to stuff the whole
   // `{spec, binding}` JSON into a single field — that was the shape of the **second**
   // form below the category card, which no longer exists.
-  await page.getByTestId('supplier-spec-input').fill(JSON.stringify(UPLOADED_OAUTH2_SPEC));
-  await page.getByTestId('supplier-binding-input').fill(JSON.stringify(UPLOADED_OAUTH2_BINDING));
-  await page.getByTestId('supplier-spec-submit').click();
-  await expect(page.getByTestId('supplier-candidate')).toBeVisible();
+  await modal.getByTestId('supplier-spec-input').fill(JSON.stringify(UPLOADED_OAUTH2_SPEC));
+  await modal.getByTestId('supplier-binding-input').fill(JSON.stringify(UPLOADED_OAUTH2_BINDING));
+  await modal.getByTestId('supplier-spec-submit').click();
+  await expect(modal.getByTestId('supplier-candidate')).toBeVisible();
   // This spec declares only one scheme, oauth2 → **no picker appears** (§7 decision #3:
   // a picker only shows when there's more than one). The assembled auth_scheme takes
   // the first from the derived form, i.e. oauth2. This used to require a selection
@@ -435,13 +471,13 @@ async function assembleUploadedOAuth2(page: Page, request: APIRequestContext): P
   // SupplierCard after** assembly (which renders even for a single scheme); now the
   // scheme is an input to creating the supplier, and with only one option it's
   // already determined — nothing left to pick.
-  await page.getByTestId('supplier-field-client_id').fill('mock-client-id');
-  await page.getByTestId('supplier-field-client_secret').fill('mock-client-secret');
+  await modal.getByTestId('supplier-field-client_id').fill('mock-client-id');
+  await modal.getByTestId('supplier-field-client_secret').fill('mock-client-secret');
   // assemble = create the supplier + store the credentials just filled in; the
   // ingestion form then steps aside for this supplier's card, and Connect happens on
   // the card.
-  await page.getByTestId('supplier-assemble-button').click();
-  await page.getByTestId('supplier-connect-button').click();
+  await modal.getByTestId('supplier-assemble-button').click();
+  await modal.getByTestId('supplier-connect-button').click();
   await page.waitForURL('**/admin/suppliers**');
   return pollConnectedCalendarId(request);
 }

@@ -47,10 +47,12 @@ export function viewReason(view: SourceStateView): string {
   return view.kind === 'failed' ? view.reason : '';
 }
 
+// `date` keeps the whole timestamp: the component formats its day in the page's locale and the
+// reader's zone (lib/ui/use-stamp). Its first 10 characters are the UTC day, not the local one.
 function lastFetched(iso: string | null | undefined): SourceStateView {
-  return iso ? { kind: 'fetched', date: iso.slice(0, 10) } : { kind: 'never' };
+  return iso ? { kind: 'fetched', date: iso } : { kind: 'never' };
 }
 
 function dayOf(iso: string | null | undefined): string {
-  return iso ? iso.slice(0, 10) : '';
+  return iso ?? '';
 }

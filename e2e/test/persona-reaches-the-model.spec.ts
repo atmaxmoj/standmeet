@@ -91,7 +91,8 @@ test.describe('F-A-36 · the persona the owner wrote reaches the model', () => {
       await page.getByTestId('chat-input-field').fill(`who are you ${tag}`);
       await page.getByTestId('chat-input-field').press('Enter');
 
-      await expect(page.getByText(OWNER.fullName, { exact: false }),
+      // The room's own heading also carries the owner's name, so read the echoed prompt line.
+      await expect(page.getByText(`You are ${OWNER.fullName}`, { exact: false }),
         'the prompt the model got says the owner is ' + OWNER.fullName)
         .toBeVisible({ timeout: 20_000 });
       await request.dispose();

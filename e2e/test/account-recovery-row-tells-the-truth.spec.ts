@@ -99,11 +99,15 @@ test.describe('account · the recovery row describes what the button actually do
 
       await gotoAdminSection(page, 'account');
       await page.waitForURL('**/admin/account', { timeout: 5_000 });
-      const note = await page.getByTestId('recovery-generate').getAttribute('title');
-      expect(note, '灰态也得有说明').not.toBeNull();
-      // The disabled-state copy should say "missing SMTP", not also say "not built".
-      expect(note!).toMatch(/verif|email|smtp/i);
-      expect(note!).not.toMatch(/not built|coming soon/i);
-      await expect(page.getByTestId('recovery-generate')).toBeDisabled();
+      // Without mail the card swaps the row for a sentence that says why, plus the link to connect.
+      const needsMail = page.getByTestId('recovery-needs-mail');
+      await expect(needsMail, '没有邮件时也得说明原因').toBeVisible();
+      const note = (await needsMail.textContent()) ?? '';
+      // The copy should say "mail first", not also say "not built".
+      expect(note).toMatch(/mail/i);
+      expect(note).not.toMatch(/not built|coming soon/i);
+      await expect(needsMail.getByRole('link', { name: 'connect mail' })).toBeVisible();
+      // No button to press at all.
+      await expect(page.getByTestId('recovery-generate')).toHaveCount(0);
     });
 });

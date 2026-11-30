@@ -16,7 +16,8 @@
 // (originally a RED contract, turned green after implementation).
 
 import { test, expect } from '@/fixtures/test';
-import type { Page, Playwright } from '@playwright/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
+import type { Locator, Page, Playwright } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -228,97 +229,97 @@ test.describe('supplier · credential form derived from spec · happy (area B)',
 
   // ── happy: oauth2 ────────────────────────────────────────────────────────
   test('oauth2 spec → client_id + client_secret + scope picker + readonly redirect_uri + Connect',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_OAUTH2);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_OAUTH2);
 
       // owner fills the app's OAuth client creds; token is NOT a field.
-      await expect(page.getByTestId('supplier-field-client_id')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-client_secret')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-token')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-client_id')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-client_secret')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-token')).toHaveCount(0);
 
       // scope is a multi-select drawn from the flow's scopes.
-      const scope = page.getByTestId('supplier-field-scope');
+      const scope = modal.getByTestId('supplier-field-scope');
       await expect(scope).toBeVisible();
       await expect(scope).toContainText(/cal\.read/);
       await expect(scope).toContainText(/cal\.write/);
 
       // per-supplier redirect_uri shown read-only (owner registers it upstream).
-      const redirect = page.getByTestId('supplier-field-redirect_uri');
+      const redirect = modal.getByTestId('supplier-field-redirect_uri');
       await expect(redirect).toBeVisible();
       await expect(redirect).toHaveAttribute('readonly', '');
 
       // oauth2 needs the dance → the form says so. It is a note, not a button: connecting needs
       // the supplier's id, which does not exist until it is assembled, so the button that used to
       // sit here had no handler and could never have one (F-C-24).
-      await expect(page.getByTestId('supplier-needs-dance')).toBeVisible();
+      await expect(modal.getByTestId('supplier-needs-dance')).toBeVisible();
     });
 
   // ── happy: apiKey ────────────────────────────────────────────────────────
   test('apiKey spec → single key field + shows where it goes (header + name)',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_APIKEY);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_APIKEY);
 
-      const key = page.getByTestId('supplier-field-key');
+      const key = modal.getByTestId('supplier-field-key');
       await expect(key).toBeVisible();
       // no oauth client creds for a bare apiKey scheme.
-      await expect(page.getByTestId('supplier-field-client_id')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-client_id')).toHaveCount(0);
 
       // UI tells owner where the key is injected: header X-Api-Key.
-      const form = page.getByTestId('supplier-cred-form');
+      const form = modal.getByTestId('supplier-cred-form');
       await expect(form).toContainText(/header/i);
       await expect(form).toContainText(/X-Api-Key/);
 
       // no dance → no authorization note (just save the key).
-      await expect(page.getByTestId('supplier-needs-dance')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-needs-dance')).toHaveCount(0);
     });
 
   // ── happy: http basic ────────────────────────────────────────────────────
-  test('http basic spec → username + password fields', async ({ adminPage: page }) => {
-    await pasteSpec(page, SPEC_HTTP_BASIC);
+  test('http basic spec → username + password fields', async ({ adminPage }) => {
+    const modal = await pasteSpec(adminPage, SPEC_HTTP_BASIC);
 
-    await expect(page.getByTestId('supplier-field-username')).toBeVisible();
-    const pass = page.getByTestId('supplier-field-password');
+    await expect(modal.getByTestId('supplier-field-username')).toBeVisible();
+    const pass = modal.getByTestId('supplier-field-password');
     await expect(pass).toBeVisible();
     await expect(pass).toHaveAttribute('type', 'password');
-    await expect(page.getByTestId('supplier-field-token')).toHaveCount(0);
+    await expect(modal.getByTestId('supplier-field-token')).toHaveCount(0);
   });
 
   // ── happy: http bearer ───────────────────────────────────────────────────
-  test('http bearer spec → single token field', async ({ adminPage: page }) => {
-    await pasteSpec(page, SPEC_HTTP_BEARER);
+  test('http bearer spec → single token field', async ({ adminPage }) => {
+    const modal = await pasteSpec(adminPage, SPEC_HTTP_BEARER);
 
-    const token = page.getByTestId('supplier-field-token');
+    const token = modal.getByTestId('supplier-field-token');
     await expect(token).toBeVisible();
     await expect(token).toHaveAttribute('type', 'password');
     // bearer ≠ basic: no username/password split.
-    await expect(page.getByTestId('supplier-field-username')).toHaveCount(0);
-    await expect(page.getByTestId('supplier-field-password')).toHaveCount(0);
+    await expect(modal.getByTestId('supplier-field-username')).toHaveCount(0);
+    await expect(modal.getByTestId('supplier-field-password')).toHaveCount(0);
   });
 
   // ── happy: multiple schemes → dynamic picker ─────────────────────────────
   test('multi-scheme spec → scheme picker; picking each renders that scheme fields',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_MULTI);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_MULTI);
 
       // §7 decision #3: a scheme selector appears when >1 scheme is available.
-      const select = page.getByTestId('supplier-scheme-select');
+      const select = modal.getByTestId('supplier-scheme-select');
       await expect(select).toBeVisible();
 
       // pick oauth2 → oauth fields render, no apiKey field.
       await select.selectOption('oauth2');
-      await expect(page.getByTestId('supplier-field-client_id')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-client_secret')).toBeVisible();
-      await expect(page.getByTestId('supplier-needs-dance')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-key')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-client_id')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-client_secret')).toBeVisible();
+      await expect(modal.getByTestId('supplier-needs-dance')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-key')).toHaveCount(0);
 
       // pick apiKey → the form swaps to the key field, oauth fields gone.
       await select.selectOption('apiKey');
-      await expect(page.getByTestId('supplier-field-key')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-client_id')).toHaveCount(0);
-      await expect(page.getByTestId('supplier-needs-dance')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-key')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-client_id')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-needs-dance')).toHaveCount(0);
       // apiKey here is in query param api_key — surfaced to owner.
-      await expect(page.getByTestId('supplier-cred-form')).toContainText(/query/i);
-      await expect(page.getByTestId('supplier-cred-form')).toContainText(/api_key/);
+      await expect(modal.getByTestId('supplier-cred-form')).toContainText(/query/i);
+      await expect(modal.getByTestId('supplier-cred-form')).toContainText(/api_key/);
     });
 });
 
@@ -331,45 +332,45 @@ test.describe('supplier · credential form derived from spec · corner (area B)'
 
   // ── happy: openIdConnect → renders like oauth2 ───────────────────────────
   test('openIdConnect spec → client_id + client_secret + Connect + discovery-URL note',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_OIDC);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_OIDC);
 
       // OIDC is an oauth2 superset → same owner-facing client creds, no token field.
-      await expect(page.getByTestId('supplier-field-client_id')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-client_secret')).toBeVisible();
-      await expect(page.getByTestId('supplier-field-token')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-client_id')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-client_secret')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-token')).toHaveCount(0);
 
       // needs the dance → the authorization note is present (like oauth2).
-      await expect(page.getByTestId('supplier-needs-dance')).toBeVisible();
+      await expect(modal.getByTestId('supplier-needs-dance')).toBeVisible();
 
       // a discovery-URL note points owner at the openIdConnectUrl.
-      const form = page.getByTestId('supplier-cred-form');
+      const form = modal.getByTestId('supplier-cred-form');
       await expect(form).toContainText(/\.well-known\/openid-configuration/);
     });
 
   // ── happy: apiKey in query (vs header) ───────────────────────────────────
   test('apiKey (in: query) spec → single key field + shows it goes in the query',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_APIKEY_QUERY);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_APIKEY_QUERY);
 
-      await expect(page.getByTestId('supplier-field-key')).toBeVisible();
+      await expect(modal.getByTestId('supplier-field-key')).toBeVisible();
 
       // UI tells owner the key rides in the query string as api_key, NOT a header.
-      const form = page.getByTestId('supplier-cred-form');
+      const form = modal.getByTestId('supplier-cred-form');
       await expect(form).toContainText(/query/i);
       await expect(form).toContainText(/api_key/);
       await expect(form).not.toContainText(/header/i);
 
       // no dance → no authorization note.
-      await expect(page.getByTestId('supplier-needs-dance')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-needs-dance')).toHaveCount(0);
     });
 
   // ── happy: oauth2 multiple scopes → all listed in multi-select ───────────
   test('oauth2 multi-scope spec → scope picker lists every declared scope',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_OAUTH2_MULTISCOPE);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_OAUTH2_MULTISCOPE);
 
-      const scope = page.getByTestId('supplier-field-scope');
+      const scope = modal.getByTestId('supplier-field-scope');
       await expect(scope).toBeVisible();
       // every scope declared on the flow shows up, not just the op-referenced one.
       await expect(scope).toContainText(/cal\.read/);
@@ -392,10 +393,10 @@ test.describe('supplier · credential form derived from spec · err (area B)', (
   // manual:basic) to pick from. Asserting the fallback is stronger than asserting the old refusal:
   // it pins that the owner has a way FORWARD, which is the actual product requirement.
   test('spec with no securityScheme → manual-auth fallback offers pickable schemes',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_NO_AUTH);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_NO_AUTH);
 
-      const status = page.getByTestId('supplier-status');
+      const status = modal.getByTestId('supplier-status');
       await expect(status).toContainText(/declares no authentication/i);
       // The dead end is gone: the owner can pick a scheme and proceed.
       await expect(status).toContainText(/pick one below/i);
@@ -403,26 +404,30 @@ test.describe('supplier · credential form derived from spec · err (area B)', (
 
   // ── err: unsupported auth type ───────────────────────────────────────────
   test('spec with unsupported auth type (mutualTLS) → rejected/flagged',
-    async ({ adminPage: page }) => {
-      await pasteSpec(page, SPEC_UNSUPPORTED);
+    async ({ adminPage }) => {
+      const modal = await pasteSpec(adminPage, SPEC_UNSUPPORTED);
 
-      const status = page.getByTestId('supplier-status');
+      const status = modal.getByTestId('supplier-status');
       await expect(status).toContainText(/unsupported|not supported|不支持|mutualTLS/i);
       // unsupported scheme must not be rendered as a usable field.
-      await expect(page.getByTestId('supplier-field-token')).toHaveCount(0);
-      await expect(page.getByTestId('supplier-needs-dance')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-field-token')).toHaveCount(0);
+      await expect(modal.getByTestId('supplier-needs-dance')).toHaveCount(0);
     });
 });
 
-// pasteSpec —— navigate to the suppliers area by clicking (no page.goto),
-// open the spec input, paste a spec, and trigger derivation. The derived
-// credential form / status is what each test asserts against.
-async function pasteSpec(page: Page, spec: string): Promise<void> {
-  await page.getByTestId('admin-nav-suppliers').click();
+// pasteSpec —— navigate to the suppliers area by clicking (no page.goto), open the add modal,
+// open its "not in the list?" disclosure, paste a spec, and trigger derivation. Returns the modal:
+// the cards on the page behind it own the same supplier-field-* / supplier-status testids, so every
+// assertion on the derived credential form is scoped to the modal.
+async function pasteSpec(page: Page, spec: string): Promise<Locator> {
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
-  // spec-paste input lives in the add panel (same entry as spec-ingest).
   await page.getByTestId('supplier-add-open').click();
-  await page.getByTestId('supplier-spec-input').fill(spec);
+  // The spec-paste input sits behind one disclosure at the foot of the modal.
+  await page.getByText(/not in the list\?/i).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByTestId('supplier-spec-input').fill(spec);
   // derivation is triggered by leaving the field; assertions then poll the form.
-  await page.getByTestId('supplier-spec-input').blur();
+  await modal.getByTestId('supplier-spec-input').blur();
+  return modal;
 }

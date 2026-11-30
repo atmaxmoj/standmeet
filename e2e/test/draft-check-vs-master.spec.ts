@@ -133,9 +133,15 @@ test('5.1.d — the composer lists the change and sends only once it is confirme
   await expect(finding, 'the change is listed').toContainText('head of engineering', { timeout: 15_000 });
   await expect(finding).toContainText('staff engineer');
   const send = page.getByTestId('composer-confirm-send');
-  await expect(send, 'not before it is confirmed').toBeDisabled();
+  // The button is never disabled; pressing it unconfirmed must not commit (the backend refuses a
+  // change nobody accepted by name), the status line above it says what is missing, and the dialog
+  // stays up with the change still listed.
+  await send.click();
+  await expect(page.getByRole('status').filter({ hasText: /tick each change first/i }),
+    'the refusal is shown, not swallowed').toBeVisible();
+  await expect(finding, 'the dialog stays up after an unconfirmed press').toBeVisible();
+  expect(committed(), 'not committed before it is confirmed').toBe(before);
   await finding.getByRole('checkbox').check();
-  await expect(send).toBeEnabled();
   await send.click();
   await expect.poll(committed, { timeout: 30_000, message: 'committed after confirming' }).toBe(before + 1);
 });

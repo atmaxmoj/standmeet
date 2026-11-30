@@ -1,0 +1,106 @@
+/* Section-specific classes for the settings group, on the window grid and the type scale.
+
+   The settings screens are forms and lists. One small vocabulary places all of them on the content's
+   ten tracks (window columns 3–12):
+
+     sg-stack  a screen's panels, 48 apart          sg-panel  a panel's rows, 16 apart
+     sg-row    one row of parts, on the same tracks  sg-rule   a hairline above a row or a list item
+     sg-label  a row's label: 2 tracks               sg-ctl    its control: 5 tracks
+     sg-hint   its hint: 3 tracks                    sg-under  a line under the control (tracks 3–7)
+     sg-N      a part N tracks wide                  sg-end    a trailing part, ending on a column line
+     sg-prose  a paragraph to read: 7 tracks
+
+   Below 1024 every part takes the full width and the parts stack. */
+.sg-stack, .sg-panel, .sg-row {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: start; min-width: 0;
+}
+.sg-stack { row-gap: 48px; }
+.sg-panel { row-gap: 16px; }
+.sg-row { row-gap: 8px; align-items: baseline; }
+/* a run of tabs: one line below the desktop grid, two tracks each on it */
+@media (max-width: 1023px) { .sg-tabs { display: flex; flex-wrap: wrap; column-gap: 24px; } }
+/* a list row below the desktop grid: its name on the first line, its small parts on one line under
+   it, the last part at the right edge — not one part per line */
+@media (max-width: 1023px) {
+  .sg-inline-sm { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 8px; }
+  .sg-inline-sm > :first-child { flex-basis: 100%; }
+  .sg-inline-sm > :last-child { margin-left: auto; }
+  /* a two-part row (a name and its one action) stays on one line */
+  .sg-inline-sm.is-pair > :first-child { flex: 1 1 0; }
+  /* a nested row of controls (a provider's tank) keeps a line of its own */
+  .sg-inline-sm > .sg-row { flex-basis: 100%; margin-left: 0; }
+}
+.sg-row.is-center { align-items: center; }
+.sg-row.is-end { align-items: end; }
+.sg-stack > *, .sg-panel > *, .sg-row > * { grid-column: 1 / -1; min-width: 0; }
+.sg-rule { border-top: 1px solid var(--color-rule); padding-block: 16px; }
+/* The body of a <details>: the browser wraps a details element's content in its own box, so a
+   subgrid inside it has no grid to inherit. The body declares the content's tracks itself — the
+   details spans the whole content width, so these are the same column lines. */
+.sg-detail-body {
+  grid-column: 1 / -1; min-width: 0; display: grid; align-content: start;
+  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+  column-gap: var(--grid-gutter); row-gap: 16px;
+}
+.sg-detail-body > * { grid-column: 1 / -1; min-width: 0; }
+.sg-detail-body.is-stack { row-gap: 48px; }
+@media (min-width: 1024px) {
+  .sg-detail-body { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+/* A fieldset cannot be a subgrid: the browser lays its content out in an anonymous box whose parent
+   is no grid. With no explicit tracks, `1 / -1` spans one implicit track, so a disclosure in a radio
+   group squeezed into 134px. The fieldset declares the content's tracks itself, like a details body. */
+fieldset.sg-panel {
+  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); column-gap: var(--grid-gutter);
+}
+@media (min-width: 1024px) {
+  fieldset.sg-panel { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+/* A summary has no marker (list-none); sm-g-more on its words (▸ / ▾ from [open]) is the sign it opens. */
+/* A details that is itself a grid (sg-panel) puts all its content in one ::details-content box,
+   and that box lands in the first track only. It spans the whole width, like every row. */
+details::details-content { grid-column: 1 / -1; min-width: 0; }
+.sg-rule.is-default, .sg-rule.is-accent { border-top-color: var(--color-ink); }
+.sg-rule.is-dashed { border-top-style: dashed; }
+.sg-list { list-style: none; margin: 0; padding: 0; row-gap: 0; }
+/* a boxed surface that is not text on the page grid (a code sample, a diagram): the box sits on
+   the column lines, its content keeps an inner pad */
+.sg-box { border: 1px solid var(--color-rule); padding: 16px; }
+.sg-label, .sg-hint {
+  font-family: var(--font-mono); font-size: 0.75rem; line-height: 1rem; color: var(--color-muted);
+}
+.sg-label { letter-spacing: 0.14em; text-transform: uppercase; }
+.sg-hint { color: var(--color-faint); }
+/* settings cards, two to a row (5 + 5 tracks): a hairline above, no box */
+.sg-cards { row-gap: 32px; }
+.sg-prose { font-family: var(--font-serif); font-size: 1rem; line-height: 1.5rem; color: var(--color-muted); }
+/* Below 1024 every placed part takes the full width on its own, not only through `.sg-row > *`: a
+   `display: contents` wrapper (ApiSection's key banner) makes the part a grid item whose parent is no
+   sg-row, and without this it fell into one implicit track. */
+:is(.sg-1, .sg-2, .sg-3, .sg-4, .sg-5, .sg-6, .sg-7, .sg-8, .sg-label, .sg-hint, .sg-ctl, .sg-prose,
+  .sg-under, .sg-under-wide, .sg-at-3) { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+  .sg-1 { grid-column: span 1; } .sg-2, .sg-label { grid-column: span 2; }
+  .sg-3, .sg-hint { grid-column: span 3; } .sg-4 { grid-column: span 4; }
+  .sg-5, .sg-ctl { grid-column: span 5; } .sg-6 { grid-column: span 6; }
+  .sg-7, .sg-prose { grid-column: span 7; } .sg-8 { grid-column: span 8; }
+  .sg-under { grid-column: 3 / span 5; }
+  .sg-at-3 { grid-column: 3 / span 2; }
+  /* a long read-only value under the controls: from the control's line to the last column */
+  .sg-under-wide { grid-column: 3 / -1; }
+  .sg-end { justify-self: end; }
+}
+
+/* The supplier modal is its own surface, not the page grid: there is no track to inherit, so the
+   same parts stack in one column (a subgrid with no parent grid would invent columns). */
+.sm-supplier-modal-card :is(.sg-stack, .sg-panel, .sg-row) { grid-template-columns: minmax(0, 1fr); }
+.sm-supplier-modal-card :is(.sg-stack, .sg-panel, .sg-row) > * { grid-column: 1 / -1; }
+
+/* a field's hint on its own row of a panel: the panel's 16px row gap less 12 leaves the 4px every
+   hint sits under its field (.sm-field-hint), not the gap to the next field */
+.sg-panel > .sm-field-hint { margin-top: -12px; }
+
+/* a block's own setup line on its supplier card: on the scale, no bottom margin of its own */
+.sm-supplier-help { margin-bottom: 0; font-size: 0.75rem; line-height: 1rem; }
+/* instance-settings classes used on these screens: no box, spacing on the steps */
+.sm-settings-note { font-size: 0.75rem; line-height: 1rem; }

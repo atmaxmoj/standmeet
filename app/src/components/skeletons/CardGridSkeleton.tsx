@@ -3,16 +3,20 @@
 // Each card = title block + a few lines of short text + QR placeholder.
 // N defaults to 4 cards to fill the above-the-fold area.
 
+import { useTranslations } from 'next-intl';
+
 import { Skel } from '@/components/skeletons/Skel';
 
 type Props = { count?: number };
 
 export function CardGridSkeleton({ count = 4 }: Props) {
+  // The list's name in the visitor's language, from the admin's shared "loading…" line (as ListSkeleton).
+  const t = useTranslations('adminShell.system');
   return (
     <ul
       aria-busy="true"
-      aria-label="loading"
-      className="grid grid-cols-1 xl:grid-cols-2 gap-5"
+      aria-label={t('loading')}
+      className="col-span-full grid grid-cols-1 lg:grid-cols-2 gap-6"
     >
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>

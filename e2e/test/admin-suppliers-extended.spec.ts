@@ -29,17 +29,20 @@ test.describe('admin suppliers extended', () => {
     await initOwner(playwright);
   });
 
-  test('dashed add card → modal opens → categories filter',
+  // The modal no longer has category tabs (nor storage entries): it lists the built-in services as
+  // tiles, and picking one closes the modal and opens that card's connect form on the page.
+  test('"+ add a service" → modal lists the services → picking one opens its card',
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'suppliers');
       await adminPage.waitForURL('**/admin/suppliers', { timeout: 5_000 });
       await adminPage.getByTestId('supplier-add-open').click();
-      // Default category visible
-      await expect(adminPage.getByTestId('supplier-card-email')).toBeVisible();
-      // Switch category
-      await adminPage.getByRole('button', { name: /storage/i }).click();
-      await expect(adminPage.getByTestId('supplier-card-s3')).toBeVisible();
-      await expect(adminPage.getByTestId('supplier-card-email')).toHaveCount(0);
+      await expect(adminPage.getByTestId('supplier-card-smtp')).toBeVisible();
+      await expect(adminPage.getByTestId('supplier-card-google-calendar')).toBeVisible();
+      await adminPage.getByTestId('supplier-card-smtp').click();
+      // The modal closes and the picked card's form is open, with its fields.
+      await expect(adminPage.getByTestId('supplier-modal-close')).toHaveCount(0);
+      await expect(adminPage.getByTestId('supplier-row-smtp').getByTestId('supplier-field-host'))
+        .toBeVisible({ timeout: 5_000 });
     });
 
   test('no duplicate mail setup — the dead dedicated panel is gone (F-B-1)',
@@ -57,11 +60,12 @@ test.describe('admin suppliers extended', () => {
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'suppliers');
       await adminPage.getByTestId('supplier-add-open').click();
-      await adminPage.getByRole('button', { name: /storage/i }).click();
-      await adminPage.getByTestId('supplier-card-s3').click();
-      // Secret field should be password type
-      const secretField = adminPage.getByTestId('supplier-field-secret_key');
+      await adminPage.getByTestId('supplier-card-smtp').click();
+      // Secret field should be password type, with its eye beside it
+      const secretField = adminPage.getByTestId('supplier-row-smtp').getByTestId('supplier-field-password');
       await expect(secretField).toHaveAttribute('type', 'password');
+      await adminPage.getByTestId('supplier-row-smtp').getByTestId('supplier-field-password-reveal').click();
+      await expect(secretField).toHaveAttribute('type', 'text');
     });
 
   // #155: the hardcoded per-provider dropdown (supplier-field-provider) is gone —
@@ -69,11 +73,13 @@ test.describe('admin suppliers extended', () => {
   // form) via AssembleView. The full oauth Authorize loop is covered end-to-end by
   // supplier-happy-matrix; here we only prove the calendar card opens that assemble
   // entry point (the legacy dropdown assertion tested UI that no longer exists).
-  test('calendar card opens the spec-assemble entry',
+  test('the modal opens the spec-assemble entry ("not in the list")',
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'suppliers');
       await adminPage.getByTestId('supplier-add-open').click();
-      await adminPage.getByTestId('supplier-card-calendar').click();
+      // A service that is not a built-in is assembled from its API description, behind one
+      // disclosure at the foot of the modal (there is no per-seam "calendar" tile any more).
+      await adminPage.getByText(/not in the list\?/i).click();
       await expect(adminPage.getByTestId('supplier-spec-input')).toBeVisible();
     });
   // (The old "#46 grid coming-soon tile" test was removed -- the marketplace preview

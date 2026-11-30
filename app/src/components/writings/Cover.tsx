@@ -38,8 +38,10 @@ export function Cover({ cover, locked, no, assetURLs }: Props) {
       <CoverImageMaybe url={imgURL} />
       <CoverVeilMaybe url={imgURL} />
       <CoverRule />
-      <CoverHeadline text={cover.cover_headline} />
-      <CoverSub text={cover.excerpt} />
+      <div className={styles.inner}>
+        <CoverHeadline text={cover.cover_headline} />
+        <CoverSub text={cover.excerpt} />
+      </div>
       <CoverTag />
       <CoverNumberMaybe text={no} />
       <CoverLockOverlayMaybe locked={locked} />
@@ -136,7 +138,7 @@ function CoverLockOverlay() {
   const t = useTranslations('writings.cover');
   return (
     <div className={styles.lockOverlay}>
-      <span className="mono text-[11px] tracking-[0.2em] uppercase text-(--color-accent)">
+      <span className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted)">
         {t('locked')}
       </span>
     </div>

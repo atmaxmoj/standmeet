@@ -97,6 +97,11 @@ export function postGateHref(): string {
   return landing.kind === 'rewrite' ? `${landing.href}${suffix}` : `/${suffix}`;
 }
 
+// carriedQuestion —— the question a visitor brought to /gate (?q=), '' when none. Read after mount.
+export function carriedQuestion(): string {
+  return new URL(window.location.href).searchParams.get('q') ?? '';
+}
+
 // scheduleAutoSubmit —— the delayed auto-submit for paste (50ms lets React
 // state finish settling).
 export function scheduleAutoSubmit(

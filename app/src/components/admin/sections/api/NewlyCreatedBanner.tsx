@@ -1,71 +1,58 @@
-// NewlyCreatedBanner — the Ed25519 keypair just Generated. Shows keyId
-// (copy into credentials.json) + PEM (Download as a .pem file). One-time
-// only: after dismissing, the server never returns the private key again
-// (to get another, Revoke + Generate a new one).
+// NewlyCreatedBanner — the key just generated, handed over as the one file step 2 asks for:
+// `~/.standmeet/credentials.json`, holding the key's id and its private part. Shown once: after
+// "done", the server never returns the private part again (to get another, revoke and generate).
 
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 interface CreatedToken { plaintext: string; name: string; id: string }
 
 type Props = { created: CreatedToken | null; dismiss: () => void };
 
+export const CREDS_FILE = '~/.standmeet/credentials.json';
+
 export function NewlyCreatedBanner({ created, dismiss }: Props) {
   return created ? <Card created={created} dismiss={dismiss} /> : null;
 }
 
+// credsFile — the exact contents the MCP client reads from STANDMEET_CREDS_PATH.
+function credsFile(c: CreatedToken): string {
+  return `${JSON.stringify({ keyId: c.id, privateKeyPem: c.plaintext }, null, 2)}\n`;
+}
+
 function Card({ created, dismiss }: { created: CreatedToken; dismiss: () => void }) {
   const t = useTranslations('adminIntegrations.newlyCreated');
+  const body = credsFile(created);
+  // The banner replaces the form that held focus: focus moves to its heading, never <body>
+  // (the RequestPanel SentConfirmation pattern).
+  const headRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { headRef.current?.focus(); }, []);
   return (
-    <div className="border border-(--color-accent) p-4 space-y-3 mb-4" data-testid="new-token">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-accent)">
+    <div className="sg-panel sg-rule is-accent" data-testid="new-token">
+      <h3 ref={headRef} tabIndex={-1} className="m-0 font-normal outline-none mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('warning')}
-      </div>
-      <div className="reading-tight text-sm text-(--color-muted)">{created.name}</div>
-      <KeyIDRow keyID={created.id} />
-      <PEMBlock pem={created.plaintext} fileName={`standmeet-key-${created.id.slice(0, 8)}.pem`} />
-      <DismissBtn dismiss={dismiss} />
-    </div>
-  );
-}
-
-function KeyIDRow({ keyID }: { keyID: string }) {
-  const t = useTranslations('adminIntegrations.newlyCreated');
-  return (
-    <div>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-1">
-        {t('keyId')}
-      </div>
-      <code data-testid="key-id" className="mono text-[13px] break-all block text-(--color-ink)">
-        {keyID}
-      </code>
-    </div>
-  );
-}
-
-function PEMBlock({ pem, fileName }: { pem: string; fileName: string }) {
-  const t = useTranslations('adminIntegrations.newlyCreated');
-  const dataURL = `data:application/x-pem-file;base64,${btoa(pem)}`;
-  return (
-    <div>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-1">
-        {t('pem')}
-      </div>
+      </h3>
+      <p className="sg-8 font-serif text-body text-(--color-ink)">
+        {t('saveAs', { name: created.name })} <code className="mono text-small">{CREDS_FILE}</code>
+      </p>
       <code
-        data-testid="key-pem"
-        className="mono text-[11px] leading-[1.45] block whitespace-pre-wrap break-all border border-(--color-rule)/70 p-2 max-h-[180px] overflow-y-auto"
+        data-testid="key-creds"
+        className="sg-8 sg-box mono text-meta block whitespace-pre-wrap break-all max-h-48 overflow-y-auto"
       >
-        {pem}
+        {body}
       </code>
       <a
-        href={dataURL}
-        download={fileName}
-        data-testid="key-pem-download"
-        className="inline-block mt-2 mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:text-(--color-accent)"
+        href={`data:application/json;base64,${btoa(body)}`}
+        download="credentials.json"
+        data-testid="key-creds-download"
+        className="sm-hit justify-self-start mono text-meta tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2"
       >
         {t('download')}
       </a>
+      <p className="sg-8 font-serif text-small text-(--color-muted)">{t('saveHow')}</p>
+      <DismissBtn dismiss={dismiss} />
     </div>
   );
 }
@@ -76,7 +63,7 @@ function DismissBtn({ dismiss }: { dismiss: () => void }) {
     <button
       type="button"
       onClick={dismiss}
-      className="mono text-[10.5px] tracking-[0.12em] text-(--color-muted) hover:text-(--color-ink)"
+      className="sm-hit justify-self-start sm-btn sm-btn-ghost sm-btn-sm"
     >
       {t('dismiss')}
     </button>

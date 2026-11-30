@@ -44,7 +44,7 @@ test.describe('owner-MCP keypair records + shows last-used device / ip', () => {
       const after = (await listKeypairs(request, csrf)).find((k) => k.key_id === kp.key_id);
       expect(after?.last_used_at, 'used key has a last-used time').not.toBeNull();
       const usedIP = after?.last_used_ip;
-      expect(usedIP, 'used key records the source ip').toBeTruthy();
+      expect(usedIP, 'used key records the source ip').toBe(CLIENT_IP);
       expect(after?.last_used_user_agent, 'used key records the device (user-agent)').toBeTruthy();
 
       // The panel row renders the ACTUAL device · ip line — not just a present-but-empty element.
@@ -59,10 +59,18 @@ test.describe('owner-MCP keypair records + shows last-used device / ip', () => {
     });
 });
 
+// CLIENT_IP — the address the owner's reverse proxy names the client by. Since 504d2d170 the
+// backend takes the client's address only from a forwarding header (clientaddr: the visitor's
+// address, or unknown — never the hop). This spec calls the backend port straight from the host,
+// so the hop is Docker's private gateway and, with no header, the address is rightly unknown. A
+// documentation-range address (TEST-NET-3) stands in for the client a real proxy would name.
+const CLIENT_IP = '203.0.113.42';
+
 // signedMcpInit — one Sigv1-signed MCP initialize (the smallest real request that passes verify).
 async function signedMcpInit(request: APIRequestContext, keyID: string, pem: string): Promise<void> {
   const res = await request.post(`${BACKEND}/mcp`, {
     headers: {
+      'X-Forwarded-For': CLIENT_IP,
       Authorization: formatAuthHeader(signNow(pem, keyID)),
       'Content-Type': 'application/json',
       Accept: 'application/json, text/event-stream',

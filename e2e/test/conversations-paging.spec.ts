@@ -24,7 +24,7 @@ const TOTAL = 55;
 const CODE = 'OLD-TALKS';
 
 async function rows(page: Page): Promise<number> {
-  return page.getByTestId('conv-table').locator('tbody tr').count();
+  return page.getByTestId('conv-table').locator('li').count();
 }
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
@@ -48,7 +48,8 @@ test.describe('admin · conversations page on the server', () => {
     await gotoAdminSection(page, 'conversations');
     await expect(page.getByTestId('conv-table')).toContainText('visitor-1');
     await expect.poll(() => rows(page)).toBe(50);
-    await expect(page.getByText(`${TOTAL} sessions`), 'the server total, not the loaded rows').toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }), 'the server total, not the loaded rows')
+      .toContainText(`${TOTAL} conversations`);
     await page.getByTestId('conversations-load-more').click();
     await expect(page.getByTestId('conv-table')).toContainText('visitor-55');
     await expect.poll(() => rows(page)).toBe(TOTAL);
@@ -56,6 +57,8 @@ test.describe('admin · conversations page on the server', () => {
 
   test('?code= finds that code\'s conversations even when they are older than page 1', async ({ adminPage: page }) => {
     await gotoAdminSection(page, 'codes');
+    // A code is a collapsed row; its code is the toggle that opens the card holding the link.
+    await page.getByTestId(`code-row-${CODE}`).getByRole('button', { name: CODE, exact: true }).click();
     await page.getByTestId(`code-card-${CODE}`).getByRole('link', { name: /view conversations/i }).click();
     await page.waitForURL(`**/admin/conversations?code=${CODE}`);
     await expect(page.getByTestId('conv-table')).toContainText('visitor-55');

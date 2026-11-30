@@ -15,11 +15,9 @@ export function BlocksSection() {
   return (
     <>
       <SectionHeader slug="blocks" />
-      <div className="mb-8">
-        <BlocksPanel />
-      </div>
       {/* Install and assemble: the owner adds a block and groups blocks into bundles. */}
-      <div className="mb-8">
+      <div className="sg-stack">
+        <BlocksPanel />
         <BundlePanel />
       </div>
     </>

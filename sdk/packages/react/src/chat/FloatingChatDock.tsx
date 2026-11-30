@@ -17,10 +17,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useId, useRef } from 'react';
 import type { DocContext } from '@standmeet/agent-core';
 
 import { useChatT } from '../i18n.js';
+import { usePopoverOpen } from '../LangSwitch.js';
 import type { SessionMode } from './use-chat.js';
 import { ChatTranscript, ChatProgress } from './ChatTranscript.js';
 import { Composer } from './Composer.js';
@@ -50,37 +51,60 @@ export function DockPanel({ ci, handle, starters, placeholder, head }: {
   ci: Controller; handle: string; starters: readonly string[]; placeholder?: string;
   head?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const scrollRef = usePinToBottom<HTMLDivElement>(ci.chat.dialogs);
+  // open follows the popover's own toggle event (a native listener: React 18 has no popover
+  // onToggle), so aria-expanded is always what the browser shows.
+  const panelRef = useRef<HTMLDialogElement | null>(null);
+  const open = usePopoverOpen(panelRef);
+  const panelId = useId();
+  const titleId = `${panelId}-title`;
+  // MWG dialog rule 2: the page stays usable while the panel is open, so a non-modal
+  // <dialog popover="manual"> — top layer, named by its visible title, and closed by its ✕, the pill or Esc
+  // (a manual popover gets no Esc of its own). No display utility on it: the UA's closed-popover
+  // display:none must win.
   return (
     <>
-      <ChatTrigger open={open} onToggle={() => setOpen((o) => !o)} pending={ci.chat.pending} />
-      {open && (
-        <div className="sm-floating-chat-panel sm-rise" data-testid="floating-chat-panel">
-          <PanelHead extra={head} />
-          <div ref={scrollRef} className="sm-floating-chat-transcript sm-floating-chat-compact">
-            {ci.chat.dialogs.length === 0 && !ci.chat.pending
-              ? <EmptyHint />
-              : (
-                <ChatTranscript
-                  dialogs={ci.chat.dialogs} onAsk={ci.onAsk}
-                  conversationID={ci.chat.conversationID} noteEvent={ci.chat.noteEvent}
-                />
-              )}
-            <ChatProgress dialogs={ci.chat.dialogs} />
-          </div>
-          <div className="sm-floating-chat-form">
-            <Composer
-              variant="dock" autoFocus
-              input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
-              pending={ci.chat.pending} exhausted={ci.exhausted}
-              ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
-              handle={handle} placeholder={placeholder ?? 'Ask a follow-up…'}
-              showStarters={ci.chat.dialogs.length === 0} starters={starters}
+      <ChatTrigger open={open} pending={ci.chat.pending} panelId={panelId} />
+      <dialog
+        id={panelId} ref={panelRef} popover="manual" aria-labelledby={titleId}
+        onKeyDown={(e) => { (e.key === 'Escape') && e.currentTarget.hidePopover(); }}
+        className="sm-floating-chat-panel sm-rise" data-testid="floating-chat-panel"
+      >
+        {open ? <PanelBody ci={ci} handle={handle} starters={starters} placeholder={placeholder} head={head} panelId={panelId} /> : null}
+      </dialog>
+    </>
+  );
+}
+
+function PanelBody({ ci, handle, starters, placeholder, head, panelId }: {
+  ci: Controller; handle: string; starters: readonly string[]; placeholder?: string;
+  head?: React.ReactNode; panelId: string;
+}) {
+  const scrollRef = usePinToBottom<HTMLDivElement>(ci.chat.dialogs);
+  const t = useChatT('dock');
+  return (
+    <>
+      <PanelHead extra={head} titleId={`${panelId}-title`} panelId={panelId} />
+      <div ref={scrollRef} className="sm-floating-chat-transcript sm-floating-chat-compact">
+        {ci.chat.dialogs.length === 0 && !ci.chat.pending
+          ? <EmptyHint />
+          : (
+            <ChatTranscript
+              dialogs={ci.chat.dialogs} onAsk={ci.onAsk}
+              conversationID={ci.chat.conversationID} noteEvent={ci.chat.noteEvent}
             />
-          </div>
-        </div>
-      )}
+          )}
+        <ChatProgress dialogs={ci.chat.dialogs} />
+      </div>
+      <div className="sm-floating-chat-form">
+        <Composer
+          variant="dock" autoFocus labelledBy={`${panelId}-title`}
+          input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
+          pending={ci.chat.pending} exhausted={ci.exhausted}
+          ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
+          handle={handle} placeholder={placeholder ?? t('followUp')}
+          showStarters={ci.chat.dialogs.length === 0} starters={starters}
+        />
+      </div>
     </>
   );
 }
@@ -92,36 +116,46 @@ function useModeFromVisitorStore(): SessionMode {
   return !session ? 'public' : session.byoai ? 'byoai' : 'code';
 }
 
+// popoverTarget toggles the panel natively; aria-expanded comes from the panel's toggle event.
+// The settled rule for control names (round 15): the visible words never change with state — the
+// pill always reads "ask", its name is those words (smc-g-more draws ▸ / ▾ from aria-expanded with
+// empty alt text, round 19), and aria-expanded carries open/closed. A pending turn adds an aria-hidden "···" after the words. The
+// panel's own ✕ button closes it.
 function ChatTrigger({
-  open, onToggle, pending,
-}: { open: boolean; onToggle: () => void; pending: boolean }) {
+  open, pending, panelId,
+}: { open: boolean; pending: boolean; panelId: string }) {
+  const t = useChatT('dock');
   return (
     <button
-      type="button" onClick={onToggle}
+      type="button" popoverTarget={panelId}
       data-testid="floating-dock-pill"
-      aria-label={open ? 'close chat' : 'open chat'}
+      aria-expanded={open}
       className="sm-floating-chat-trigger"
     >
-      <ChatTriggerLabel open={open} pending={pending} />
+      <span className="sm-floating-chat-pending">
+        <span className="smc-g-more">{t('ask')}</span>
+        {pending ? <PendingDots /> : null}
+      </span>
     </button>
   );
 }
 
-function ChatTriggerLabel({ open, pending }: { open: boolean; pending: boolean }) {
-  const t = useChatT('dock');
-  return open
-    ? <span>{t('close')}</span>
-    : pending
-      ? <span className="sm-floating-chat-pending">{t('thinking')}<span className="sm-dot">·</span><span className="sm-dot">·</span><span className="sm-dot">·</span></span>
-      : <span>{t('ask')}<span className="smc-dock-caret">›</span></span>;
+function PendingDots() {
+  return <span aria-hidden="true"><span className="sm-dot">·</span><span className="sm-dot">·</span><span className="sm-dot">·</span></span>;
 }
 
-function PanelHead({ extra }: { extra?: React.ReactNode }) {
+function PanelHead({ extra, titleId, panelId }: { extra?: React.ReactNode; titleId: string; panelId: string }) {
   const t = useChatT('dock');
   return (
     <header className="sm-floating-chat-head">
-      <span className="smc-dock-title">{t('askTheAI')}</span>
+      <span id={titleId} className="smc-dock-title">{t('askTheAI')}</span>
       {extra}
+      <button
+        type="button" popoverTarget={panelId} popoverTargetAction="hide"
+        className="smc-dock-close" data-testid="floating-chat-close"
+      >
+        {t('closeWord')}
+      </button>
     </header>
   );
 }

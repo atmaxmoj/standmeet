@@ -79,7 +79,8 @@ export function dispatchGhostKey(
   h: GhostHandlers,
 ): void {
   if (ghost === null || ghost === '') return;
-  if (e.key === 'Tab') {
+  // Shift+Tab is the way back out of the field: it never takes the ghost.
+  if (e.key === 'Tab' && !e.shiftKey) {
     e.preventDefault();
     h.onAccept(ghost);
   }

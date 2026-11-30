@@ -24,11 +24,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Btn } from '@/components/admin/atoms/Btn';
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { ListPane } from '@/components/admin/ListPane';
 import { MarketplaceTab } from '@/components/admin/sections/agent-skills/MarketplaceTab';
 import { SkillsTabs, type SkillsTab } from '@/components/admin/sections/skills/SkillsTabs';
 import { SkillCreateModal } from '@/components/admin/sections/skills/SkillCreateModal';
+import { Toggle } from '@/components/atoms/Toggle';
 import { useAgentSkills } from '@/lib/admin/use-agent-skills';
 import { useSkills, type SkillsHook, type SkillView } from '@/lib/admin/use-skills';
 import { useAction } from '@/lib/ui/use-action';
@@ -50,33 +52,29 @@ export function SkillsSection() {
   // install complete → switches back to my skills, so the owner watches the new skill land in the list.
   useEffect(() => { (agent.lastInstalledAt > 0) && setTab('installed'); }, [agent.lastInstalledAt]);
   const count = skills.status === 'ready' ? t('trackedCount', { count: skills.skills.length }) : '';
+  // The root div is the section's subgrid (columns 3–12); a skill is a subgrid row under a rule.
   return (
-    <>
+    <div>
       <SectionHeader
         kicker={t('kicker')}
         slug="skills"
         count={count}
-        action={<HeaderActions tab={tab} setTab={setTab} onNew={() => setCreating(true)} />}
+        action={<Btn kind="solid" onClick={() => setCreating(true)}>{t('new')}</Btn>}
       />
+      {/* The tabs are their own row under the header: one flex run that starts on the first
+          column line, instead of floating beside the "new" button. */}
+      <div className="mb-6">
+        <SkillsTabs tab={tab} setTab={setTab} />
+      </div>
       <SkillsBody tab={tab} skills={skills} agent={agent} />
       {creating && (
         <SkillCreateModal onClose={() => setCreating(false)} onCreate={skills.createSkill} />
       )}
-    </>
-  );
-}
-
-function HeaderActions({
-  tab, setTab, onNew,
-}: { tab: SkillsTab; setTab: (t: SkillsTab) => void; onNew: () => void }) {
-  const t = useTranslations('adminIntegrations.skills');
-  return (
-    <div className="flex items-center gap-3">
-      <SkillsTabs tab={tab} setTab={setTab} />
-      <Btn kind="solid" onClick={onNew}>{t('new')}</Btn>
     </div>
   );
 }
+
+const SUB = 'col-span-full grid grid-cols-subgrid';
 
 // SkillsBody —— my skills (this registry's CRUD list) or marketplace (search + install).
 function SkillsBody({
@@ -102,9 +100,9 @@ function PersonaSkillsBlock({ hook }: { hook: SkillsHook }) {
 
 function PersonaList({ hook }: { hook: SkillsHook }) {
   return (
-    <ul className="flex flex-col gap-4" data-testid="skill-list">
+    <ul className={`${SUB} list-none p-0 m-0 border-b border-(--color-rule)`} data-testid="skill-list">
       {hook.skills.map((s) => (
-        <li key={s.id} data-testid={`skill-row-${s.name}`}>
+        <li key={s.id} data-row="skill"data-testid={`skill-row-${s.name}`} className={SUB}>
           <SkillCard skill={s} onDelete={hook.deleteSkill} onToggle={hook.toggleSkill} />
         </li>
       ))}
@@ -115,7 +113,7 @@ function PersonaList({ hook }: { hook: SkillsHook }) {
 function SkillsEmpty() {
   const t = useTranslations('adminIntegrations.skills');
   return (
-    <p className="reading italic text-(--color-muted)" data-testid="skill-list">
+    <p className="font-serif text-body italic text-(--color-muted)" data-testid="skill-list">
       {t('personaEmpty')}
     </p>
   );
@@ -127,18 +125,15 @@ interface SkillCardProps {
   onToggle: (id: string, enabled: boolean) => Promise<void>;
 }
 
-function cardDim(enabled: boolean): string {
-  return enabled ? '' : 'opacity-55';
-}
-
+// An off skill is never dimmed (P-switch): the switch and its state word carry "off".
 function SkillCard({ skill, onDelete, onToggle }: SkillCardProps) {
   return (
-    <div className={`border border-(--color-rule) px-5 py-4 flex flex-col gap-2 ${cardDim(skill.enabled)}`}>
+    <div className={`${SUB} gap-y-2 py-4 border-t border-(--color-rule)`}>
       <SkillHead skill={skill} onToggle={onToggle} />
       {skill.description && (
-        <p className="reading-tight text-[14px] text-(--color-muted)">{skill.description}</p>
+        <p className="col-span-full lg:col-span-7 font-serif text-small text-(--color-muted)">{skill.description}</p>
       )}
-      <SkillPromptDetails prompt={skill.prompt} />
+      <SkillPromptDetails skill={skill} />
       {!skill.is_builtin && <SkillDeleteRow skill={skill} onDelete={onDelete} />}
     </div>
   );
@@ -149,18 +144,16 @@ function SkillHead({
 }: { skill: SkillView; onToggle: (id: string, enabled: boolean) => Promise<void> }) {
   const t = useTranslations('adminIntegrations.skills');
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="flex items-baseline gap-3 min-w-0">
-        <span className="font-serif text-[18px]">{skill.name}</span>
-        {skill.is_builtin && (
-          <span
-            className="mono text-[9px] tracking-[0.18em] uppercase text-(--color-accent)"
-            data-testid="skill-builtin-badge"
-          >
-            {t('builtin')}
-          </span>
-        )}
-      </span>
+    <div className={`${SUB} items-baseline gap-y-1`}>
+      <span id={skillNameId(skill)} className="col-span-full sm:col-span-6 font-serif text-lead text-(--color-ink) min-w-0">{skill.name}</span>
+      {skill.is_builtin && (
+        <span
+          className="col-span-3 sm:col-span-2 mono text-meta tracking-[0.14em] uppercase text-(--color-muted)"
+          data-testid="skill-builtin-badge"
+        >
+          {t('builtin')}
+        </span>
+      )}
       <SkillToggle skill={skill} onToggle={onToggle} />
     </div>
   );
@@ -171,28 +164,36 @@ function SkillToggle({
 }: { skill: SkillView; onToggle: (id: string, enabled: boolean) => Promise<void> }) {
   const report = useReportError();
   const t = useTranslations('adminIntegrations.skills');
-  const cls = skill.enabled ? 'text-(--color-accent)' : 'text-(--color-faint)';
-  // toggle: no success toast (the switch's position change is feedback enough); failure reports
-  // so the owner knows it didn't take.
+  // A switch named by the skill's visible name (aria-labelledby); aria-checked carries on/off. The
+  // returned promise keeps it aria-busy until the server answers. No success toast: the knob moving
+  // is the feedback; a failure reports so the owner knows it didn't take. The state word repeats
+  // aria-checked, so it is aria-hidden.
   return (
-    <button
-      type="button"
-      onClick={() => { onToggle(skill.id, !skill.enabled).catch(report); }}
-      data-testid={`skill-toggle-${skill.name}`}
-      className={`mono text-[10px] tracking-[0.14em] uppercase shrink-0 hover:underline ${cls}`}
-    >
-      {skill.enabled ? t('toggleOn') : t('toggleOff')}
-    </button>
+    <span className="col-span-3 col-start-4 sm:col-span-2 sm:col-start-11 lg:col-start-9 justify-self-end inline-flex items-center gap-2">
+      <Toggle
+        on={skill.enabled}
+        labelledBy={skillNameId(skill)}
+        testid={`skill-toggle-${skill.name}`}
+        onToggle={() => onToggle(skill.id, !skill.enabled).catch(report)}
+      />
+      <span aria-hidden className="mono text-meta text-(--color-muted)">{skill.enabled ? t('toggleOn') : t('toggleOff')}</span>
+    </span>
   );
 }
 
-function SkillPromptDetails({ prompt }: { prompt: string }) {
+function skillNameId(skill: SkillView): string {
+  return `skill-name-${skill.id}`;
+}
+
+// The summary repeats on every card, so its name adds the skill's name after the visible words.
+function SkillPromptDetails({ skill }: { skill: SkillView }) {
   const t = useTranslations('adminIntegrations.skills');
+  const selfId = `skill-prompt-${skill.id}`;
   return (
-    <details className="mono text-[12px] text-(--color-faint)">
-      <summary className="cursor-pointer hover:text-(--color-ink)">{t('showPrompt')}</summary>
-      <pre className="whitespace-pre-wrap mt-2 px-3 py-2 bg-(--color-rule)/30 text-(--color-ink)">
-        {prompt}
+    <details className="col-span-full mono text-meta text-(--color-faint)">
+      <summary id={selfId} aria-labelledby={`${selfId} ${skillNameId(skill)}`} className="sm-hit cursor-pointer hover:text-(--color-ink)"><span className="sm-g-more">{t('showPrompt')}</span></summary>
+      <pre className="whitespace-pre-wrap mt-2 pt-2 border-t border-(--color-rule) text-(--color-ink)">
+        {skill.prompt}
       </pre>
     </details>
   );
@@ -203,22 +204,18 @@ function SkillDeleteRow({
 }: { skill: SkillView; onDelete: (id: string) => Promise<void> }) {
   const run = useAction();
   const t = useTranslations('adminIntegrations.skills');
-  // delete is a one-click destructive action → run wraps up both success toast and failure
-  // report (no longer silent).
+  // delete cannot be undone (no trash) → it asks in place first; run wraps up both success toast
+  // and failure report.
   const handleDelete = useCallback(
     () => run(() => onDelete(skill.id), { success: t('deletedToast', { name: skill.name }) }),
     [onDelete, skill.id, skill.name, run, t],
   );
   return (
-    <div className="flex justify-end">
-      <button
-        type="button"
-        data-testid={`skill-delete-${skill.name}`}
-        onClick={() => void handleDelete()}
-        className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-      >
-        {t('delete')}
-      </button>
+    <div className="col-span-full flex justify-end">
+      <ConfirmDelete
+        label={t('delete')} name={skill.name} testId={`skill-delete-${skill.name}`}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

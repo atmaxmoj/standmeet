@@ -12,6 +12,8 @@ import { useCallback, useState } from 'react';
 import { issueCodeSession, useChat } from '@standmeet/sdk';
 import type { PublicSessionResponse } from '@standmeet/sdk-core';
 
+import { useErrorText } from '@/lib/ui/error-text';
+
 export const OWNER_TEST_VISITOR_NAME = '(owner test)';
 
 export type Phase = 'idle' | 'opening' | 'ready' | 'streaming' | 'done' | 'error';
@@ -33,6 +35,7 @@ export function useCodeTest(): CodeTestHook {
   const [session, setSession] = useState<PublicSessionResponse | undefined>(undefined);
   const [opening, setOpening] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const chat = useChat({ mode: 'code', session, ephemeral: true });
+  const errText = useErrorText();
 
   const start = useCallback(async (code: string) => {
     setOpening({ busy: true, error: null });
@@ -41,9 +44,9 @@ export function useCodeTest(): CodeTestHook {
       setOpening({ busy: false, error: null });
     } catch (e) {
       setSession(undefined);
-      setOpening({ busy: false, error: e instanceof Error ? e.message : 'open session failed' });
+      setOpening({ busy: false, error: errText(e) });
     }
-  }, []);
+  }, [errText]);
 
   const send = useCallback(async (text: string) => {
     if (text.trim() !== '') await chat.ask(text);

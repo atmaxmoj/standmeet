@@ -46,7 +46,7 @@ export function VirtualCardGrid<T extends RowRef>({
   }, [lastIndex, rowCount, more]);
 
   return (
-    <div ref={scrollRef} data-testid={testid} className="max-h-[72vh] overflow-y-auto pr-1">
+    <div ref={scrollRef} data-testid={testid} className="max-h-[72vh] overflow-y-auto">
       <div
         // eslint-disable-next-line no-restricted-syntax -- virtualizer spacer: total height is data-driven
         style={{ height: `${virtualizer.getTotalSize()}px`, position: 'relative', width: '100%' }}
@@ -59,7 +59,8 @@ export function VirtualCardGrid<T extends RowRef>({
             // eslint-disable-next-line no-restricted-syntax -- virtualizer row: translateY offset is data-driven
             style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vRow.start}px)` }}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6 pb-6">
+            {/* Two equal halves with the page gutter between them = columns 3–7 and 8–12. */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-6 pb-6">
               {rows.slice(vRow.index * COLS, vRow.index * COLS + COLS).map((row) => (
                 <div key={row.id} data-testid={rowTestid(row)}>
                   {renderCard(row, { depth: 0, hasChildren: row.has_children ?? false })}

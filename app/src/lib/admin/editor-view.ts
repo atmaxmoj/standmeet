@@ -7,7 +7,7 @@ export type EditorView = 'code' | 'split' | 'render';
 
 // editorGridCls — two columns only in split; one full-width column otherwise.
 export function editorGridCls(view: EditorView): string {
-  return view === 'split' ? 'grid gap-4 lg:grid-cols-2 items-start' : 'grid gap-4';
+  return view === 'split' ? 'grid gap-6 lg:grid-cols-2 items-start' : 'grid gap-6';
 }
 
 // editorColCls — hide the column the current view drops (CSS `hidden`, not unmount, so the code and

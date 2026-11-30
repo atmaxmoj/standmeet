@@ -69,12 +69,16 @@ export const HUMAN_UA =
 // baseURL must be passed explicitly: a context from newContext() inherits nothing from the
 // config, so a relative path reaches no server at all — and "nothing was recorded" then looks
 // identical to a broken recorder. The status assertion is what tells those apart.
+// headers —— extra request headers, e.g. the X-Forwarded-For a real deployment's proxy sets. With
+// none, the backend sees only the app container as the hop and records the address as unknown
+// (clientaddr), so a spec that needs a viewer id must say who the visitor is.
 export async function visitAsStranger(
   pw: Playwright, path: string, userAgent: string = HUMAN_UA, expectStatus = 200,
+  headers: Record<string, string> = {},
 ): Promise<void> {
   const ctx = await pw.request.newContext({
     baseURL: process.env['BASE_URL'] ?? 'http://localhost:38127',
-    extraHTTPHeaders: { 'User-Agent': userAgent },
+    extraHTTPHeaders: { 'User-Agent': userAgent, ...headers },
   });
   const res = await ctx.get(path);
   await ctx.dispose();

@@ -47,13 +47,17 @@ test.describe('gate · the identity picker says what skipping costs', () => {
 
     // This is the block that explains the slot rule; skip's cost belongs alongside the
     // named-entry rule.
-    const copy = (await page.getByTestId('visitor-name-capacity').innerText()).toLowerCase();
+    // It sits behind the "if you share this code" disclosure: open it as a visitor would.
+    await page.getByText('if you share this code').click();
+    const capacity = page.getByTestId('visitor-name-capacity');
+    await expect(capacity).toBeVisible();
+    const copy = (await capacity.innerText()).toLowerCase();
 
     expect(copy, 'the picker must explain the named-reuse rule')
       .toContain('same name');
     // The cost of skip: it also consumes a member slot. The owner's quota is spent while
     // the visitor sees nothing about it.
     expect(copy, 'skipping must be described as taking one of the code names')
-      .toMatch(/skip[\s\S]{0,160}name/);
+      .toMatch(/skip[\s\S]{0,160}(name|guest)/);
   });
 });

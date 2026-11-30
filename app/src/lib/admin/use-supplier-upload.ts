@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 
 import { adminAPI } from '@/lib/api/admin';
 import type { SupplierListHook } from '@/lib/admin/use-supplier-list';
+import { useErrorText } from '@/lib/ui/error-text';
 import { useReportError } from '@/lib/ui/use-report-error';
 
 // AssembleInput —— everything collected for one assembly attempt. All three
@@ -41,13 +42,6 @@ export function isAssemblable(input: AssembleInput): boolean {
   return input.binding.trim() !== '' || input.exposeAsAgentTools;
 }
 
-// ASSEMBLE_FAILED —— the fallback message to the owner when assembly doesn't succeed. If the backend gave a human sentence, that one is used instead.
-const ASSEMBLE_FAILED = 'The supplier could not be assembled. Check the spec and try again.';
-
-// failureText —— translates an exception into a sentence that can sit in the modal.
-function failureText(err: unknown): string {
-  return err instanceof Error && err.message !== '' ? err.message : ASSEMBLE_FAILED;
-}
 
 // AssembleState —— the result of one assembly attempt, **bundled into one thing to pass down**.
 // Splitting id and error into two props would mean threading them through 4
@@ -59,6 +53,8 @@ export interface AssembleState {
 }
 
 interface Pending { input: AssembleInput; seam: string }
+
+export type AssembleFn = (input: AssembleInput) => Promise<void>;
 
 export interface SupplierUploadHook {
   pending: Pending | null;
@@ -78,8 +74,10 @@ export interface SupplierUploadHook {
   // in the modal**: relying only on a page-level toast fails, because the
   // modal covers the whole page and the owner sees nothing — that's exactly how F-C-26 happened.
   state: AssembleState;
-  upload: (input: AssembleInput) => void;
-  confirmOverwrite: () => void;
+  // upload / confirmOverwrite return the work's promise, so the pressed button stays busy until it
+  // settles (usePending) and a second press cannot start a second create.
+  upload: AssembleFn;
+  confirmOverwrite: () => Promise<void>;
   cancelOverwrite: () => void;
 }
 
@@ -100,6 +98,8 @@ export function useSupplierUpload(list: SupplierListHook): SupplierUploadHook {
   const [createdID, setCreatedID] = useState<string | null>(null);
   const [error, setError] = useState('');
   const report = useReportError();
+  // The sentence that sits in the modal, in the page's language (error-text).
+  const failureText = useErrorText();
 
   // assemble —— creates + stores credentials. A failure at any step gets
   // reported: assembly failing with the UI staying silent is the worst outcome on this surface.
@@ -129,21 +129,20 @@ export function useSupplierUpload(list: SupplierListHook): SupplierUploadHook {
   const fail = useCallback((err: unknown) => {
     setError(failureText(err));
     report(err);
-  }, [report]);
+  }, [report, failureText]);
 
   const upload = useCallback((input: AssembleInput) => {
     setError(''); // A new attempt first clears the previous failure, or the old message would still hang there after it's fixed
     const seam = bindingSeam(input.binding);
     const exists = seam !== '' && list.suppliers.some((c) => c.seam === seam);
-    exists
-      ? setPending({ input, seam })
-      : void assemble(input).catch(fail);
+    if (exists) { setPending({ input, seam }); return Promise.resolve(); }
+    return assemble(input).catch(fail);
   }, [assemble, list.suppliers, fail]);
 
   const confirmOverwrite = useCallback(() => {
     const p = pending;
     const old = p === null ? undefined : list.suppliers.find((c) => c.seam === p.seam);
-    void (old === undefined ? Promise.resolve() : list.remove(old.id))
+    return (old === undefined ? Promise.resolve() : list.remove(old.id))
       .then(() => (p === null ? undefined : assemble(p.input)))
       .catch(fail) // A failure at either delete-old or create-new step → reflected both in the modal + toast (the owner must know the overwrite didn't take effect).
       .finally(() => setPending(null)); // The confirmation is dismissed either way: failure shouldn't leave the dialog stuck.

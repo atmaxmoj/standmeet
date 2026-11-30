@@ -58,11 +58,11 @@ test.describe('corpus · two submits on one screen, each says which half it save
     await expect(
       entrySave,
       'the entry submit must say it saves the entry, not just "save"',
-    ).toHaveText(/save\s+entry/i);
+    ).toHaveText(/save\s+the\s+note/i);
     await expect(
       landingSave,
-      'the landing submit must say it saves the landing, not just "save"',
-    ).toHaveText(/save\s+landing/i);
+      'the landing submit must say it saves who can read, not just "save"',
+    ).toHaveText(/save\s+who\s+can\s+read/i);
   });
 });
 
@@ -72,7 +72,7 @@ async function createEntry(page: Page): Promise<void> {
   await page.getByTestId('wiki-create-title').fill(TITLE);
   await page.getByTestId('wiki-create-body').fill('Something with a public landing side.');
   await page.getByTestId('wiki-create-submit').click();
-  await expect(page.getByText(TITLE).first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible({ timeout: 5_000 });
 }
 
 // openEditForm — expands this row's edit form and returns its id. The form is lazy

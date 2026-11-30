@@ -31,14 +31,21 @@ export async function issueCodeForBundleViaUI(
   await adminPage.getByRole('button', { name: /new code/i }).click();
   await adminPage.getByTestId('code-input').fill(code);
   await adminPage.getByTestId('code-label').fill(bundle);
+  // The group picker sits behind the form's "how the AI behaves" disclosure.
+  await adminPage.getByText(/^how the AI behaves/i).click();
   await adminPage.getByTestId('code-bundle-select').selectOption(bundle);
   await adminPage.getByTestId('code-create').click();
 
   // Assert the card landed rather than returning the string we typed: the code opens a
   // visitor session next, and a spec holding a code the panel never issued fails two
-  // steps later with an unrelated-looking error.
+  // steps later with an unrelated-looking error. A code is a collapsed row; its card opens from
+  // the row's toggle (the button named with the code), and the bundle sits in the card's "more".
+  await expect(adminPage.getByTestId(`code-row-${code}`), 'the panel issued the code')
+    .toBeVisible({ timeout: 10_000 });
+  await adminPage.getByRole('button', { name: code, exact: true }).click();
   const card = adminPage.getByTestId(`code-card-${code}`);
-  await expect(card, 'the panel issued the code').toBeVisible({ timeout: 10_000 });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await card.getByText(/^more ·/).click();
   // The BINDING, checked where it was made. `toContainText(bundle)` would not do it:
   // the label is the bundle name too, so that assertion passes on a code carrying no
   // bundle at all — and the failure then surfaces as a missing expander three steps

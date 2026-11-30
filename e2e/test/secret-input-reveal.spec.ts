@@ -27,10 +27,24 @@ test.describe('masked fields have an eye', () => {
     test(`every masked field on ${section} reveals and hides`, async ({ adminPage }) => {
       await gotoAdminSection(adminPage, section);
       await settled(adminPage, section);
+      await openDisclosures(adminPage);
       await expectEveryMaskedFieldReveals(adminPage);
     });
   }
 });
+
+// openDisclosures —— the pages keep most secret fields behind a disclosure ("Other ways in", "Something
+// else — …", "Which model it runs", a supplier card's "connect", the account's "more"). The owner opens
+// them to reach the field, so this does the same: press every closed summary in the page body, and again
+// for any that appear inside an opened one, until none is left closed.
+async function openDisclosures(page: Page): Promise<void> {
+  const closed = page.locator('main details:not([open]) > summary');
+  await expect.poll(async () => {
+    const visible = closed.filter({ visible: true });
+    for (let i = 0; i < 40 && (await visible.count()) > 0; i++) await visible.first().click();
+    return closed.count();
+  }, { message: 'every disclosure on the page is open', timeout: 20_000 }).toBe(0);
+}
 
 // settled —— every masked field this page will show is on it. The suppliers page renders its
 // calendar panel at once but each supplier card's fields only after its form arrives; walking the
@@ -40,6 +54,8 @@ async function settled(page: Page, section: string): Promise<void> {
   await expect(page.getByTestId('supplier-row-telegram'), 'the catalog cards are in').toBeVisible({
     timeout: 15_000,
   });
+  // Each card's form is behind its "connect" toggle; open them before looking for the connect buttons.
+  await openDisclosures(page);
   const connect = page.getByTestId('supplier-connect-button');
   await expect(connect.first()).toBeVisible();
   await expect(page.locator('[data-testid="supplier-connect-button"]:disabled'),
@@ -48,7 +64,12 @@ async function settled(page: Page, section: string): Promise<void> {
 
 async function expectEveryMaskedFieldReveals(page: Page): Promise<void> {
   const masked = page.locator('input[type="password"]');
-  await expect(masked.first(), 'this page has a masked field').toBeVisible({ timeout: 15_000 });
+  // A section that finishes loading after the disclosures were opened draws them shut again; the owner
+  // would open them again, so this does too until the first masked field shows.
+  await expect(async () => {
+    await openDisclosures(page);
+    await expect(masked.first(), 'this page has a masked field').toBeVisible({ timeout: 2_000 });
+  }, 'this page has a masked field').toPass({ timeout: 30_000 });
   const n = await masked.count();
   // Several cards can share a field's testid (every token card has `supplier-field-token`), so walk
   // the eyes — each one sits next to the field it shows.
@@ -57,6 +78,7 @@ async function expectEveryMaskedFieldReveals(page: Page): Promise<void> {
   for (let i = 0; i < n; i++) {
     const eye = eyes.nth(i);
     const field = eye.locator('xpath=preceding-sibling::input[1]');
+    await openDisclosures(page);
     await field.fill('typed-secret-123');
     await eye.click();
     await expect(field, `field ${i}: the eye shows the text`).toHaveAttribute('type', 'text');

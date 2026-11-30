@@ -49,6 +49,9 @@ const CODE = 'PATENT-001';
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 test.describe('owner curates AI skills and attaches them to invite codes', () => {
+  // The cases build on each other (skill → role → code → session): serial, so a retry of one case
+  // does not re-run beforeAll (resetInstance) and wipe what the earlier cases made.
+  test.describe.configure({ mode: 'serial' });
   test.beforeAll(async ({ playwright }) => {
     resetInstance();
     const request = await playwright.request.newContext();
@@ -91,6 +94,8 @@ test.describe('owner curates AI skills and attaches them to invite codes', () =>
       const modal = page.getByTestId('role-create-modal');
       await expect(modal).toBeVisible();
       await modal.getByTestId('role-field-name').fill('patent-loop');
+      // What it can read is a checkbox tree; the list written by hand sits behind a disclosure.
+      await modal.getByText(/write the list by hand/i).click();
       await modal.getByTestId('role-field-corpus-uris').fill(
         ['wiki://**', 'output://**', 'writing://**'].join('\n'),
       );
@@ -145,9 +150,10 @@ async function toggleSkillOffAndVerifyExcluded(
 ): Promise<void> {
   await openSkills(page);
   const toggle = page.getByTestId(`skill-toggle-${SKILL.name}`);
-  await expect(toggle).toHaveText('on', { timeout: 5_000 });
+  // The switch is a role=switch button; aria-checked carries on/off (its visible word is aria-hidden).
+  await expect(toggle).toHaveAttribute('aria-checked', 'true', { timeout: 5_000 });
   await toggle.click();
-  await expect(toggle).toHaveText('off', { timeout: 5_000 });
+  await expect(toggle).toHaveAttribute('aria-checked', 'false', { timeout: 5_000 });
 
   const sess = await issueSession(request, {
     handle: OWNER.handle, code: CODE, visitor_name: 'After Toggle',

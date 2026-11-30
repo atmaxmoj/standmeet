@@ -15,32 +15,52 @@ import {
   type PromoteInput,
   type SEOUpdateInput,
 } from '@/lib/admin/use-corpus-actions';
-import { runWith, savedLine } from '@/lib/admin/use-corpus-form';
+import { runWith, savedLine, useReachDraft } from '@/lib/admin/use-corpus-form';
 import { useToast } from '@/lib/ui/toast';
 import type { WikiSummary } from '@/lib/admin/use-wiki';
 
+// `wiki-edit-loaded-${id}` is attached only to the branch that has ACTUALLY finished loading. It
+// used to sit on the outer div, so it was present during the loading… state too — a marker that
+// claims "loaded" but never tracked loading. A test waiting on it would act before the form rendered.
 export function WikiEditForm({
-  entry, actions, onDone,
-}: { entry: WikiSummary; actions: CorpusActionsHook; onDone: () => void }) {
-  const t = useTranslations('adminCorpus.common');
+  entry, actions, onDone, onSaved,
+}: { entry: WikiSummary; actions: CorpusActionsHook; onDone: () => void; onSaved?: () => void }) {
+  const tn = useTranslations('adminCorpus.notes');
   const tf = useTranslations('adminCorpus.form');
   const ta = useTranslations('adminCorpus.action');
   const tt = useTranslations('adminCorpus.toast');
   const ts = useTranslations('adminCorpus.savedLine');
   const toast = useToast();
   const detail = useWikiDetail(entry.id, actions);
+  // One save for the whole form: "save the note" also saves a reach picked but not saved.
+  const reach = useReachDraft();
   const onSubmit = (input: CorpusEntryInput) => void runWith(
-    () => actions.updateWiki(entry.id, input),
-    () => { toast.success(tt('wikiUpdated')); onDone(); },
+    reach.withReach(
+      (d) => saveWikiSEO(entry.id, actions, toast, d, ts),
+      () => actions.updateWiki(entry.id, input),
+    ),
+    () => { toast.success(tt('wikiUpdated')); onSaved?.(); onDone(); },
   );
-  // `wiki-edit-loaded-${id}` is attached only to the branch that has ACTUALLY finished
-  // loading. It used to sit on the outer div, so it was present during the loading… state
-  // too — a marker that claims "loaded" but never tracked loading. A test waiting on it
-  // would act before the form rendered.
   return (
-    <div className="mt-4" data-testid={`wiki-edit-${entry.id}-slot`}>
+    // On a phone the open form replaces the row (grid-corpus.css, .sm-note-open), so the card's own
+    // top rule is the only one: this slot's rule would stack over it with nothing between.
+    <div className="mt-4 pt-4 border-t border-(--color-rule) max-md:mt-0 max-md:pt-0 max-md:border-t-0" data-testid={`wiki-edit-${entry.id}-slot`}>
       {detail ? (
-        <div data-testid={`wiki-edit-loaded-${entry.id}`}>
+        // The note and "who can read" side by side (grid-corpus.css, .sm-note-edit).
+        // "Who can read" comes first in the DOM, so Tab order matches the phone's visual order; on
+        // wide screens grid-corpus.css places it in the right column.
+        <div data-testid={`wiki-edit-loaded-${entry.id}`} className="sm-note-edit">
+          <div className="sm-note-edit-grid">
+          <div className="sm-note-edit-reach">
+          <SEOEditor
+            testidPrefix={`wiki-${entry.id}`}
+            initial={{ excerpt: detail.excerpt, published: detail.published }}
+            busy={actions.pending}
+            onSave={(input: SEOUpdateInput) => saveWikiSEO(entry.id, actions, toast, input, ts)}
+            onDraft={reach.setDraft}
+          />
+          </div>
+          <div className="sm-note-edit-form">
           <CorpusEntryForm
             initial={{
               title: detail.title,
@@ -53,7 +73,7 @@ export function WikiEditForm({
               cover_headline: detail.cover_headline,
               cover_hue: detail.cover_hue,
             }}
-            busy={actions.pending}
+            busy={actions.pending} failure={actions.failure}
             // "save entry" instead of "save": this screen also has a PUBLIC LANDING card
             // below with its OWN submit. When both just said "save", after filling the
             // bottom half an owner would naturally click this more prominent button above,
@@ -75,18 +95,11 @@ export function WikiEditForm({
               />
             )}
           />
-          <SEOEditor
-            testidPrefix={`wiki-${entry.id}`}
-            initial={{
-              excerpt: detail.excerpt,
-              published: detail.published,
-            }}
-            busy={actions.pending}
-            onSave={(input: SEOUpdateInput) => void saveWikiSEO(entry.id, actions, toast, input, ts)}
-          />
+          </div>
+          </div>
         </div>
       ) : (
-        <p className="mono text-[10.5px] text-(--color-muted)">{t('loading')}</p>
+        <p className="mono text-meta text-(--color-muted)">{tn('opening')}</p>
       )}
     </div>
   );
@@ -104,9 +117,10 @@ async function saveWikiSEO(
   toast: { success: (m: string) => void },
   input: SEOUpdateInput,
   ts: (key: string, values?: Record<string, string>) => string,
-): Promise<void> {
+): Promise<boolean> {
   const res = await actions.updateWikiSEO(id, input);
   res && toast.success(savedLine(res.unpinned_sections, ts));
+  return res !== null;
 }
 
 export function WikiPromoteRow({
@@ -119,9 +133,9 @@ export function WikiPromoteRow({
     () => { toast.success(tt('promotedToOutput')); onDone(); },
   );
   return (
-    <div className="mt-4">
+    <div className="mt-4 pt-4 border-t border-(--color-rule)">
       <PromoteForm
-        busy={actions.pending}
+        busy={actions.pending} failure={actions.failure}
         defaultTitle={entry.title}
         testidPrefix={`wiki-promote-form-${entry.id}`}
         onSubmit={onSubmit}

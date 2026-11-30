@@ -11,6 +11,7 @@
 // On the old code the editor opens blank (T1 fails) and a Save wipes resume_content (T3 fails).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -44,7 +45,7 @@ test.describe('résumé · one source of truth (editor == thumbnail == PDF)', ()
       const id = await seedDivergent(api, csrf);
 
       // Reach the composer by clicking (drafts nav → open composer), never a goto teleport.
-      await page.getByTestId('admin-nav-drafts').click();
+      await (await revealAdminNavItem(page, 'drafts')).click();
       await expect(page.getByTestId(`draft-open-${id}`)).toBeVisible({ timeout: 30_000 });
 
       // Surface 1 — the listing thumbnail (renders resume_content) shows the real content.

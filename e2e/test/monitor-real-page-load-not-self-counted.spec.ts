@@ -36,7 +36,13 @@ const ENTRY = { title: 'Deterministic State Holder', path: 'deterministic-state-
 
 // A visitor from a place with a CDN edge in front (the header set prod actually has). It exercises
 // country/city end-to-end AND marks the REAL browser request apart from the app's server fetch.
-const GEO = { 'cf-ipcountry': 'US', 'cf-region-code': 'CA', 'cf-ipcity': 'San Francisco' };
+// The forwarding header is part of that set: prod's proxy names the client by it, and without it the
+// backend sees only the app container and records the address as unknown — no viewer id (clientaddr,
+// 504d2d170). The address is TEST-NET-3.
+const GEO = {
+  'cf-ipcountry': 'US', 'cf-region-code': 'CA', 'cf-ipcity': 'San Francisco',
+  'X-Forwarded-For': '203.0.113.23',
+};
 
 let wikiID = '';
 

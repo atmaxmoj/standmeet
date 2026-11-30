@@ -22,11 +22,13 @@ export function ConfirmEmailPanel() {
   const token = useSearchParams().get('token') ?? '';
   const state = useConfirmEmail(token);
   return (
-    <section className="rise max-w-[480px]">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-3">
+    <section className="rise">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-3">
         {t('eyebrow')}
       </div>
-      <ConfirmOutcome state={state} />
+      {/* Always mounted: "confirming…" turning into the outcome is a change inside this region, so
+          the outcome (confirmed, expired, invalid) is read when it arrives. */}
+      <div role="status"><ConfirmOutcome state={state} /></div>
     </section>
   );
 }
@@ -47,15 +49,15 @@ function ConfirmOutcome({ state }: { state: ConfirmEmailState }) {
 
 function Heading({ children }: { children: ReactNode }) {
   return (
-    <h1 className="font-serif text-(--color-ink) text-[clamp(30px,4vw,42px)] font-normal tracking-[-0.02em] leading-tight">
-      {children}<span className="text-(--color-accent)">.</span>
+    <h1 className="font-serif text-(--color-ink) text-hero font-normal tracking-[-0.02em]">
+      {children}<span className="text-(--color-ink)">.</span>
     </h1>
   );
 }
 
 function Body({ children, testid }: { children: ReactNode; testid: string }) {
   return (
-    <p data-testid={testid} className="reading text-[14px] text-(--color-muted) mt-4">
+    <p data-testid={testid} className="font-serif text-small text-(--color-muted) mt-4">
       {children}
     </p>
   );
@@ -78,7 +80,7 @@ function Confirmed({ email }: { email: string }) {
       <Heading>{t('confirmedHeading')}</Heading>
       <Body testid="email-confirmed">
         {t('confirmedBody', { email })}{' '}
-        <a className="underline" href="/login">{t('signInLink')}</a>
+        <a className="sm-hit inline-flex items-center underline" href="/login">{t('signInLink')}</a>
       </Body>
     </>
   );

@@ -52,9 +52,10 @@ test.describe('issue code with assumed_role_id', () => {
       await adminPage.getByTestId('code-create').click();
       const row = adminPage.getByTestId('code-row-RECR-001');
       await expect(row).toBeVisible({ timeout: 5_000 });
-      await expect(row.getByTestId('code-role-frozen')).toBeVisible();
-      // the frozen line should contain the text "issued with role"
-      await expect(row.getByTestId('code-role-frozen')).toContainText('frozen');
+      // The role is on the opened card (the row is the list line; its code opens the card).
+      await row.getByRole('button', { name: 'RECR-001', exact: true }).click();
+      // NOTE: the card no longer prints the "issued with role (frozen)" line (the i18n key
+      // `codeCard.roleFrozen` is unused) — see report; the role link below is what remains.
 
       // **What the link actually says**: this case originally only asserted the link was
       // present, never checked what it displayed, so the card kept printing a truncated
@@ -64,6 +65,11 @@ test.describe('issue code with assumed_role_id', () => {
       const link = row.locator('[data-testid^="code-role-"]').and(row.locator('a'));
       await expect(link, 'the card names the role').toHaveText(/public/, { timeout: 5_000 });
       await expect(link, 'and never shows a raw UUID').not.toHaveText(/[0-9a-f]{8}…/);
+      // The link is a deep link: it lands on /admin/roles with that role already open.
+      await link.click();
+      await adminPage.waitForURL('**/admin/roles?role=public');
+      await expect(adminPage.getByTestId('role-toggle-public')).toHaveAttribute('aria-expanded', 'true');
+      await expect(adminPage.getByTestId('role-row-public').getByTestId('role-meta-corpus')).toBeVisible();
     });
 });
 

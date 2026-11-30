@@ -14,8 +14,10 @@ import { useRef } from 'react';
 import { webkitDirectoryRef } from '@/lib/admin/webkitdirectory-ref';
 
 import { Btn } from '@/components/admin/atoms/Btn';
+import { resolveBtnClass } from '@/lib/admin/btn-styles';
 import { triggerExport, useObsidianImport, type ImportResult } from '@/lib/admin/use-obsidian';
 import { useToast } from '@/lib/ui/toast';
+import { usePending } from '@/lib/ui/use-pending';
 import { useReportError } from '@/lib/ui/use-report-error';
 
 interface Props {
@@ -41,14 +43,19 @@ export function ObsidianBar({ onImported }: Props) {
     // vault-sync, can also delete), export just downloads a zip. They used to be two
     // text links at the same size and grayscale, with no way to tell which one
     // changes anything (UX-63).
-    <div className="flex items-baseline gap-3 mb-5" data-testid="obsidian-bar">
-      <ImportBtn
-        busy={importer.busy}
-        onPick={() => inputRef.current?.click()}
-      />
-      <ExportBtn />
+    // On the page's columns: import on three tracks, export on the next three, the status on the rest.
+    <div className="grid grid-cols-subgrid gap-y-2 items-baseline mb-5" data-testid="obsidian-bar">
+      <div className="col-span-full lg:col-span-3">
+        <ImportBtn
+          busy={importer.busy}
+          onPick={() => inputRef.current?.click()}
+        />
+      </div>
+      <div className="col-span-full lg:col-span-3"><ExportBtn /></div>
       <HiddenDirInput inputRef={inputRef} onFiles={onFiles} />
-      <Status busy={importer.busy} result={importer.result} />
+      <div className="col-span-full lg:col-span-4">
+        <Status busy={importer.busy} result={importer.result} />
+      </div>
     </div>
   );
 }
@@ -62,12 +69,16 @@ function ExportBtn() {
   );
 }
 
+// Pending, not disabled, while an import runs: aria-busy + sm-pending's aria-hidden "…", a repeat
+// press ignored, and the words stay "import". A plain <button>: Btn has no pending state.
 function ImportBtn({ busy, onPick }: { busy: boolean; onPick: () => void }) {
   const t = useTranslations('adminCorpus.obsidianBar');
+  const pending = usePending(busy);
   return (
-    <Btn kind="solid" disabled={busy} onClick={onPick}>
-      {busy ? t('importing') : t('import')}
-    </Btn>
+    // Outline, not solid: "write an essay" is the screen's one filled primary.
+    <button type="button" {...pending.props(onPick)} className={`sm-hit sm-pending ${resolveBtnClass('outline')}`}>
+      {t('import')}
+    </button>
   );
 }
 
@@ -95,16 +106,19 @@ function handlePick(files: FileList | null, onFiles: (f: FileList) => Promise<vo
 
 function Status({ busy, result }: { busy: boolean; result: ImportResult | null }) {
   const t = useTranslations('adminCorpus.obsidianBar');
-  return busy
-    ? <span className="mono text-[10px] text-(--color-muted)">{t('working')}</span>
-    : (result ? <StatusDone result={result} /> : null);
+  // Always mounted (role="status"); only its content changes, so the result is announced.
+  return (
+    <span role="status" className="mono text-meta text-(--color-muted)">
+      {busy ? t('working') : (result ? <StatusDone result={result} /> : '')}
+    </span>
+  );
 }
 
 function StatusDone({ result }: { result: ImportResult }) {
   const t = useTranslations('adminCorpus.obsidianBar');
   return (
     <span
-      className="mono text-[10px] text-(--color-muted)"
+      className="mono text-meta text-(--color-muted)"
       data-testid="obsidian-import-result"
     >
       {/* Report deleted too, even when 0: of the four counts, it's the only irreversible one (F-L-62). */}

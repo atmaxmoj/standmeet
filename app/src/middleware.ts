@@ -24,7 +24,9 @@ const YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 // homepageRewrite — serve the live home page at (the stripped) root, else fall through to the
 // built-in page. `headers` carries any x-locale set by a /<locale>/ strip.
-async function homepageRewrite(headers: Headers): Promise<NextResponse> {
+// `fallback` is the built-in page to render on a miss: null for a plain `/` (fall through), or the
+// stripped `/` URL under a locale prefix, because `/zh` itself matches no route.
+async function homepageRewrite(headers: Headers, fallback: URL | null): Promise<NextResponse> {
   try {
     const probe = await fetch(`${BACKEND_URL}/api/v1/homepage`, {
       method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(2500),
@@ -35,7 +37,9 @@ async function homepageRewrite(headers: Headers): Promise<NextResponse> {
   } catch {
     // no home page / backend unreachable / timeout → keep the built-in root page.
   }
-  return NextResponse.next({ request: { headers } });
+  return fallback
+    ? NextResponse.rewrite(fallback, { request: { headers } })
+    : NextResponse.next({ request: { headers } });
 }
 
 // isPrefetch — a Next.js router prefetch (or a browser speculative prefetch), which must not be
@@ -64,9 +68,10 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     // /<locale>/rest → render `rest` in `<locale>`, keeping the browser URL at /<locale>/rest.
     headers.set(LOCALE_HEADER, seg);
     const rest = pathname.slice(seg.length + 1) || '/';
+    const target = new URL(rest + search, req.url);
     const res = (rest === '/' && !coded)
-      ? await homepageRewrite(headers)
-      : NextResponse.rewrite(new URL(rest + search, req.url), { request: { headers } });
+      ? await homepageRewrite(headers, target)
+      : NextResponse.rewrite(target, { request: { headers } });
     // Persist the choice — but NOT on a prefetch. A prefetch is not a navigation the reader made,
     // so it must never change their language; it just warms the render cache for that URL.
     if (!isPrefetch(req)) {
@@ -75,7 +80,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     return res;
   }
 
-  if (pathname === '/' && !coded) return homepageRewrite(headers);
+  if (pathname === '/' && !coded) return homepageRewrite(headers, null);
   return NextResponse.next();
 }
 

@@ -33,13 +33,15 @@ test.describe('no-code/no-BYOAI visitor cannot chat ungated', () => {
   test('asking on the public index routes to /gate, no chat happens',
     async ({ page }) => {
       await openReader(page, '/');
-      // `/` on an unedited instance is DefaultHome, rendered from current code (Q1); its ask box
-      // is the SDK AgentWidget's input. Codeless, it hands off to /gate.
-      const input = page.locator('[data-testid="agent-widget-input"]');
-      await expect(input).toBeVisible({ timeout: 20_000 });
-      await input.fill('What are you working on?');
-      await input.press('Enter');
-      // Routes to gate (the code/BYOAI entry point), not into a chat.
+      // `/` on an unedited instance is DefaultHome. This instance has no public model, so a
+      // codeless visitor is not offered a question box on the owner's key: only the visitor's own-key
+      // form, and the way to the gate.
+      const ownKey = page.getByRole('button', { name: 'ask with my key' });
+      await expect(ownKey).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('[data-testid="agent-widget-input"]'),
+        'no codeless question box on the owner\'s key').toHaveCount(0);
+      // The way in for someone with a code is the gate, not a chat.
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await expect(page).toHaveURL(/\/gate/, { timeout: 5_000 });
       await expect(page.getByTestId('code-panel')).toBeVisible();
       // No answer was produced (no chat happened by bypassing the gate).

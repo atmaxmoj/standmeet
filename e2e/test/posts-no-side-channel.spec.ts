@@ -190,14 +190,17 @@ test('report, its PDF and the live replay hold what the conversation read, never
 
 test('webhooks, notify mail and events.list name each post and its visibility, never a body', async () => {
   const all = [s.priv, s.pub, s.hir, s.hirInv];
+  // Deliveries are async and may land out of order: wait for the update as well as the delete, so
+  // the presence check below reads a settled sink, not one that has seen the later event first.
+  const firedFor = (ds: SinkDelivery[], type: string): boolean =>
+    ds.some((d) => d.body.type === type && d.body.data['post_id'] === extra.id);
   const got = await awaitSink(o.request, SINK, (ds) => all.every((p) => created(ds, p.id))
-    && ds.some((d) => d.body.type === 'post.deleted' && d.body.data['post_id'] === extra.id), 90_000);
+    && firedFor(ds, 'post.deleted') && firedFor(ds, 'post.updated'), 90_000);
   for (const p of all) {
     expect(created(got, p.id)?.body.data, `presence: post.created for the ${p.visibility} post`)
       .toEqual({ post_id: p.id, visibility: p.visibility });
   }
-  expect(got.some((d) => d.body.type === 'post.updated' && d.body.data['post_id'] === extra.id),
-    'presence: post.updated fired').toBe(true);
+  expect(firedFor(got, 'post.updated'), 'presence: post.updated fired').toBe(true);
   expectNone(got.map((d) => d.raw).join('\n'), postMarks(), 'the webhook deliveries');
 
   for (const p of [...all, extra]) {

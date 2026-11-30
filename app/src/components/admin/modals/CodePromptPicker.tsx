@@ -4,6 +4,7 @@
 // same structure as CodeRolePicker.
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { SelectField } from '@/components/atoms/SelectField';
 import { usePrompts, type PromptView } from '@/lib/admin/use-prompts';
@@ -13,19 +14,22 @@ type Props = { form: CodeFormHook };
 
 export function CodePromptPicker({ form }: Props) {
   const hook = usePrompts();
+  const titleID = useId();
+  const t = useTranslations('adminAccess');
   return (
-    <CodePromptSection title="prompt" subtitle="frozen at issue; adds to the role persona">
-      <CodePromptSelect form={form} prompts={hook.prompts} />
+    <CodePromptSection titleID={titleID} title={t('common.prompt')} subtitle={t('codeUi.form.promptSubtitle')}>
+      <CodePromptSelect form={form} prompts={hook.prompts} labelledBy={titleID} />
     </CodePromptSection>
   );
 }
 
 function CodePromptSelect({
-  form, prompts,
-}: { form: CodeFormHook; prompts: readonly PromptView[] }) {
+  form, prompts, labelledBy,
+}: { form: CodeFormHook; prompts: readonly PromptView[]; labelledBy: string }) {
   const t = useTranslations('adminShell.codeModal');
   return (
     <SelectField
+      aria-labelledby={labelledBy}
       className="w-full"
       value={form.values.promptID}
       onChange={(e) => form.setPromptID(e.target.value)}
@@ -40,14 +44,14 @@ function CodePromptSelect({
 }
 
 function CodePromptSection({
-  title, subtitle, children,
-}: { title: string; subtitle?: string; children: React.ReactNode }) {
+  titleID, title, subtitle, children,
+}: { titleID: string; title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
       <div className="flex items-baseline gap-3">
-        <h3 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-ink)">{title}</h3>
+        <span id={titleID} className="sm-field-label">{title}</span>
         {subtitle && (
-          <span className="mono text-[9.5px] text-(--color-faint)">{subtitle}</span>
+          <span className="mono text-meta text-(--color-faint)">{subtitle}</span>
         )}
       </div>
       {children}

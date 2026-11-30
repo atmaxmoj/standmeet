@@ -44,16 +44,21 @@ test.describe('microsites · preview before publish', () => {
     await request.dispose();
   });
 
-  // Publish must state what it can't do yet — dead without a slug, and saying so (disabled)
-  // is not the same as a dead button (F-N-1's shape).
+  // Publish must state what it can't do yet — never disabled: pressing it without a slug flags
+  // the slug field and says why, which is not the same as a dead button (F-N-1's shape).
   test('the editor is fillable and Publish gates on the slug', async ({ adminPage: page }) => {
     await openReader(page, '/admin/edit/new');
 
     await expect(page.getByTestId('microsite-source')).toBeVisible();
-    await expect(page.getByTestId('microsite-publish')).toBeDisabled();
-
-    await page.getByTestId('microsite-slug').fill('anything');
+    const slug = page.getByTestId('microsite-slug');
     await expect(page.getByTestId('microsite-publish')).toBeEnabled();
+    await page.getByTestId('microsite-publish').click();
+    await expect(slug, 'an empty press flags the slug field').toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId('microsite-need-slug')).toBeVisible();
+
+    await slug.fill('anything');
+    await expect(slug, 'typing a slug clears the flag').not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId('microsite-need-slug')).toHaveCount(0);
 
     // The editor is a real, fillable field (CodeMirror's contenteditable surface).
     await fillSource(page, APP);

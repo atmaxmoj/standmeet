@@ -1,4 +1,15 @@
 {
+  "resumeEditor": {
+    "components": { "header": "Header", "summary": "Summary", "experience": "Experience", "education": "Education", "skillSet": "SkillSet", "social": "Social", "custom": "Custom" },
+    "root": { "accent": "Accent colour (#RRGGBB)", "fontScale": "Font size", "compact": "compact", "normal": "normal", "large": "large", "xLarge": "x-large", "paperSize": "Paper", "letter": "US Letter", "a4": "A4", "coverLetter": "Cover letter" },
+    "header": { "name": "Name", "email": "Email", "phone": "Phone", "location": "Location", "site": "Site", "codePicker": "Access code (QR)" },
+    "summary": { "text": "Summary" },
+    "experience": { "title": "Role", "company": "Company", "location": "Location", "start": "Start (YYYY-MM)", "end": "End (blank = present)", "bullets": "Bullets", "bullet": "Bullet" },
+    "education": { "school": "School", "degree": "Degree", "start": "Start", "end": "End" },
+    "skillSet": { "category": "Category", "items": "Items", "skill": "Skill" },
+    "social": { "kind": "Kind (github / linkedin / …)", "label": "Label", "handle": "Handle / URL" },
+    "custom": { "label": "Heading", "value": "Body", "kind": "Kind", "section": "section", "divider": "divider" }
+  },
   "sources": {
     "intro": "這個閉環從哪裏拉取職位。Greenhouse / Lever / Wellfound 是一等公民；也支援 RSS 和 HTML 抓取。不會按計劃自動拉取——只有你讓 Claude 執行 <mono>jobs.fetch_new</mono> 時才讀取某個源，拉回的內容會在職位列表裏保留一天。透過 MCP <mono>jobs.register_source</mono> 註冊源。",
     "emptyKicker": "沒有已註冊的源",
@@ -8,7 +19,7 @@
     "kindLabel": "類型",
     "labelLabel": "標籤",
     "configLabel": "設定 (JSON)",
-    "register": "註冊 →",
+    "register": "註冊",
     "registered": "源已註冊",
     "remove": "移除",
     "removed": "源已移除",
@@ -18,7 +29,21 @@
     "stateNever": "從未拉取",
     "stateFetched": "最近 · {date}",
     "stateFailed": "上次嘗試 · {date} · 失敗 —— {reason}",
-    "stateUnknownDate": "未知"
+    "stateUnknownDate": "未知",
+    "rejected": "That board's settings were not accepted. Check the marked field and try again.",
+    "missingField": "Fill in {field} to add this board.",
+    "configAdvanced": "advanced: the settings as JSON",
+    "configField": {
+      "company": "company (as in its jobs page address)",
+      "api_token": "API token",
+      "tenant": "company (as in its Workday address)",
+      "wd": "Workday server (e.g. wd5)",
+      "site": "careers site name",
+      "ats": "hiring system (e.g. greenhouse)",
+      "location": "location",
+      "sitemap": "sitemap address",
+      "feed_url": "feed address"
+    }
   },
   "screenAssistant": {
     "kicker": "求職 · 面試提詞",
@@ -50,7 +75,7 @@
     "emptyHint": "讓 Claude 從一個入圍的職位起草簡歷（MCP <code>resume.draft</code>）——它會出現在這裏。",
     "metaUpdated": "更新於 {date}",
     "metaJob": "職位 · <ink>{job}</ink>",
-    "openComposer": "開啓編輯器 →",
+    "openComposer": "開啓編輯器",
     "edit": "編輯",
     "regenerate": "重新生成",
     "discard": "丟棄",
@@ -62,6 +87,7 @@
     "newCompany": "公司",
     "newRole": "職位",
     "newCreate": "建立草稿",
+    "companyRequired": "Enter the company to create the draft.",
     "kicker": "工作 · 簡歷草稿",
     "titlePending": "{count} 個待處理",
     "committed": "申請已提交 —— 簡歷已隨存取碼發送",
@@ -77,7 +103,8 @@
     "newFromDefault": "預設母版",
     "newFromHint": "草稿是母版的一份副本：在草稿裏改，不會動到母版。",
     "defaultBadge": "預設",
-    "created": "草稿已建立"
+    "created": "草稿已建立",
+    "listHeading": "drafts · one day each"
   },
   "masters": {
     "heading": "母版 · 不會過期",
@@ -106,7 +133,7 @@
     "renamed": "母版已重新命名",
     "defaulted": "已設為預設母版",
     "saved": "母版已儲存",
-    "saveAsMaster": "設為母版 ▾",
+    "saveAsMaster": "設為母版",
     "saveAsMasterTitle": "把這份草稿存成母版",
     "saveAsMasterBody": "只存簡歷內容，不存職位資訊和存取碼。母版不會過期。",
     "overwrite": "覆蓋母版「{name}」",
@@ -114,11 +141,15 @@
     "saveAsNew": "另存為新母版",
     "makeDefault": "設為預設（新增草稿時預設從它開始）",
     "saveConfirm": "存為母版",
+    "nameRequired": "Give the new master a name to save it.",
     "savedAsMaster": "已存為母版",
     "badge": "母版",
     "metaNever": "不會過期",
     "metaNeverDefault": "不會過期 · 預設",
-    "banner": "這是母版，不針對任何職位：這裏沒有“發送”和存取碼。要投遞，先用它新增一份草稿。"
+    "banner": "這是母版，不針對任何職位：這裏沒有“發送”和存取碼。要投遞，先用它新增一份草稿。",
+    "trashed": "“{name}” moved to the trash",
+    "restore": "restore",
+    "restored": "“{name}” is back"
   },
   "applications": {
     "searchPlaceholder": "按公司或職位搜尋…",
@@ -129,7 +160,7 @@
     "emptyHint": "從一個入圍的職位起草簡歷，然後發送以在此提交。",
     "contact": "聯絡人",
     "notes": "備註",
-    "open": "開啓 ›",
+    "open": "開啓",
     "metaCommitted": "提交於 {date}",
     "metaSubmitted": "遞交於 {date}",
     "metaNotSubmitted": "未記錄遞交",
@@ -153,12 +184,9 @@
     "followupCold": "冷咗 —— 提醒兩次都冇回音"
   },
   "detail": {
-    "kicker": "申請 · {id}",
-    "close": "關閉 ✕",
-    "timeline": "時間線",
-    "contact": "聯絡人",
-    "pingInChat": "在聊天中提及 ↗",
-    "privateNotes": "私密備註",
+    "changedTo": "to",
+    "kicker": "申請 · {id}",    "timeline": "時間線",
+    "contact": "聯絡人",    "privateNotes": "私密備註",
     "theirQuestions": "對方的問題",
     "gap": "筆記裡冇 —— 補一條",
     "notesReadOnly": "暫時唯讀——目前沒有任何東西儲存備註，所以這個框會丟失你輸入的內容",
@@ -173,8 +201,14 @@
     "status": "狀態",
     "footMeta": "提交於 {committedAt} · {method}",
     "withdraw": "撤回",
+    "withdrawHint": "Withdraw this application. Its code is revoked, so the recruiter's link stops working.",
     "logUpdate": "記錄更新",
-    "closeAction": "關閉"
+    "closeAction": "關閉",
+    "sentHead": "what you sent",
+    "sentLine": "A résumé made for {company} · {role}. The exact copy that went out is kept with this application.",
+    "backHead": "what came back",
+    "followHead": "when to follow up",
+    "notesHead": "your notes"
   },
   "resume": {
     "summary": "概要",
@@ -194,6 +228,28 @@
     "coverSigMeta": "繼續這段對話 · {url}"
   },
   "qr": {
-    "fallback": "QR 碼…"
+    "fallback": "QR 碼…",
+    "codeSelectLabel": "access code"
+  },
+  "flow": {
+    "next": "next",
+    "sourcesNone": "Add your first job board with the form below.",
+    "sourcesSome": "Your boards are set. Today's jobs fill from them every day.",
+    "sourcesCta": "see today's jobs",
+    "listingsNone": "Press fetch now to pull today's jobs from your boards.",
+    "listingsSome": "Pick one worth applying to and start a draft for it.",
+    "listingsCta": "start a draft",
+    "draftsNone": "Press + new draft to start your first résumé for a job.",
+    "draftsSome": "Open a draft, check it, and send it from there.",
+    "applicationsNone": "Nothing sent yet. Send a draft and it lands here.",
+    "applicationsNoneCta": "go to drafts",
+    "applicationsDue": "{count, plural, one {# application needs a follow-up — it is marked below.} other {# applications need a follow-up — they are marked below.}}",
+    "applicationsSome": "When one becomes an interview, get interview help ready.",
+    "applicationsCta": "interview help",
+    "assistantNone": "Download the desktop app and start a session before your call.",
+    "assistantSome": "Cards stream here live while the call runs. Keep this page open on your phone."
+  },
+  "intro": {
+    "what": "Job search finds openings on the boards you choose, drafts a résumé for each one you pick, and keeps track of what you sent and what came back."
   }
 }

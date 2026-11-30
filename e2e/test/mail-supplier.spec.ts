@@ -75,9 +75,11 @@ test.describe('mail supplier access-code loop', () => {
       const inst = await request.get(`${BACKEND}/api/v1/instance`);
       expect((await inst.json() as { can_deliver_codes: boolean }).can_deliver_codes).toBe(false);
       await request.dispose();
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
-      await expect(page.getByRole('button', { name: /write a note/i })).toHaveCount(0);
+      // The gate itself rendered (the code door is there), and offers no way to ask for a code.
+      await expect(page.getByTestId('gate-code')).toBeVisible();
+      await expect(page.getByRole('button', { name: /ask for a code/i })).toHaveCount(0);
     });
 });
 

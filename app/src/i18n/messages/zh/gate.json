@@ -1,8 +1,13 @@
 {
+  "lock": {
+    "tooMany": "Too many tries from here. Finish the check below, then try again."
+  },
   "common": {
     "noCode": "没有访问码？",
     "yourName": "你的名字",
-    "checking": "核对中…"
+    "checking": "核对中…",
+    "finishCheck": "Finish the check below first, then press again.",
+    "checkFailed": "Couldn’t check that just now. Try again."
   },
   "seal": {
     "brand": "standmeet · {handle}",
@@ -33,8 +38,14 @@
   },
   "codePanel": {
     "enter": "进入",
+    "malformed": "That isn’t a code yet. A code looks like <sample>ACME-3K2</sample>.",
     "hint": "访问码形如 <sample>OAEN-3K2</sample> · 主理人把它做进二维码或链接 · 大小写无所谓 · 整段粘进来（带不带横杠都行）然后按回车。",
-    "nameHint": "你的名字能让主理人区分共用同一访问码的不同访客。"
+    "nameHint": "你的名字能让主理人区分共用同一访问码的不同访客。",
+    "lockedTitle": "Too many wrong codes from this network.",
+    "lockedBody": "Code entry is paused here for a while, to stop guessing. If you have the right code, prove you’re a person below and try again — or open the link the code came with.",
+    "lockedNoCaptcha": "Code entry is paused here for a while, to stop guessing. Try again later, or open the link the code came with.",
+    "codePlaceholder": "ACME-3K2",
+    "namePlaceholder": "e.g. Sarah (Acme HR)"
   },
   "byoai": {
     "headline": "自带你的 AI",
@@ -50,24 +61,47 @@
     "keyShapeHint": "这个服务商的密钥通常以 {prefix} 开头——如果你的不一样，也没关系",
     "readyUsing": "就绪 · 正在使用",
     "fillHint": "填写端点、模型 + 密钥以解锁公开聊天。",
-    "insecureOrigin": "此页面通过普通 http 提供，因此你的浏览器不会让任何站点在此存储密钥——自带 AI 需要一个 https 地址。向主理人索要一个，或改用访问码。",
+    "yourQuestion": "your question: “{q}”",
+    "insecureOrigin":"此页面通过普通 http 提供，因此你的浏览器不会让任何站点在此存储密钥——自带 AI 需要一个 https 地址。向主理人索要一个，或改用访问码。",
+    "keyFirst": "Paste your key first: the model list comes from your provider.",
     "warmingUp": "预热中…",
-    "submit": "开始公开聊天 ↗"
+    "submit": "开始公开聊天",
+    "kicker": "your own key",
+    "forWho": "For people who already pay for an AI service and would rather not wait for a code.",
+    "advanced": "advanced · endpoint and model",
+    "modelPending": "model: chosen once your key is in",
+    "keyPlaceholder": "paste your key",
+    "required": "required",
+    "modelErrors": {
+      "fill": "Fill in the model under advanced.",
+      "endpoint": "Fill in the endpoint under advanced.",
+      "blocked": "That endpoint is not allowed. Check advanced.",
+      "unreachable": "Couldn’t reach the provider. Check advanced.",
+      "forbidden": "The provider refused this key.",
+      "busy": "The provider is busy. Try again in a minute.",
+      "none": "No model list. Fill in the model under advanced."
+    }
   },
   "request": {
     "headline": "告诉 {handle} 你是谁",
     "lede": "一段简短的留言。如果值得一谈——通过 AI 或当面——他们可能会发给你一个访问码。手工阅读，不进队列。",
-    "openButton": "写一段留言 ↘",
+    "openButton": "写一段留言",
     "orgLabel": "你在哪里工作",
     "emailLabel": "邮箱",
     "whyLabel": "你为什么想聊",
     "footerNote": "直达主理人 · 手工阅读",
+    "charCount": "{count} of about 200 characters",
     "sending": "发送中…",
-    "send": "发送 ↵",
+    "send": "发送",
     "sent": "已发送",
     "anonVisitor": "访客",
     "sentBody": "谢谢你，{name}。主理人会手工阅读这些——没有机器人，没有队列。如果合适，他们会亲自联系 <accent>{email}</accent>，附上一个访问码以及它开放语料库的哪个切片。",
-    "sentTail": "不是每段留言都会有回复。如果一周内没收到回音，那就是回复了。"
+    "sentTail": "不是每段留言都会有回复。如果一周内没收到回音，那就是回复了。",
+    "sentMark": "✓",
+    "sentRead": "meanwhile, read what is open",
+    "namePlaceholder": "first + last is fine",
+    "emailPlaceholder": "for the code",
+    "whyPlaceholder": "two or three sentences. specific."
   },
   "read": {
     "kicker": "没有访问码？· 阅读",

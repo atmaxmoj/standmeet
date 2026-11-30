@@ -73,8 +73,8 @@ test.describe('retrieval cards collapse (UX-10)', () => {
       const summary = page.getByTestId('retrieval-summary');
       await expect(summary).toBeVisible({ timeout: 20_000 });
       await expect(summary).toHaveCount(1);
-      await expect(summary).toContainText('searched 3');
-      await expect(summary).toContainText('read 2');
+      // The line speaks plain words now: only the notes actually read are counted ("read 2 of the notes").
+      await expect(summary).toContainText('read 2 of the notes');
 
       // NO per-call retrieval iframe cards (the stacking is gone).
       await expect(page.getByTestId('mcp-app-card-corpus_search')).toHaveCount(0);

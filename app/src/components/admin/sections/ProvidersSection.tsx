@@ -7,15 +7,20 @@
 
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { AIProviderPanel } from '@/components/admin/sections/api/AIProviderPanel';
 import { ProviderBookPanel } from '@/components/admin/sections/api/ProviderBookPanel';
+import { groupMessageKey, groupOf } from '@/lib/admin/nav';
 
 export function ProvidersSection() {
+  // The kicker is the sidebar group's own name (one source: adminNav.group.*).
+  const nav = useTranslations('adminNav');
   return (
     <>
-      <SectionHeader slug="providers" />
-      <div className="space-y-10">
+      <SectionHeader kicker={nav(groupMessageKey(groupOf('providers').id))} slug="providers" />
+      <div className="sg-stack">
         <AIProviderPanel />
         <ProviderBookPanel />
       </div>

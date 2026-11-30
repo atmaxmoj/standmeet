@@ -12,11 +12,20 @@
 //
 // The network layer is list-models.ts; this only handles state.
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 
+import { APIError } from '@/lib/api/api-error';
 import {
-  listModels, listOwnerModels, type ListModelsInput,
+  listModels, listOwnerModels, modelErrorKey, ModelListError, type ListModelsInput,
 } from '@/lib/inference/list-models';
+
+// useOwnerModelError —— the owner panel's onError: the server's code said in the page's language
+// (adminIntegrations.modelErrors.*, the gate's meaning set), never its English sentence.
+export function useOwnerModelError(set: (message: string) => void): (msg: string, code: string) => void {
+  const t = useTranslations('adminIntegrations.modelErrors');
+  return useCallback((_msg: string, code: string) => set(t(modelErrorKey(code))), [set, t]);
+}
 
 export interface ModelListState {
   readonly options: readonly string[] | null;
@@ -25,7 +34,9 @@ export interface ModelListState {
 
 export interface ModelListHook {
   state: ModelListState;
-  load: (input: ListModelsInput) => Promise<void>;
+  // load —— resolves to the list it loaded ([] when it failed), so a submit can take the first model
+  // in the same press (the gate's BYOAI submit).
+  load: (input: ListModelsInput) => Promise<readonly string[]>;
   // loadOwn —— the owner's side: **sends no key**, the server asks upstream
   // with the key it has stored (F-R-11). The visitor side is the reverse
   // (the key travels with the request), so each path gets its own entry
@@ -34,17 +45,21 @@ export interface ModelListHook {
   reset: () => void;
 }
 
-export function useModelList(onError: (msg: string) => void): ModelListHook {
+// onError's code —— the server's error code (ModelListError), '' when there is none: a visitor
+// panel words it in the page's language; the owner's panel shows the message.
+export function useModelList(onError: (msg: string, code: string) => void): ModelListHook {
   const [options, setOptions] = useState<readonly string[] | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const load = useCallback(async (input: ListModelsInput): Promise<void> => {
+  const load = useCallback(async (input: ListModelsInput): Promise<readonly string[]> => {
     setLoading(true);
     try {
       const models = await listModels(input);
       setOptions(models);
+      return models;
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'list models failed');
+      onError(e instanceof Error ? e.message : '', e instanceof ModelListError ? e.code : '');
+      return [];
     } finally {
       setLoading(false);
     }
@@ -55,7 +70,8 @@ export function useModelList(onError: (msg: string) => void): ModelListHook {
     try {
       setOptions(await listOwnerModels());
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'list models failed');
+      // The owner's route goes through adminAPI, whose APIError carries the same providermodels code.
+      onError(e instanceof Error ? e.message : '', e instanceof APIError ? e.code : '');
     } finally {
       setLoading(false);
     }

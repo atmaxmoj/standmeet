@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react';
 
 import type { DraftModel } from '@/lib/admin/draft-model';
 import { DraftDetailSchema, toDraftModel } from '@/lib/admin/draft-wire';
+import { APIError } from '@/lib/api/api-error';
 import { safeJson } from '@/lib/api/typed-json';
+import { useErrorText } from '@/lib/ui/error-text';
 
 // DraftContext —— what the composer's bar shows beside the résumé: the master the draft came from
 // (id '' = none) and when it expires.
@@ -26,20 +28,21 @@ const NO_CONTEXT: DraftContext = { basedOnId: '', basedOnName: '', expiresAt: ''
 
 export function useDraftDetail(id: string | null): DetailState {
   const [state, setState] = useState<DetailState>({ model: null, context: NO_CONTEXT, error: null });
+  const errText = useErrorText();
   useEffect(() => {
     if (id === null) {
       setState({ model: null, context: NO_CONTEXT, error: null });
       return;
     }
-    void load(id, setState);
-  }, [id]);
+    void load(id, setState, errText);
+  }, [id, errText]);
   return state;
 }
 
-async function load(id: string, setState: (s: DetailState) => void): Promise<void> {
+async function load(id: string, setState: (s: DetailState) => void, errText: (e: unknown) => string): Promise<void> {
   try {
     const res = await fetch(`/api/admin/drafts/${id}`, { credentials: 'include' });
-    if (!res.ok) throw new Error(`draft detail: ${res.status}`);
+    if (!res.ok) throw new APIError(res.status, '', `draft detail: ${res.status}`);
     const d = await safeJson(res, DraftDetailSchema);
     setState({
       model: toDraftModel(d),
@@ -47,6 +50,6 @@ async function load(id: string, setState: (s: DetailState) => void): Promise<voi
       error: null,
     });
   } catch (e) {
-    setState({ model: null, context: NO_CONTEXT, error: e instanceof Error ? e.message : 'load draft failed' });
+    setState({ model: null, context: NO_CONTEXT, error: errText(e) });
   }
 }

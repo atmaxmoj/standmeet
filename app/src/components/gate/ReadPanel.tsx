@@ -23,8 +23,11 @@ import type { MicrositeLink } from '@/lib/api/microsites';
 
 type Props = { publicWiki: number; publicWritings: number; pages?: readonly MicrositeLink[] };
 
-const LINK_CLS = 'mono text-[12px] tracking-[0.14em] uppercase text-(--color-accent) '
-  + 'hover:text-(--color-ink) transition-colors no-underline';
+// md:col-span-3 — each link takes three of the block's ten tracks, so the second one starts on a
+// column line instead of wherever the first one's words end. No gap: the label and count sit in one
+// span, so the underline runs unbroken under the whole link.
+const LINK_CLS = 'md:col-span-3 sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-ink) '
+  + 'underline underline-offset-4 hover:decoration-2 transition-colors';
 
 export function ReadPanel({ publicWiki, publicWritings, pages }: Props) {
   return hasSomethingToRead(publicWiki, publicWritings, pages)
@@ -47,19 +50,19 @@ function hasSomethingToRead(
 function ReadPanelBody({ publicWiki, publicWritings, pages }: Props) {
   const t = useTranslations('gate.read');
   return (
-    <section className="mt-14 mb-14" data-testid="gate-read-panel">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-2">
+    <section className="mt-12 mb-12" data-testid="gate-read-panel">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-2">
         {t('kicker')}
       </div>
-      <h2 className="font-serif text-(--color-ink) text-[clamp(26px,4vw,34px)] font-[380] tracking-[-0.02em] leading-[1.1] mb-3">
+      <h2 className="font-serif text-(--color-ink) text-title font-[380] tracking-[-0.02em] mb-3">
         {t('heading')}
       </h2>
-      <p className="text-(--color-muted) max-w-[62ch] mb-5">{t('body')}</p>
+      <p className="font-serif text-body text-(--color-muted) max-w-[62ch] mb-5">{t('body')}</p>
       {/* The two links carry no testid: `Link` is a component, and a testid can
           only land on a bare DOM element. Locate them by accessible name instead
           (`getByRole('link', { name: /wiki/ })`) — which is also how a real
           person finds them. */}
-      <div className="flex flex-wrap gap-x-8 gap-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-10 gap-x-(--grid-gutter) gap-y-3">
         <ReadLink href="/wiki" label={t('wiki')} count={publicWiki} />
         <ReadLink href="/writings" label={t('writings')} count={publicWritings} />
       </div>
@@ -77,7 +80,7 @@ function GatePages({ pages }: { pages?: readonly MicrositeLink[] }) {
         <Link
           key={p.slug}
           href={`/p/${p.slug}`}
-          className="font-serif text-(--color-ink) text-[15px] hover:text-(--color-accent) transition-colors"
+          className="sm-hit inline-flex items-center font-serif text-(--color-ink) text-body hover:underline underline-offset-4 transition-colors"
         >
           {p.title}
         </Link>
@@ -94,7 +97,7 @@ function ReadLink({ href, label, count }: { href: string; label: string; count: 
   return count > 0
     ? (
       <Link href={href} className={LINK_CLS}>
-        {label} <span className="text-(--color-faint)">· {count} →</span>
+        <span className="sm-g-next">{label} <span className="text-(--color-faint)">· {count}</span></span>
       </Link>
     )
     : null;

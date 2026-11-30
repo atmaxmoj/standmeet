@@ -1,54 +1,84 @@
+/* The marketplace tab on the window grid. `.root` is a subgrid of the section's tracks (columns
+   3–12: 10 tracks from 1024, 12 from 640, 6 on a phone) and every block below it passes the tracks
+   on, so the search field, a result's name and the paste form all start on a column line.
+   Type: 12 / 14 / 16 / 20 only. Spacing: 4 / 8 / 12 / 16 / 24 / 32 only. */
+
+.root,
+.searchRow,
+.grid,
+.manual,
+.manualBody,
+.manualForm,
+.manualRow {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.root > *,
+.searchRow > *,
+.grid > *,
+.manual > *,
+.manualBody > *,
+.manualForm > *,
+.manualRow > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
 .intro {
   font-family: var(--font-serif);
-  font-size: 14.5px;
+  font-size: 1rem;
+  line-height: 1.5rem;
   color: var(--color-muted);
-  margin-bottom: 18px;
-  max-width: 54em;
-  line-height: 1.55;
+  margin: 0 0 24px;
 }
 
 .introInk { color: var(--color-ink); }
 
 .searchRow {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
+  row-gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
 }
 
-.search {
-  flex: 1;
-  min-width: 220px;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  border-bottom: 1px solid var(--color-rule);
-  padding-bottom: 6px;
-}
-
-.searchIcon {
-  font-family: var(--font-mono);
-  color: var(--color-faint);
-  font-size: 13px;
-}
-
-.searchInput {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  font-size: 16px;
-  color: var(--color-ink);
-  font-family: var(--font-serif);
-  outline: none;
-  padding: 0;
-}
-
+/* A fieldset of radios drawn as one segmented control; the radios themselves are visually hidden. */
 .segmented {
   display: flex;
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
   border: 1px solid var(--color-rule);
   border-radius: 2px;
-  overflow: hidden;
+}
+
+/* Where the switch starts the line, its border and the first segment's padding (1 + 12px) hang in
+   the gutter, so the first label's words start on the column line like the field above. Below
+   640px the 16px page margin is the gutter, so the box stays inside the column there. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .segmented { margin-inline-start: calc(-1 * (1px + 12px)); }
+}
+
+.segmentBtn,
+.segmentBtnActive {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The focused radio is hidden, so its segment shows the focus ring. */
+.segmentBtn:has(input:focus-visible),
+.segmentBtnActive:has(input:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.fieldLabel {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-faint);
 }
 
 .segmentBtn,
@@ -56,9 +86,10 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  padding: 6px 12px;
+  padding: 4px 12px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -76,36 +107,23 @@
   border-left: 1px solid var(--color-rule);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-@media (min-width: 1024px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.empty {
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--color-muted);
-  padding: 18px 0;
-}
+.grid { border-bottom: 1px solid var(--color-rule); }
 
 .manual {
-  margin-top: 26px;
-  padding-top: 18px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-rule);
 }
 
 .manualToggle {
+  justify-self: start;
   background: transparent;
   border: 0;
   cursor: pointer;
   padding: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -115,70 +133,66 @@
 
 .manualHint {
   font-family: var(--font-serif);
-  font-size: 13.5px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--color-muted);
   margin: 8px 0 12px;
-  max-width: 54em;
-  line-height: 1.5;
 }
 
-.manualForm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.manualForm { row-gap: 12px; }
 
 .manualArea {
   width: 100%;
-  min-height: 180px;
-  border: 1px solid var(--color-rule);
+  min-height: 192px;
+  border: 1px solid var(--color-muted);
   border-radius: 2px;
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.5;
-  padding: 10px 12px;
-  outline: none;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  padding: 8px 12px;
   resize: vertical;
 }
 
 .manualArea:focus { border-color: var(--color-ink); }
 
 .manualRow {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
+  row-gap: 12px;
+  align-items: end;
 }
 
 .manualName {
-  flex: 1;
-  min-width: 200px;
   border: 0;
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-muted);
   background: transparent;
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: 1rem;
+  line-height: 1.5rem;
   color: var(--color-ink);
-  outline: none;
   padding: 4px 0;
 }
 
+/* Placement only; the look is the shared .sm-btn-solid. */
 .manualInstall {
-  background: var(--color-ink);
-  color: var(--color-paper);
-  border: 0;
-  border-radius: 2px;
-  cursor: pointer;
-  padding: 8px 16px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  justify-self: start;
 }
 
-.manualInstall:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.manualEmpty {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-accent);
+}
+
+@media (pointer: coarse) {
+  .segmentBtn, .segmentBtnActive, .manualToggle { min-height: 44px; }
+}
+
+/* From 1024 the content has ten tracks: prose keeps a seven-track measure, the search field takes
+   seven with the source switch ending on the last column, and the paste form's button does too. */
+@media (min-width: 1024px) {
+  .intro, .manualHint, .search, .manualName { grid-column: span 7; }
+  .segmented, .manualInstall { grid-column: span 3 / -1; justify-self: end; }
 }

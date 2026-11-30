@@ -7,6 +7,7 @@
 // instant it is sent, before its response — no race with the reload.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 
 import { claimFreshOwner } from '@/fixtures/seed';
 
@@ -30,7 +31,7 @@ test.describe('admin listings · auto-fetch once per session (a reload must not 
     page.on('request', (r) => { if (isAutoFetch(r.method(), r.url())) posts++; });
 
     // First open of the section → the auto-fetch fires exactly once.
-    await page.getByTestId('admin-nav-listings').click();
+    await (await revealAdminNavItem(page, 'listings')).click();
     await expect(page.getByTestId('listings-fetch')).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => posts, { message: 'auto-fetch fires once on first open', timeout: 20_000 }).toBe(1);
 

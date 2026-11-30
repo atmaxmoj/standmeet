@@ -6,10 +6,12 @@
 
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useTranslations } from 'next-intl';
 
+import { FieldReason } from '@/components/admin/atoms/FieldReason';
+import { joinIds, reasonAria, useFieldError, useTakeFailure, type FieldError } from '@/components/admin/sections/field-error';
 import { SelectField } from '@/components/atoms/SelectField';
 import { PickerSearchField } from '@/components/admin/PickerSearchField';
 import {
@@ -17,6 +19,7 @@ import {
 } from '@/lib/admin/use-corpus-form';
 import type { CorpusEntryInput, PromoteInput } from '@/lib/admin/use-corpus-actions';
 import { useParentPicker } from '@/lib/admin/use-parent-picker';
+import { usePending } from '@/lib/ui/use-pending';
 
 export interface CorpusEntryFormProps {
   initial?: Partial<CorpusEntryInput>;
@@ -42,6 +45,9 @@ export interface CorpusEntryFormProps {
   // so no assets can attach, hence this prop is optional: callers pass it only
   // in edit mode.
   renderAssets?: (api: CorpusFormAssetsAPI) => ReactNode;
+  // failure —— the save's last failure (useCorpusActions().failure). A title already used in that
+  // place, or a parent the server refuses, is said under that field, which takes focus.
+  failure?: unknown;
 }
 
 // CorpusFormAssetsAPI —— what the assets section can do to this form.
@@ -63,24 +69,29 @@ export interface CorpusFormAssetsAPI {
 export function CorpusEntryForm(props: CorpusEntryFormProps) {
   const form = useCorpusForm(props.initial);
   const bodyVisible = props.bodyVisible !== false;
+  const titleErr = useFieldError('name', `${props.testidPrefix}-title`, form.title);
+  const parentErr = useFieldError('parent', `${props.testidPrefix}-parent`, form.parentID);
+  useTakeFailure(props.failure, [titleErr, parentErr]);
   return (
     <div
-      className="space-y-3 border border-(--color-rule) p-4 bg-(--color-surface)/60 rounded-sm"
+      // No box and no rule of its own: the place that shows the form draws the one rule that
+      // separates it (under the page header there is already one; a second sat 24px below it).
+      className="space-y-4"
       data-testid={`${props.testidPrefix}-form`}
     >
       {props.heading ? (
-        <h4 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+        <h2 className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted)">
           {props.heading}
-        </h4>
+        </h2>
       ) : null}
-      <TitleField form={form} testid={props.testidPrefix} />
+      <TitleField form={form} testid={props.testidPrefix} err={titleErr} />
       <BodySlot
         form={form} testid={props.testidPrefix}
         visible={bodyVisible} renderAssets={props.renderAssets}
       />
-      <TagsField form={form} testid={props.testidPrefix} />
+      <MoreFields form={form} testid={props.testidPrefix} withCover={bodyVisible} />
       <CitableField form={form} testid={props.testidPrefix} />
-      <ParentSlot form={form} testid={props.testidPrefix} listPath={props.parentList} />
+      <ParentSlot form={form} testid={props.testidPrefix} listPath={props.parentList} err={parentErr} />
       <FormActions
         form={form} busy={props.busy} bodyVisible={bodyVisible}
         submitLabel={props.submitLabel} testid={props.testidPrefix}
@@ -118,13 +129,32 @@ function BodySlot(
     <>
       <BodyField form={form} testid={testid} />
       {renderAssets ? renderAssets(api) : null}
-      <HeroFields
-        headline={form.coverHeadline} hue={form.coverHue}
-        onHeadline={form.setCoverHeadline} onHue={form.setCoverHue}
-        testid={testid}
-      />
     </>
   ) : null;
+}
+
+// MoreFields —— cover line, colour and tags, closed by default: a plain note needs none of them.
+// It opens on its own when the note already has one of them, so a saved value is never hidden.
+function MoreFields({ form, testid, withCover }: { form: CorpusFormHook; testid: string; withCover: boolean }) {
+  const t = useTranslations('adminCorpus.form');
+  const [open] = useState(() => `${form.tagsRaw}${form.coverHeadline}${form.coverHue}` !== '');
+  return (
+    <details open={open} className="flex flex-col gap-4">
+      <summary data-testid={`${testid}-more`} className="sm-hit mono text-small text-(--color-muted) hover:text-(--color-ink) hover:underline underline-offset-4 cursor-pointer">
+        <span className="sm-g-more">{withCover ? t('moreAll') : t('moreTags')}</span>
+      </summary>
+      <div className="flex flex-col gap-4 pt-3">
+        {withCover ? (
+          <HeroFields
+            headline={form.coverHeadline} hue={form.coverHue}
+            onHeadline={form.setCoverHeadline} onHue={form.setCoverHue}
+            testid={testid}
+          />
+        ) : null}
+        <TagsField form={form} testid={testid} />
+      </div>
+    </details>
+  );
 }
 
 // HeroFields —— the other two hero fields. The image is picked in the assets
@@ -157,9 +187,9 @@ export function HeroFields(
 ) {
   const t = useTranslations('adminCorpus.hero');
   return (
-    <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-3 items-start">
       <label className="block">
-        <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+        <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
           {t('headline')}
         </span>
         <input
@@ -173,7 +203,7 @@ export function HeroFields(
         />
       </label>
       <label className="block">
-        <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+        <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
           {t('hue')}
         </span>
         <SelectField
@@ -191,9 +221,9 @@ export function HeroFields(
 }
 
 function ParentSlot(
-  { form, testid, listPath }: { form: CorpusFormHook; testid: string; listPath?: string },
+  { form, testid, listPath, err }: { form: CorpusFormHook; testid: string; listPath?: string; err: FieldError },
 ) {
-  return listPath ? <ParentField form={form} testid={testid} listPath={listPath} /> : null;
+  return listPath ? <ParentField form={form} testid={testid} listPath={listPath} err={err} /> : null;
 }
 
 export interface PromoteFormProps {
@@ -202,6 +232,7 @@ export interface PromoteFormProps {
   onCancel: () => void;
   defaultTitle?: string;
   testidPrefix: string;
+  failure?: unknown;
 }
 
 export function PromoteForm(props: PromoteFormProps) {
@@ -209,7 +240,7 @@ export function PromoteForm(props: PromoteFormProps) {
   return (
     <CorpusEntryForm
       initial={{ title: props.defaultTitle ?? '', body: '' }}
-      busy={props.busy}
+      busy={props.busy} failure={props.failure}
       submitLabel={t('promote')}
       testidPrefix={props.testidPrefix}
       bodyVisible={false}
@@ -223,22 +254,31 @@ export function PromoteForm(props: PromoteFormProps) {
 
 // ─── fields ────────────────────────────────────────────────
 
-function TitleField({ form, testid }: { form: CorpusFormHook; testid: string }) {
+// The title is flagged by an empty press (the foot's line) or by the server's refusal (the line
+// right under it); it lists whichever lines apply.
+function TitleField({ form, testid, err }: { form: CorpusFormHook; testid: string; err: FieldError }) {
   const t = useTranslations('adminCorpus.form');
+  const refused = reasonAria(err);
   return (
-    <label className="block">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
-        {t('title')}
-      </span>
-      <input
-        type="text"
-        value={form.title}
-        onChange={(e) => form.setTitle(e.target.value)}
-        spellCheck={false}
-        data-testid={`${testid}-title`}
-        className="sm-field-input sm-field-lg"
-      />
-    </label>
+    <div>
+      <label className="block">
+        <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+          {t('title')}
+        </span>
+        <input
+          type="text"
+          ref={form.titleRef}
+          value={form.title}
+          onChange={(e) => form.setTitle(e.target.value)}
+          aria-invalid={form.invalid.title || refused.invalid}
+          aria-describedby={joinIds(describedBy(form.invalid.title, form.reasonId), refused.describedBy)}
+          spellCheck={false}
+          data-testid={`${testid}-title`}
+          className="sm-field-input sm-field-lg"
+        />
+      </label>
+      <FieldReason id={err.reasonId} text={err.reason} />
+    </div>
   );
 }
 
@@ -246,7 +286,7 @@ function BodyField({ form, testid }: { form: CorpusFormHook; testid: string }) {
   const t = useTranslations('adminCorpus.common');
   return (
     <label className="block">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+      <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
         {t('body')}
       </span>
       {/* The whole point of this corpus is long-form notes, yet this box used to be
@@ -256,11 +296,14 @@ function BodyField({ form, testid }: { form: CorpusFormHook; testid: string }) {
           themselves: whoever is writing long-form knows how big they need it. */}
       <textarea
         rows={16}
+        ref={form.bodyRef}
         value={form.body}
         onChange={(e) => form.setBody(e.target.value)}
+        aria-invalid={form.invalid.body}
+        aria-describedby={describedBy(form.invalid.body, form.reasonId)}
         spellCheck={false}
         data-testid={`${testid}-body`}
-        className="w-full bg-transparent border border-(--color-rule) p-2 reading-tight text-[15px] resize-y min-h-[8rem]"
+        className="sm-note-body w-full bg-transparent border border-(--color-muted) p-2 font-serif text-body resize-y"
       />
     </label>
   );
@@ -271,7 +314,7 @@ function TagsField({ form, testid }: { form: CorpusFormHook; testid: string }) {
   const tp = useTranslations('adminCorpus.placeholder');
   return (
     <label className="block">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+      <span className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
         {t('tagsLabel')}
       </span>
       <input
@@ -288,14 +331,14 @@ function TagsField({ form, testid }: { form: CorpusFormHook; testid: string }) {
 }
 
 function ParentField({
-  form, testid, listPath,
-}: { form: CorpusFormHook; testid: string; listPath: string }) {
+  form, testid, listPath, err,
+}: { form: CorpusFormHook; testid: string; listPath: string; err: FieldError }) {
   const t = useTranslations('adminCorpus');
   const picker = useParentPicker(listPath);
   // A div, not a label: the search box and the select are two controls, each named on its own.
   return (
     <div className="block">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
+      <span id={`${testid}-parent-label`} className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) block mb-1">
         {t('form.parent')}
       </span>
       <PickerSearchField
@@ -306,13 +349,14 @@ function ParentField({
         value={form.parentID}
         onChange={(e) => form.setParentID(e.target.value)}
         testid={`${testid}-parent`}
-        aria-label={t('form.parent')}
+        aria-labelledby={`${testid}-parent-label`}
         className="w-full"
         mono
       >
         <option value="">{t('common.noneRoot')}</option>
         {picker.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </SelectField>
+      <FieldReason id={err.reasonId} text={err.reason} />
     </div>
   );
 }
@@ -329,28 +373,55 @@ interface ActionsProps {
 
 function FormActions(props: ActionsProps) {
   const t = useTranslations('adminCorpus.common');
-  const disabled = props.form.submitDisabledReason(props.busy, props.bodyVisible);
+  const missing = missingKey(props.form, props.bodyVisible);
+  const pending = usePending(props.busy);
+  // Sticky: the save button stays in view while the body is long (grid-corpus.css, .sm-form-foot).
   return (
-    <div className="flex items-baseline gap-3 justify-end pt-2">
+    <div className="sm-form-foot">
+      {/* MWG forms: save stays enabled; a save in flight makes it pending (aria-busy, a repeat press
+          ignored, against a double post). A press with a field empty says what is missing here and
+          focuses that field, which reads this line once (not live). */}
+      <p id={props.form.reasonId} className="sm-status-line mono text-small text-(--color-accent) m-0">
+        {reasonText(props.form.tried, missing, t)}
+      </p>
+      <div className="sm-corpus-tracks justify-end">
       <button
         type="button"
         onClick={props.onCancel}
-        disabled={props.busy}
-        className="mono text-[10px] tracking-[0.12em] text-(--color-faint) hover:text-(--color-accent) disabled:opacity-50"
+        className="sm-hit sm-corpus-min1 text-right mono text-meta tracking-[0.12em] text-(--color-faint) hover:text-(--color-ink) hover:underline underline-offset-4"
       >
         {t('cancel')}
       </button>
       <button
         type="button"
-        onClick={props.onSubmit}
-        disabled={disabled}
+        {...pending.props(props.form.guardSubmit(props.bodyVisible, props.onSubmit))}
         data-testid={`${props.testid}-submit`}
-        className="mono text-[10px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-2.5 py-1 hover:bg-(--color-accent) transition-colors disabled:opacity-40"
+        className="sm-hit sm-pending sm-corpus-min2 sm-btn sm-btn-solid sm-btn-sm justify-center"
       >
-        {props.busy ? t('saving') : props.submitLabel}
+        {props.submitLabel}
       </button>
+      </div>
     </div>
   );
+}
+
+const MISSING: Record<string, string> = {
+  'true-true': 'needBoth', 'true-false': 'needTitle', 'false-true': 'needBody', 'false-false': '',
+};
+
+function missingKey(form: CorpusFormHook, bodyVisible: boolean): string {
+  const noTitle = form.title.trim() === '';
+  const noBody = bodyVisible && form.body.trim() === '';
+  return MISSING[`${noTitle}-${noBody}`] ?? '';
+}
+
+// reasonText —— empty until a press found something missing; then what is still missing.
+function reasonText(tried: boolean, missing: string, t: (key: string) => string): string {
+  return tried && missing ? t(missing) : '';
+}
+
+function describedBy(invalid: boolean, id: string): string | undefined {
+  return invalid ? id : undefined;
 }
 
 // CitableField —— show_as_source (whether the AI lists this as a source under
@@ -366,7 +437,7 @@ function CitableField({ form, testid }: { form: CorpusFormHook; testid: string }
   const t = useTranslations('adminCorpus.citable');
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex items-baseline gap-2 mono text-[10.5px] tracking-[0.06em]">
+      <label className="sm-hit flex items-center sm-corpus-run mono text-meta tracking-[0.06em]">
         <input
           type="checkbox"
           checked={form.citable}
@@ -375,7 +446,7 @@ function CitableField({ form, testid }: { form: CorpusFormHook; testid: string }
         />
         <span>{t('label')}</span>
       </label>
-      <p className="reading-tight text-[11px] text-(--color-muted) pl-5">{t('help')}</p>
+      <p className="sm-measure font-serif text-small text-(--color-muted)">{t('help')}</p>
     </div>
   );
 }

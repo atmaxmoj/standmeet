@@ -77,13 +77,17 @@ test.describe('supplier error stream · confirmation email is idempotent (E14)',
 async function enterWithProfile(
   page: Page, code: string, name: string, email?: string,
 ): Promise<void> {
+  // The name picker has no email field any more: a returning visitor's address is the browser's
+  // saved one (`standmeet-visitor-email`), sent with the name. Seed it before the page loads.
+  if (email !== undefined) {
+    await page.addInitScript((saved) => window.localStorage.setItem('standmeet-visitor-email', saved), email);
+  }
   await openReader(page, `/?code=${code}`);
   const session = page.waitForResponse(
     (r) => r.url().endsWith('/api/v1/sessions') && r.status() === 200, { timeout: 15_000 },
   );
   await page.getByTestId('visitor-name-input').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('visitor-name-input').fill(name);
-  if (email !== undefined) await page.getByTestId('visitor-email-input').fill(email);
   await page.getByTestId('visitor-name-submit').click();
   await session;
 }

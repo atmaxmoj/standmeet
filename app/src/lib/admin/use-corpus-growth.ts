@@ -60,38 +60,3 @@ export function refreshCorpusGrowth(): Promise<void> {
   return growthStore.getState().refresh();
 }
 
-const SPARK_BLOCKS = '▁▂▃▄▅▆▇█';
-
-// sparkline —— a series of counts → an ASCII block sparkline (normalized to the peak).
-export function sparkline(counts: number[]): string {
-  const peak = Math.max(1, ...counts);
-  const top = SPARK_BLOCKS.length - 1;
-  return counts
-    .map((c) => SPARK_BLOCKS[Math.min(top, Math.floor((c / peak) * top))])
-    .join('');
-}
-
-export interface PulseView {
-  spark: string;
-  total: string;
-  delta: string;
-  tiers: string;
-}
-
-// pulseView —— growth → SystemPulse display strings. null (not loaded) gives an honest placeholder, not a fabricated curve.
-export function pulseView(g: CorpusGrowth | null): PulseView {
-  if (g === null) {
-    return { spark: '·'.repeat(14), total: '—', delta: '—', tiers: 'loading…' };
-  }
-  return {
-    spark: sparkline(g.series.map((d) => d.count)),
-    total: String(g.total),
-    // "in 7d", not a bare "· 7d". The header is the sparkline's 14-day
-    // window, this is the delta's 7-day window — two unrelated windows,
-    // reduced to bare tokens sitting side by side, read as a range switcher
-    // that switches nothing (F-C-7: I actually went and clicked that "7d"
-    // during a cold sweep). Let every number say for itself which span it's measuring.
-    delta: `${g.delta_7d >= 0 ? '+' : ''}${g.delta_7d} in 7d`,
-    tiers: `${g.by_tier.raw} raw · ${g.by_tier.wiki} wiki · ${g.by_tier.output} out`,
-  };
-}

@@ -90,9 +90,9 @@ test.describe('résumé masters · delete goes to the trash; restore brings the 
       await mcpMasterCreate(c, { name: 'Panel master', resume_content: contentWith('PANEL') });
       await openDrafts(page);
       await masterCard(page, 'Panel master').getByTestId('master-delete').click();
-      await expect(page.getByTestId('master-delete-modal'), 'the confirm says where it goes')
-        .toContainText(/trash for 90 days/i);
-      await page.getByTestId('master-delete-confirm').click();
+      // No confirm: the delete acts at once and the toast says where it went (and offers restore).
+      await expect(page.getByTestId('toast-success').filter({ hasText: /Panel master.*moved to the trash/i }),
+        'the toast says where it goes').toBeVisible();
       await expect(masterCard(page, 'Panel master')).toHaveCount(0, { timeout: 10_000 });
 
       await gotoAdminSection(page, 'trash');

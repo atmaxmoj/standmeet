@@ -42,9 +42,10 @@ export function WikiTreeView({ stats }: { stats: WikiTreeStats }) {
     [activePath],
   );
   return (
-    <nav className={styles['aside']} data-testid="wiki-tree" aria-label="wiki tree">
+    // The nav is named by its own visible head ("notes"), in the page's language.
+    <nav className={styles['aside']} data-testid="wiki-tree" aria-labelledby="wiki-tree-head">
       <div className={styles['head']}>
-        <span className={styles['headLabel']}>{t('head')}</span>
+        <span id="wiki-tree-head" className={styles['headLabel']}>{t('head')}</span>
       </div>
       <LazyTree load={loadWikiChildren} renderLabel={renderLabel} openPaths={openPaths} />
       <TreeStats stats={stats} />
@@ -86,6 +87,12 @@ function TreeStats({ stats }: { stats: WikiTreeStats }) {
   );
 }
 
+// The current entry: marked for assistive tech (aria-current) and for tests (data-active).
+const CURRENT_ATTRS: Record<string, { 'data-active'?: string; 'aria-current'?: 'page' }> = {
+  true: { 'data-active': 'true', 'aria-current': 'page' },
+  false: {},
+};
+
 function WikiLabel({ node, active }: { node: TreeNode; active: boolean }) {
   // useCorpusHref rather than corpusHref: the language the reader picked
   // needs to carry through the link, or opening the next entry falls back
@@ -95,7 +102,7 @@ function WikiLabel({ node, active }: { node: TreeNode; active: boolean }) {
     <Link
       href={href({ genre: 'wiki', path: node.path })}
       className={`${styles['link']} ${node.locked ? styles['locked'] : ''}`}
-      data-active={active ? 'true' : undefined}
+      {...CURRENT_ATTRS[String(active)]}
       title={node.title}
     >
       {node.title}

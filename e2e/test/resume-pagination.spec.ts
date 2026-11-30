@@ -20,6 +20,7 @@
 //   5. saving in the editor keeps the skill categories.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -163,7 +164,7 @@ async function previewPDF(page: Page, id: string): Promise<Buffer> {
 }
 
 async function openComposer(page: Page, id: string): Promise<void> {
-  await page.getByTestId('admin-nav-drafts').click();
+  await (await revealAdminNavItem(page, 'drafts')).click();
   const open = page.getByTestId(`draft-open-${id}`);
   await expect(open).toBeVisible({ timeout: 30_000 });
   await open.click();

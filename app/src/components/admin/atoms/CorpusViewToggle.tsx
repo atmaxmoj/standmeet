@@ -38,10 +38,10 @@ function ViewButton({
       aria-pressed={active}
       data-testid={`corpus-view-${v}`}
       className={[
-        'mono text-[10px] tracking-[0.16em] uppercase px-2.5 py-1 transition-colors',
+        'sm-hit mono text-meta tracking-[0.16em] uppercase px-3 py-1 transition-colors',
         active
           ? 'bg-(--color-ink) text-(--color-paper)'
-          : 'text-(--color-muted) hover:text-(--color-accent)',
+          : 'text-(--color-muted) hover:text-(--color-ink)',
       ].join(' ')}
     >
       <span aria-hidden className="mr-1">{glyph}</span>{label}

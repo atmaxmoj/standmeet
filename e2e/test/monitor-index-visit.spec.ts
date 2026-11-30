@@ -55,7 +55,7 @@ test.describe('monitor · a browser opening the index is recorded', () => {
     // And the owner sees it on the panel, which is the whole point.
     await gotoAdminSection(adminPage, 'monitor');
     await expect(adminPage.getByTestId('stat-views-value')).not.toHaveText('0');
-    await expect(adminPage.getByTestId('monitor-feed')).toContainText('index');
+    await expect(adminPage.getByTestId('monitor-feed')).toContainText('your page');
   });
 });
 

@@ -29,6 +29,7 @@ import {
 } from '@/fixtures/mail';
 import { gotoAdminSection } from '@/fixtures/navigate';
 import { test, expect } from '@/fixtures/test';
+import type { Locator, Page } from '@playwright/test';
 
 const OWNER = {
   email: 'opface@example.com', password: 'test-password-1234',
@@ -38,6 +39,14 @@ const OWNER = {
 // OP —— the op smtp declares in its own manifest; strip the `suppliers.` prefix and it's the route segment,
 // and also the testid suffix of that block on the card. What hardcodes the category name is the **declaration**, not this layer.
 const OP = 'mail_test_send';
+
+// openMailOp —— the op sits inside its card's form, behind the card's toggle ("connect" / "change").
+// The mail op is the SMTP card's.
+async function openMailOp(page: Page): Promise<Locator> {
+  await gotoAdminSection(page, 'suppliers');
+  await page.getByTestId('supplier-row-smtp').getByTestId('supplier-connect-toggle').click();
+  return page.getByTestId(`supplier-op-${OP}`);
+}
 
 // DEAD_PORT —— a number nobody listens on, on the mock relay's host. What we want is the "reaches the host, can't reach the service"
 // kind of real failure, not a DNS lookup miss (that's another class).
@@ -65,8 +74,7 @@ test.describe.serial('suppliers · a declared owner op has a face on the card (F
   });
 
   test('with no mail supplier, the card tells the owner what to do next', async ({ adminPage }) => {
-    await gotoAdminSection(adminPage, 'suppliers');
-    const op = adminPage.getByTestId(`supplier-op-${OP}`);
+    const op = await openMailOp(adminPage);
     // the mail card must offer a "send a test mail" action —— without it the owner has no way to know whether mail works.
     await expect(op, 'the mail card must offer a test-send').toBeVisible();
 
@@ -86,8 +94,7 @@ test.describe.serial('suppliers · a declared owner op has a face on the card (F
     await configureMailSupplier(request, OWNER.email, OWNER.password);
     await clearMailpit(request);
 
-    await gotoAdminSection(adminPage, 'suppliers');
-    const op = adminPage.getByTestId(`supplier-op-${OP}`);
+    const op = await openMailOp(adminPage);
     await expect(op).toBeVisible();
 
     const to = 'op-face-receipt@standmeet.test';
@@ -127,8 +134,7 @@ test.describe.serial('suppliers · a declared owner op has a face on the card (F
       await configureMailSupplier(request, OWNER.email, OWNER.password);
       await armSMTPFault(request, { mode: 'permanent', times: 1 });
 
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openMailOp(adminPage);
       await op.getByTestId('supplier-op-field-to').fill('nobody@standmeet.test');
       await op.getByTestId('supplier-op-run').click();
 
@@ -176,8 +182,7 @@ test.describe('suppliers · a configured-but-unreachable relay names its own cla
       const outcome = await connectMailOutcome(request, csrf);
       expect(outcome.connected, 'connecting to a dead port must not report connected').toBe(false);
 
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openMailOp(adminPage);
       await op.getByTestId('supplier-op-field-to').fill('nobody@standmeet.test');
       await op.getByTestId('supplier-op-run').click();
 
@@ -208,8 +213,7 @@ test.describe('suppliers · a configured-but-unreachable relay names its own cla
       const { csrf } = await login(request, OWNER.email, OWNER.password);
       await saveMailCredsPartial(request, csrf, { host: BLACKHOLE_HOST });
 
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openMailOp(adminPage);
       await op.getByTestId('supplier-op-field-to').fill('nobody@standmeet.test');
       await op.getByTestId('supplier-op-run').click();
 
@@ -233,8 +237,7 @@ test.describe('suppliers · a configured-but-unreachable relay names its own cla
       const request = await playwright.request.newContext();
       await configureMailSupplier(request, OWNER.email, OWNER.password);
 
-      await gotoAdminSection(adminPage, 'suppliers');
-      const op = adminPage.getByTestId(`supplier-op-${OP}`);
+      const op = await openMailOp(adminPage);
       // run with the recipient **left empty** —— the easiest action the owner can take.
       await op.getByTestId('supplier-op-run').click();
 

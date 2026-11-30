@@ -2,15 +2,18 @@
   "common": {
     "brand": "standmeet",
     "writings": "textes",
-    "backToWritings": "← retour aux textes",
-    "read": "lire →",
-    "readMinutes": "lecture de {minutes} min"
+    "read": "lire",
+    "readMinutes": "lecture de {minutes} min",
+    "withCode": "· with a code"
   },
   "breadcrumb": {
-    "back": "← texte"
+    "back": "texte",
+    "label": "breadcrumb"
   },
   "tree": {
-    "head": "texte"
+    "head": "texte",
+    "lockedMark": "· code",
+    "lockedSr": "needs a code"
   },
   "cover": {
     "tag": "essai · standmeet",
@@ -21,7 +24,10 @@
     "linkedFrom": "lié depuis",
     "privateEssay": "essai privé",
     "lockedBody": "Cet essai est fermé ; demandez un code d'invitation.",
-    "requestInvite": "demander un code d'invitation →"
+    "requestInvite": "demander un code d'invitation",
+    "haveCode": "I have a code",
+    "table": "table",
+    "tableUnder": "table · {heading}"
   },
   "cards": {
     "leadNo": "non. 01 · {date}",
@@ -33,25 +39,40 @@
     "orSkipTheReading": "ou sauter la lecture",
     "askHeading": "Demandez directement à l'IA",
     "askBody": "Tout ce que vous liriez ici, dit en retour à la voix du propriétaire. Le chat couvre des sujets qu'il n'a pas encore rédigés, et répond du corpus plutôt que de l'archive.",
-    "openTheChat": "ouvrir le chat →",
+    "openTheChat": "ouvrir le chat",
     "ifYouOnlyReadTwo": "si vous ne lisez que deux",
     "chat": "chat",
     "essays": "essais",
     "title": "Textes",
     "lede": "Le corpus, surfacé. Chaque essai est la version étendue de quelque chose que j'ai approfondi — vous pouvez demander à l'IA à propos de n'importe lequel d'eux directement.",
     "browseByTag": "parcourir par tag",
-    "clear": "× effacer · affichage {filtered} de {total}",
+    "clear": "effacer le filtre",
+    "showing": "affichage {filtered} de {total}",
     "all": "tout",
     "empty": "Aucun essai pour l'instant.",
     "mostRecent": "plus récent",
     "archive": "archive",
     "filteredBy": "filtré par",
-    "essayCount": "{count, plural, one {# essai} other {# essais}}"
+    "essayCount": "{count, plural, one {# essai} other {# essais}}",
+    "scrollLoading": "loading…",
+    "scrollEnd": "end of archive",
+    "scrollMore": "scroll for more"
   },
   "editor": {
     "slashNoMatch": "pas de correspondance",
     "crosslink": "lien croisé",
     "crosslinkNoMatch": "pas de correspondance · tapez un slug pour créer",
-    "crosslinkHint": "↑↓ naviguer · ↵ insérer · esc pour annuler"
+    "crosslinkHint": "↑↓ naviguer · ↵ insérer · esc pour annuler",
+    "slash": {
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "p": "Paragraph",
+      "ul": "Bullet list",
+      "ol": "Numbered list",
+      "quote": "Blockquote",
+      "code": "Code block",
+      "hr": "Divider"
+    }
   }
 }

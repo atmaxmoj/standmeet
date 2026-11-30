@@ -43,6 +43,8 @@ test.describe('discord card', () => {
   test('a token Discord refuses is refused on the card; the bridge never gets it',
     async ({ adminPage, request }) => {
       const card = await discordCard(adminPage);
+      // Cards start closed; "connect" opens the form.
+      await card.getByTestId('supplier-connect-toggle').click();
       await card.getByTestId('supplier-field-token').fill(NOT_A_BOT);
       await card.getByTestId('supplier-connect-button').click();
       await expect(card.getByTestId('supplier-error'), 'the card says why').toContainText(

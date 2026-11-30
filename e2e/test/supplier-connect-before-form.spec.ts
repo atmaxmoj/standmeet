@@ -74,18 +74,31 @@ test.describe('supplier card · the frame before its form arrives', () => {
       });
 
       const card = await openSupplierCard(page, OAUTH2_SUPPLIER_ID);
+      // The fixture has opened the card: its form and Connect sit behind the card's "connect" toggle.
       const connect = card.getByTestId('supplier-connect-button');
       await expect(connect, 'the card is on screen').toBeVisible();
+      // A button is never disabled: a press while the form is unknown is answered in words.
+      // Count the connect requests that leave the page, so a press that took a branch shows up.
+      const connectPosts: string[] = [];
+      page.on('request', (r) => {
+        if (r.method() === 'POST' && r.url().includes(`/suppliers/${OAUTH2_SUPPLIER_ID}/connect`)) {
+          connectPosts.push(r.url());
+        }
+      });
       // Self-proving: the form really is still in flight at this point. What's waited
       // on is fetched (the answer is already in hand, held back), not "entered the
       // handler" — the latter lands before `route.fetch()` resolves, and the window
       // hasn't opened yet at that point.
       await expect.poll(() => marks.fetched.length, { timeout: 10_000 }).toBeGreaterThan(0);
       expect(marks.delivered.length, 'the form has not reached the browser yet').toBe(0);
+      await expect(connect, 'the card says its form has not come yet').toHaveAttribute('data-ready', 'false');
+      await connect.click();
       await expect(
-        connect,
-        'while the card cannot know which branch to take, Connect must not be pressable',
-      ).toBeDisabled();
+        card.getByText('still loading…'),
+        'while the card cannot know which branch to take, a press only says "still loading"',
+      ).toBeVisible();
+      expect(connectPosts, 'and no connect request took a branch').toHaveLength(0);
+      await expect(card.getByTestId('supplier-error'), 'and no wrong-branch failure line').toHaveText('');
       expect(marks.delivered.length, 'the window was still open during that check').toBe(0);
       release();
       // Once the window has served its purpose, tear down the route. The dance is a
@@ -106,7 +119,7 @@ test.describe('supplier card · the frame before its form arrives', () => {
       // through the dance (full-page navigation to the consent page and back), and
       // the card turns connected. "Cannot be pressed" must never come at the cost of
       // the feature itself.
-      await expect(connect).toBeEnabled({ timeout: 15_000 });
+      await expect(connect).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
       await fillOAuth2Creds(card, 'mock-client-id', 'mock-client-secret');
       await connect.click();
       await page.waitForURL('**/admin/suppliers**');

@@ -20,13 +20,13 @@ export default function EditMicrositeLoading() {
         <div className="mt-2"><Skel h="h-6" w="w-56" /></div>
       </div>
       {/* view toggle (code / split / render) */}
-      <div className="mb-2 flex gap-1.5">
+      <div className="mb-2 flex gap-2">
         <Skel h="h-7" w="w-16" /><Skel h="h-7" w="w-16" /><Skel h="h-7" w="w-16" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2 items-start">
         {/* code column: file tabs → editor lines → actions → widget palette */}
         <div className="min-w-0">
-          <div className="flex gap-1.5 mb-1">
+          <div className="flex gap-2 mb-1">
             <Skel h="h-6" w="w-24" /><Skel h="h-6" w="w-20" /><Skel h="h-6" w="w-16" />
           </div>
           <div className="border border-(--color-rule) rounded-[3px] p-3 flex flex-col gap-2">

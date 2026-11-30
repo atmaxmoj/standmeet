@@ -24,19 +24,19 @@ import { useSessionScopedDoc } from '@/lib/visitor/use-session-doc';
 // needs its own (default true). The wiki reader sits inside wiki/layout.tsx, which already provides
 // both (the strip and ReaderChat), so it passes chrome={false} — otherwise a gated wiki entry would
 // show two strips and two chat entries.
-export function RestrictedDoc(
-  { genre, slug, chrome = true }: { genre: 'wiki' | 'output'; slug: string; chrome?: boolean },
-) {
+export function RestrictedDoc({ genre, slug, handle, chrome = true }: {
+  genre: 'wiki' | 'output'; slug: string; handle: string; chrome?: boolean;
+}) {
   const { loading, doc, hasSession } = useSessionScopedDoc(slug);
   const t = useTranslations('visitor.restrictedDoc');
   return (
     <>
       <Chrome show={chrome}><SessionStrip /></Chrome>
-      <main className="pb-24">
+      <Region main={chrome}>
         {loading
           ? <Centered>{t('opening')}</Centered>
-          : <Resolved genre={genre} slug={slug} doc={doc} hasSession={hasSession} />}
-      </main>
+          : <Resolved genre={genre} handle={handle} doc={doc} hasSession={hasSession} />}
+      </Region>
       <Chrome show={chrome}><FloatingChatDock /></Chrome>
     </>
   );
@@ -47,27 +47,36 @@ function Chrome({ show, children }: { show: boolean; children: React.ReactNode }
   return show ? <>{children}</> : null;
 }
 
-function Resolved({ genre, slug, doc, hasSession }: {
-  genre: 'wiki' | 'output'; slug: string; doc: VisitorDoc | null; hasSession: boolean;
-}) {
-  return doc !== null
-    ? <DocContent genre={genre} slug={slug} title={doc.title} body={doc.body} />
-    : <Locked genre={genre} slug={slug} hasSession={hasSession} />;
+// Region —— the page's <main> when this is the page (output); a <div> inside a host that already
+// has one (wiki/layout.tsx), so a page keeps exactly one main.
+function Region({ main, children }: { main: boolean; children: React.ReactNode }) {
+  return main ? <main className="pb-24">{children}</main> : <div className="pb-24">{children}</div>;
 }
 
-function DocContent({ genre, slug, title, body }: {
-  genre: string; slug: string; title: string; body: string;
+function Resolved({ genre, handle, doc, hasSession }: {
+  genre: 'wiki' | 'output'; handle: string; doc: VisitorDoc | null; hasSession: boolean;
 }) {
+  return doc !== null
+    ? <DocContent genre={genre} title={doc.title} body={doc.body} />
+    : <Locked genre={genre} handle={handle} hasSession={hasSession} />;
+}
+
+// The kicker is the visitor's word for the thing (note / piece); the h1 below names it. The slug is an
+// address, not a name, so it is not printed.
+function DocContent({ genre, title, body }: {
+  genre: string; title: string; body: string;
+}) {
+  const t = useTranslations('visitor.restrictedDoc');
   return (
-    <article className="mx-auto max-w-2xl px-6 py-16" data-testid={`${genre}-landing`}>
-      <Home />
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-4">
-        {genre} · {slug}
+    <article className="sm-span-6 py-16" data-testid={`${genre}-landing`}>
+      <Home genre={genre} />
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-4">
+        {kindWord(t, genre)}
       </div>
-      <h1 className="font-serif text-[clamp(30px,4vw,46px)] text-(--color-ink) font-normal tracking-[-0.02em] leading-[1.08] mb-8">
+      <h1 className="font-serif text-hero text-(--color-ink) font-normal tracking-[-0.02em] mb-8">
         {title}
       </h1>
-      <div className="reading text-base" data-testid={`${genre}-body`}>
+      <div className="reading" data-testid={`${genre}-body`}>
         <CorpusContent>
           <ChatMarkdown source={body} />
         </CorpusContent>
@@ -94,21 +103,25 @@ function DocContent({ genre, slug, title, body }: {
 // is correct), so this sentence has to **cover both cases** rather than
 // asserting just one — picking the wrong one would be a false statement
 // about the world.
-function Locked({ genre, slug, hasSession }: {
-  genre: string; slug: string; hasSession: boolean;
+function Locked({ genre, handle, hasSession }: {
+  genre: string; handle: string; hasSession: boolean;
 }) {
   const t = useTranslations('visitor.restrictedDoc');
   return (
-    <div className="mx-auto max-w-2xl px-6 py-24 text-center" data-testid={`${genre}-locked`}>
-      <Home />
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-4">
-        {genre} · {slug}
+    // Left-aligned on columns 4–9 like the document it stands in for: centred lines start on no
+    // column line.
+    <div className="sm-span-6 py-24" data-testid={`${genre}-locked`}>
+      <Home genre={genre} />
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-4">
+        {/* The visitor's word for it (note / piece), not the storage genre ("wiki"). */}
+        {kindWord(t, genre)}
       </div>
-      <h2 className="font-serif text-[28px] text-(--color-ink) font-normal mb-4">
+      {/* The page's one h1: a locked page is named by what it says (styled as before). */}
+      <h1 className="font-serif text-title text-(--color-ink) font-normal mb-4">
         {lockedTitle(t, genre, hasSession)}
-      </h2>
-      <p className="reading text-(--color-muted) text-[16px] max-w-[36em] mx-auto mb-8">
-        {hasSession ? t('outOfScopeBody') : t('lockedBody')}
+      </h1>
+      <p className="font-serif text-body text-(--color-muted) mb-8">
+        {hasSession ? t('outOfScopeBody') : t('lockedBody', { handle })}
       </p>
       <GateCTA show={!hasSession} />
     </div>
@@ -120,38 +133,58 @@ function Locked({ genre, slug, hasSession }: {
 function lockedTitle(
   t: (k: string, v?: Record<string, string>) => string, genre: string, hasSession: boolean,
 ): string {
-  return hasSession
-    ? t('outOfScopeTitle')
-    : t('lockedTitle', { kind: genre === 'output' ? t('kindOutput') : t('kindEntry') });
+  return hasSession ? t('outOfScopeTitle') : t('lockedTitle', { kind: kindWord(t, genre) });
 }
 
+function kindWord(t: (k: string) => string, genre: string): string {
+  return genre === 'output' ? t('kindOutput') : t('kindEntry');
+}
+
+// GateCTA —— someone holding a code comes first (one step to read); someone without one can ask.
 function GateCTA({ show }: { show: boolean }) {
   const t = useTranslations('visitor.restrictedDoc');
   return show ? (
-    <Link
-      href="/gate"
-      className="mono text-[11px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-4 py-2.5 inline-block hover:bg-(--color-accent) transition-colors"
-    >
-      {t('enterCode')}
-    </Link>
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-3">
+      <Link
+        href="/gate"
+        className="mono text-meta tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-4 py-3 sm-hit inline-flex items-center hover:bg-(--color-accent) transition-colors"
+      >
+        <span className="sm-g-next">{t('enterCode')}</span>
+      </Link>
+      <Link
+        href="/gate#request"
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2"
+      >
+        <span className="sm-g-next">{t('askCode')}</span>
+      </Link>
+    </div>
   ) : null;
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-2xl px-6 py-24 text-center mono text-[11px] tracking-[0.16em] uppercase text-(--color-muted)">
+    <div className="sm-span-6 py-24 mono text-meta tracking-[0.16em] uppercase text-(--color-muted)">
       {children}
     </div>
   );
 }
 
-function Home() {
+// The back link: a note goes to the notes index. A finished piece has no index (/writings lists
+// essays, not outputs), so it goes home, the section the /output bar names.
+const BACK_WIKI = { href: '/wiki', key: 'backWiki' };
+const BACK: Record<string, { href: string; key: string }> = {
+  wiki: BACK_WIKI,
+  output: { href: '/', key: 'home' },
+};
+
+function Home({ genre }: { genre: string }) {
   const t = useTranslations('visitor.restrictedDoc');
+  const back = BACK[genre] ?? BACK_WIKI;
   return (
-    <header className="mb-8">
-      <Link href="/" className="mono text-[10.5px] tracking-[0.12em] text-(--color-muted) hover:text-(--color-accent)">
-        {t('home')}
+    <div className="mb-8">
+      <Link href={back.href} className="sm-hit inline-flex items-center mono text-meta tracking-[0.12em] text-(--color-muted) hover:text-(--color-ink) hover:underline underline-offset-4">
+        <span className="sm-g-back">{t(back.key)}</span>
       </Link>
-    </header>
+    </div>
   );
 }

@@ -302,12 +302,18 @@ export async function loadDraft(slug: string): Promise<DraftFiles> {
   return files;
 }
 
+// FreshSlugs —— the editor at /admin/edit/new passes the slugs it has created so far. A slug not in
+// the set is a page being created NOW: its slug must be new, so a 409 is a refusal ("already
+// used"), not "it already exists", and `home` is refused before any request. Without this, a new
+// page typed with an existing slug wrote its files into that page's draft (or the homepage's).
+export type FreshSlugs = Set<string>;
+
 // stageFiles — create-if-needed → write EACH file → build → poll. The multi-file generalisation of
 // stagePage (which is now just the one-file case).
 export async function stageFiles(
-  slug: string, files: DraftFiles, onTick: (b: BuildView) => void,
+  slug: string, files: DraftFiles, onTick: (b: BuildView) => void, fresh?: FreshSlugs,
 ): Promise<BuildView> {
-  await ensurePage(slug);
+  await ensurePage(slug, fresh);
   for (const [path, content] of Object.entries(files)) {
     await writeFile(slug, path, content);
   }
@@ -321,12 +327,13 @@ export async function stageFiles(
 // shipFilesLive — publish the whole bundle. Reuses an already-built staging build when present.
 export async function shipFilesLive(
   slug: string, files: DraftFiles, staged: BuildView | null, onTick: (b: BuildView) => void,
+  fresh?: FreshSlugs,
 ): Promise<void> {
   if (staged?.status === 'built') {
     await promote(slug, staged.build_id);
     return;
   }
-  const settled = await stageFiles(slug, files, onTick);
+  const settled = await stageFiles(slug, files, onTick, fresh);
   await promoteIfBuilt(slug, settled);
 }
 
@@ -342,13 +349,30 @@ export async function shipFilesLive(
 // Only a 409 is swallowed. Every other failure is still rethrown: treating a
 // 500 as "it already exists" would send the subsequent write and build
 // against a page that doesn't exist, and the owner would just see an unexplainable build failure.
-async function ensurePage(slug: string): Promise<void> {
+//
+// A fresh slug (see FreshSlugs) is the exception: it is created, never adopted.
+async function ensurePage(slug: string, fresh?: FreshSlugs): Promise<void> {
+  if (fresh !== undefined && !fresh.has(slug)) {
+    await createFresh(slug, fresh);
+    return;
+  }
   try {
     await createPage(slug, slug);
   } catch (e) {
     if (!(e instanceof APIError) || e.status !== 409) throw e;
   }
 }
+
+// createFresh —— a new page's create, with nothing swallowed. `home` is refused here: the backend
+// answers its create with 200 (it ensures the homepage), so only the client can tell "new" from
+// "the homepage". The 409 of a taken slug propagates (slug_taken → under the slug field).
+async function createFresh(slug: string, fresh: FreshSlugs): Promise<void> {
+  if (slug === HOME_SLUG) throw new APIError(409, 'home_reserved', 'home is the reserved homepage');
+  await createPage(slug, slug);
+  fresh.add(slug);
+}
+
+const HOME_SLUG = 'home';
 
 async function pollBuild(id: string, onTick: (b: BuildView) => void): Promise<BuildView> {
   for (;;) {

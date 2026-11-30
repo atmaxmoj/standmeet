@@ -106,13 +106,15 @@ test('the panel sets the expiry at creation and changes or clears it later', asy
   await adminPage.getByTestId('code-label').fill('panel');
   await adminPage.getByTestId('code-expires').fill('2031-05-20');
   await adminPage.getByTestId('code-create').click();
+  // A code is a collapsed row; its code is the toggle that opens the card (and the card's expiry).
+  await adminPage.getByTestId('code-row-EXP-PANEL').getByRole('button', { name: 'EXP-PANEL', exact: true }).click();
   const expiry = adminPage.getByTestId('code-card-EXP-PANEL').getByTestId('code-expiry');
-  await expect(expiry, 'the card shows the date').toContainText('2031-05-20', { timeout: 10_000 });
+  await expect(expiry, 'the card shows the date').toContainText('May 20, 2031', { timeout: 10_000 });
 
   await openEdit(adminPage, 'EXP-PANEL');
   await adminPage.getByTestId('code-expires').fill('2032-01-10');
   await adminPage.getByTestId('code-save').click();
-  await expect(expiry).toContainText('2032-01-10', { timeout: 10_000 });
+  await expect(expiry).toContainText('Jan 10, 2032', { timeout: 10_000 });
   expect((await listed('EXP-PANEL'))?.expires_at?.slice(0, 10), 'stored, not just shown').toBe('2032-01-10');
 
   await openEdit(adminPage, 'EXP-PANEL');

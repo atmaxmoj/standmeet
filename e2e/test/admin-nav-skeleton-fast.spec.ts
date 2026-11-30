@@ -29,6 +29,9 @@ test.describe('admin nav paints the skeleton instantly (Q2)', () => {
       await expect(page.getByTestId('admin-sidebar')).toBeVisible({ timeout: 20_000 });
       // Give the sidebar links a moment to prefetch their loading shells (staleTimes.dynamic keeps
       // those shells reusable), then navigate.
+      // From "today" the way to the codes is: open the "who gets in" group (that only opens it, no
+      // navigation), then click "who can ask". The second click is the navigation being timed.
+      await page.getByTestId('admin-nav-group-doors').click();
       await expect(page.getByTestId('admin-nav-codes')).toBeVisible();
 
       await page.getByTestId('admin-nav-codes').click();

@@ -39,7 +39,12 @@ export async function claim(input: ClaimInput): Promise<ClaimResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readError(res, 'claim'));
+  // The error code rides along as `cause`, so the setup form can name the problem in plain words
+  // (handle_taken, email_taken, invalid_setup_token, public_url_invalid) instead of the server text.
+  if (!res.ok) {
+    const e = await readErrorBody(res, 'claim');
+    throw new Error(e.message, { cause: e.code });
+  }
   return safeJson(res, ClaimResultSchema);
 }
 
@@ -65,7 +70,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     headers,
     body: JSON.stringify({ email: input.email, password: input.password }),
   });
-  if (!res.ok) throw new Error(await readError(res, 'login'));
+  if (!res.ok) throw await codedError(res, 'login');
   return safeJson(res, LoginResultSchema);
 }
 
@@ -84,7 +89,7 @@ export async function recover(input: RecoverInput): Promise<LoginResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readError(res, 'recover'));
+  if (!res.ok) throw await codedError(res, 'recover');
   return safeJson(res, LoginResultSchema);
 }
 
@@ -132,14 +137,24 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readError(res, 'password reset'));
+  if (!res.ok) throw await codedError(res, 'password reset');
 }
 
-async function readError(res: Response, op: string): Promise<string> {
+async function readErrorBody(res: Response, op: string): Promise<{ message: string; code: string }> {
+  const fallback = { message: `${op} failed: ${res.status}`, code: '' };
   try {
-    const body = await safeJson(res, z.object({ error: z.object({ message: z.string().optional() }).optional() }));
-    return body.error?.message ?? `${op} failed: ${res.status}`;
+    const body = await safeJson(res, z.object({
+      error: z.object({ code: z.string().optional(), message: z.string().optional() }).optional(),
+    }));
+    return { message: body.error?.message ?? fallback.message, code: body.error?.code ?? '' };
   } catch {
-    return `${op} failed: ${res.status}`;
+    return fallback;
   }
+}
+
+// codedError —— the server's error code rides along as `cause` (the claim pattern above), so the
+// sign-in, recovery and reset forms name the problem with a message key, never the server's English.
+async function codedError(res: Response, op: string): Promise<Error> {
+  const e = await readErrorBody(res, op);
+  return new Error(e.message, { cause: e.code });
 }

@@ -1,14 +1,17 @@
-// DeletePageModal — confirm before taking a page down. Deleting is irreversible for a normal page
-// and, for the reserved homepage, means "revert / to the built-in default" (the home singleton
-// can't be hard-deleted). Both deserve a confirm step rather than firing on a single click.
+// DeletePageModal — confirm before reverting the reserved homepage. "Delete" on the home singleton
+// can't hard-remove it: it reverts / to the built-in default, which changes what every visitor sees
+// and has no restore, so it asks first. A normal page needs no dialog: it goes to the trash at once
+// and the toast offers restore (MicrositesDeleteLink).
 
 'use client';
 
 import { useTranslations } from 'next-intl';
 
 import { ModalShell } from '@/components/admin/modals/ModalShell';
+import { usePending } from '@/lib/ui/use-pending';
 
 interface Props {
+  // slug / isHome —— kept so the caller compiles; only the homepage reaches this dialog.
   slug: string;
   isHome: boolean;
   busy: boolean;
@@ -16,35 +19,33 @@ interface Props {
   onConfirm: () => void;
 }
 
-export function DeletePageModal({ slug, isHome, busy, onCancel, onConfirm }: Props) {
+export function DeletePageModal({ busy, onCancel, onConfirm }: Props) {
   const t = useTranslations('adminPages.microsites.deleteConfirm');
-  // One branch, then branch-free JSX: home "delete" means revert-to-default, a normal page is removed.
-  const copy = isHome
-    ? { title: t('homeTitle'), body: t('homeBody'), confirm: t('homeConfirm') }
-    : { title: t('title'), body: t('body', { slug }), confirm: t('confirm') };
+  const pending = usePending(busy);
+  const foot = (
+    <>
+      <button
+        type="button"
+        data-testid="microsite-delete-cancel"
+        onClick={onCancel}
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
+      >
+        {t('cancel')}
+      </button>
+      <button
+        type="button"
+        data-testid="microsite-delete-confirm"
+        {...pending.props(onConfirm)}
+        className="sm-pending sm-btn sm-btn-solid sm-btn-sm"
+      >
+        {t('homeConfirm')}
+      </button>
+    </>
+  );
   return (
-    <ModalShell onClose={onCancel} title={copy.title} maxWidth={460}>
-      <div className="px-7 py-6">
-        <p className="reading text-[14.5px] text-(--color-muted) mb-6">{copy.body}</p>
-        <div className="flex justify-end gap-4 items-baseline">
-          <button
-            type="button"
-            data-testid="microsite-delete-cancel"
-            onClick={onCancel}
-            className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
-          >
-            {t('cancel')}
-          </button>
-          <button
-            type="button"
-            data-testid="microsite-delete-confirm"
-            onClick={onConfirm}
-            disabled={busy}
-            className="sm-btn sm-btn-solid sm-btn-sm"
-          >
-            {copy.confirm}
-          </button>
-        </div>
+    <ModalShell onClose={onCancel} title={t('homeTitle')} maxWidth={460} footer={foot}>
+      <div className="px-6 py-6">
+        <p className="reading text-small text-(--color-muted)">{t('homeBody')}</p>
       </div>
     </ModalShell>
   );

@@ -87,14 +87,17 @@ test.describe('gate · the request-access door has a lock, and the captcha is it
       ).toBeVisible({ timeout: 15_000 });
 
       // After solving it, the note still goes through.
+      // The submit is never disabled: pressed while the check is unsolved it sends nothing and says
+      // what is missing, until the check issues its token.
+      await page.getByTestId('request-submit').click();
       await expect(
-        page.getByTestId('request-submit'),
-        'while unsolved the submit stays blocked, so the sender knows what is missing',
-      ).toBeDisabled({ timeout: 10_000 });
+        page.getByTestId('request-finish-check'),
+        'while unsolved a press sends nothing, so the sender knows what is missing',
+      ).toBeVisible({ timeout: 10_000 });
       await expect(
-        page.getByTestId('request-submit'),
-        'once the check issues its token the note goes through',
-      ).toBeEnabled({ timeout: 30_000 });
+        page.getByTestId('request-finish-check'),
+        'once the check issues its token the line clears and the note can go',
+      ).toBeHidden({ timeout: 30_000 });
       await page.getByTestId('request-submit').click();
       await expect(
         page.getByTestId('request-sent'),
@@ -134,12 +137,12 @@ test.describe('gate · the request-access door has a lock, and the captcha is it
     });
 });
 
-// sendNote -- act like a human: expand the "write a note v" collapsible first,
-// then fill in the four fields and submit.
-// The collapsible re-closes every time /gate reloads, so each note has to
-// expand it itself (the form is not open by default).
+// sendNote -- act like a human: press "ask for a code" to open the form first,
+// then fill in its three fields (name, email, why) and submit.
+// The form re-closes every time /gate reloads, so each note has to
+// open it itself (the form is not open by default).
 async function sendNote(page: Page, i: number): Promise<void> {
-  const open = page.getByRole('button', { name: /write a note/i });
+  const open = page.getByRole('button', { name: /ask for a code/i });
   if (await open.isVisible()) {
     await open.click();
   }
@@ -148,7 +151,6 @@ async function sendNote(page: Page, i: number): Promise<void> {
     { timeout: 15_000 },
   );
   await page.getByTestId('request-name').fill(`Flood Probe ${i}`);
-  await page.getByTestId('request-org').fill('audit');
   await page.getByTestId('request-email').fill(`flood-${i}@example.invalid`);
   // The body must exceed WHY_MIN (15 chars) for the form to allow submit --
   // this rule belongs to the product, so write to match it.

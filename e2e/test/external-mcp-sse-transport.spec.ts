@@ -108,6 +108,8 @@ async function addServer(
   page: Page, name: string, url: string, auth?: { name: string; value: string },
 ): Promise<void> {
   await gotoAdminSection(page, 'api-mcp');
+  // The servers panel sits inside the "Other ways in" disclosure.
+  await page.locator('summary').filter({ hasText: 'Other ways in' }).click();
   await expect(page.getByTestId('mcp-servers-panel')).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('mcp-server-name').fill(name);
   await page.getByTestId('mcp-server-url').fill(url);

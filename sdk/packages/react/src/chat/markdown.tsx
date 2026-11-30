@@ -22,6 +22,7 @@ import remarkMath from 'remark-math';
 
 import { useReaderLangHref } from './reader-lang.js';
 import { remarkCallouts } from './markdown-callouts.js';
+import { MarkdownTable, MarkdownTh } from './markdown-table.js';
 import { remarkVaultLinks } from './markdown-vault-links.js';
 import {
   escapeCurrencyDollars, mermaidSource, promoteDisplayMath,
@@ -170,7 +171,7 @@ export function ChatMarkdown(
         // still stripping any <script> the LLM/skill output carried. This is katex's own
         // recommended sanitize order — do not swap it back.
         rehypePlugins={[[rehypeSanitize, SAFE_SCHEMA], rehypeKatex]}
-        components={{ code: MarkdownCode, a: anchor }}
+        components={{ code: MarkdownCode, a: anchor, table: MarkdownTable, th: MarkdownTh }}
       >
         {escapeCurrencyDollars(promoteDisplayMath(source))}
       </ReactMarkdown>

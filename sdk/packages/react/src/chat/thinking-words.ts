@@ -24,20 +24,12 @@
 
 import { useEffect, useState } from 'react';
 
+// What the AI is doing when no note is open, said plainly: the visitor should know it is working on
+// their question, not see a thesaurus of synonyms for "thinking".
 export const THINKING_WORDS = [
-  'thinking',
-  'considering',
-  'contemplating',
-  'deliberating',
-  'pondering',
-  'reflecting',
-  'weighing',
-  'mulling',
-  'musing',
-  'reasoning',
-  'ruminating',
-  'composing',
-  'drafting',
+  'thinking about your question',
+  'deciding what to look up',
+  'putting the answer together',
 ] as const;
 
 const ROTATE_MS = 3_000;

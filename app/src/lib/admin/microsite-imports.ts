@@ -67,6 +67,7 @@ function Ask() {
         data-sm="ask"
         value={draft}
         placeholder="Ask me anything"
+        enterKeyHint="send"
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== "Enter" || draft.trim() === "") return;

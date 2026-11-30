@@ -7,7 +7,7 @@
 // green once the response is validated against SettingsViewSchema.
 
 import { test, expect } from '@/fixtures/test';
-import type { Playwright } from '@playwright/test';
+import type { Page, Playwright } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -18,6 +18,13 @@ const OWNER = {
   handle: 'byoaisave', fullName: 'BYOAI Save Owner',
 };
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
+
+// openAccountMore —— language, bring-your-own-AI and spending sit under the account page's "more"
+// disclosure, shut on every visit.
+async function openAccountMore(page: Page): Promise<void> {
+  await gotoAdminSection(page, 'account');
+  await page.locator('summary').filter({ hasText: /^more$/ }).click();
+}
 
 test.describe('admin · BYOAI save is clean prose, no raw ZodError', () => {
   test.beforeAll(async ({ playwright }: { playwright: Playwright }) => {
@@ -31,7 +38,7 @@ test.describe('admin · BYOAI save is clean prose, no raw ZodError', () => {
 
   test('enabling a provider and saving shows no invalid_type error and persists', async ({ adminPage }) => {
     test.setTimeout(90_000);
-    await gotoAdminSection(adminPage, 'account');
+    await openAccountMore(adminPage);
     await expect(adminPage.getByTestId('byoai-editor')).toBeVisible({ timeout: 20_000 });
 
     // Ensure BYOAI is on (the provider chips only render when enabled), so save has real content.
@@ -51,7 +58,7 @@ test.describe('admin · BYOAI save is clean prose, no raw ZodError', () => {
     expect(body, 'no zod path leak').not.toContain('"path"');
 
     // The save really persisted: reload the section and BYOAI is still enabled.
-    await gotoAdminSection(adminPage, 'account');
+    await openAccountMore(adminPage);
     await expect(adminPage.getByTestId('byoai-providers'), 'enabled state persisted').toBeVisible({ timeout: 20_000 });
   });
 });

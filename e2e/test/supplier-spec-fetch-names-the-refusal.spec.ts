@@ -18,6 +18,7 @@
 // would go hunt for an internal-network problem that doesn't exist.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page, Playwright } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
@@ -71,9 +72,11 @@ test.describe('supplier · spec fetch names which refusal it is', () => {
     test.setTimeout(180_000);
     // Navigates in through the sidebar (not page.goto), same entry point as
     // supplier-spec-ingest.
-    await page.getByTestId('admin-nav-suppliers').click();
+    await (await revealAdminNavItem(page, 'suppliers')).click();
     await page.waitForURL('**/admin/suppliers**');
     await page.getByTestId('supplier-add-open').click();
+    // The URL input sits behind the modal's "Not in the list?" disclosure.
+    await page.getByRole('dialog').getByText(/not in the list\?/i).click();
 
     const err = page.getByTestId('supplier-spec-error');
 

@@ -39,7 +39,7 @@ export function FaviconEditor() {
 
   return (
     <div data-testid="favicon-editor">
-      <div className="sm-smallcaps mb-2">{t('favicon')}</div>
+      <div id="favicon-editor-label" className="sm-smallcaps mb-2">{t('favicon')}</div>
       <PickerSearchField
         value={pool.query} onChange={pool.setQuery} testid="favicon-search"
         placeholder={ta('searchPlaceholder')}
@@ -55,7 +55,7 @@ export function FaviconEditor() {
         />
         <SelectField
           testid="favicon-select"
-          aria-label={t('favicon')}
+          aria-labelledby="favicon-editor-label"
           value={sel}
           onChange={(e) => onChange(e.target.value)}
           mono
@@ -67,7 +67,7 @@ export function FaviconEditor() {
           ))}
         </SelectField>
       </div>
-      <div className="mono text-[11px] text-(--color-muted) mt-1.5">{t('faviconHelp')}</div>
+      <div className="mono text-meta text-(--color-muted) mt-2">{t('faviconHelp')}</div>
     </div>
   );
 }

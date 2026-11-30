@@ -82,13 +82,16 @@ test.describe('upgrade · deploying the new version adds the public-conversation
   test('…and after the deploy the owner sees the default policy (saved, no cleanup) and can set it',
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'conversations');
-      await expect(page.getByTestId('conv-policy-save-toggle')).toHaveAttribute('aria-checked', 'true');
-      await expect(page.getByTestId('conv-prune-cron')).toHaveValue('');
+      await expect(page.getByTestId('conv-policy-save-toggle')).toBeChecked();
+      await expect(page.getByTestId('conv-prune-on'), 'no cleanup by default').not.toBeChecked();
 
       // The new table is writable on the upgraded instance.
-      await page.getByTestId('conv-prune-cron').fill('@weekly');
+      await page.getByTestId('conv-prune-on').check();
+      // The schedule choices sit behind "when it checks".
+      await page.getByText('when it checks', { exact: true }).click();
+      await page.getByTestId('conv-prune-cron').getByRole('radio', { name: 'once a week' }).check();
       await page.getByTestId('conv-prune-save').click();
-      await expect(page.getByTestId('conv-prune-status')).toContainText('@weekly', { timeout: 10_000 });
+      await expect(page.getByTestId('conv-prune-status')).toContainText(/deleted after \d+ days/i, { timeout: 10_000 });
       expect(Number(querySQL(`SELECT count(*) FROM ${TABLE} WHERE prune_cron = '@weekly'`))).toBe(1);
     });
 });

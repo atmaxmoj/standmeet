@@ -13,7 +13,7 @@ export function EditorViewToggle(
   const t = useTranslations('adminPages.microsites');
   return (
     <div
-      className="mb-3 inline-flex border border-(--color-rule) rounded-[3px] overflow-hidden"
+      className="mb-3 inline-flex w-fit justify-self-start border border-(--color-rule) rounded-[3px] overflow-hidden"
       data-testid="editor-view-toggle"
     >
       <Seg v="code" label={t('viewCode')} view={view} onChange={onChange} />
@@ -32,7 +32,7 @@ function Seg(
     <button
       type="button" onClick={() => onChange(v)} data-testid={`editor-view-${v}`}
       aria-pressed={active}
-      className={`px-2.5 py-1 mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+      className={`sm-hit px-3 py-1 mono text-meta tracking-[0.14em] uppercase transition-colors ${
         active ? 'text-(--color-paper) bg-(--color-ink)' : 'text-(--color-muted) hover:text-(--color-ink)'
       }`}
     >

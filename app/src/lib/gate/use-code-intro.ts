@@ -18,18 +18,22 @@ type PickerT = ReturnType<typeof useTranslations<'visitor.visitorNamePicker'>>;
 // useCodeIntroLines —— the picker's two intro lines, in the UI language. greeting: the role's own
 // (as the owner wrote it), else the default; '' when there is no intro (bad code / fetch failed).
 // capacity: "Up to N people…"; '' for unlimited / no intro, and the picker says capacityDefault.
-export function useCodeIntroLines(intro: CodeIntro | null): { greeting: string; capacity: string } {
+// owner —— the name the picker already uses for the owner in the line below (a person is named by
+// their name, never by the handle), so the two lines never name the owner two ways.
+export function useCodeIntroLines(
+  intro: CodeIntro | null, owner: string,
+): { greeting: string; capacity: string } {
   const t = useTranslations('visitor.visitorNamePicker');
-  return { greeting: greetingOf(intro, t), capacity: capacityOf(intro, t) };
+  return { greeting: greetingOf(intro, owner, t), capacity: capacityOf(intro, t) };
 }
 
-function greetingOf(intro: CodeIntro | null, t: PickerT): string {
+function greetingOf(intro: CodeIntro | null, owner: string, t: PickerT): string {
   if (intro === null) return '';
-  return intro.greeting !== '' ? intro.greeting : defaultGreeting(intro.handle, t);
+  return intro.greeting !== '' ? intro.greeting : defaultGreeting(intro.handle, owner, t);
 }
 
-function defaultGreeting(handle: string, t: PickerT): string {
-  return handle !== '' ? t('defaultGreeting', { handle }) : t('defaultGreetingAnon');
+function defaultGreeting(handle: string, owner: string, t: PickerT): string {
+  return handle !== '' ? t('defaultGreeting', { handle: owner }) : t('defaultGreetingAnon');
 }
 
 function capacityOf(intro: CodeIntro | null, t: PickerT): string {

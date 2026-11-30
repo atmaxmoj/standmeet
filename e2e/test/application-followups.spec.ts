@@ -122,4 +122,11 @@ test('3.1.c — the admin row says follow-up due', async ({ adminPage: page }) =
   await expect(page.getByTestId(`application-followup-${third.applicationID}`)).toContainText(/follow.up due/i, { timeout: 15_000 });
   await expect(page.getByTestId(`application-row-${silent.applicationID}`), 'presence: the cold row').toBeVisible();
   await expect(page.getByTestId(`application-followup-${silent.applicationID}`)).toContainText(/cold/i);
+  // The detail carries the same state, and no code or date the application does not have.
+  await page.getByTestId(`application-row-${third.applicationID}`).getByRole('button', { name: /^open:/i }).click();
+  const modal = page.getByTestId('application-detail-modal');
+  await expect(modal).toBeVisible();
+  await expect(modal, 'no drawn code').not.toContainText('AIRBNB-7QK');
+  await expect(modal, 'no drawn follow-up date').not.toContainText('2026-12-02');
+  await expect(modal, 'the follow-up state the row carries').toContainText(/follow.up due/i);
 });

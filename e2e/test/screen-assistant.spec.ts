@@ -25,6 +25,12 @@ const OWNER = {
 
 interface ReadEvent { id: string; kind: string; text: string; seq: number }
 
+// startInterview —— the feed is a per-owner singleton session (3d6486f79): assistant.prepare starts it
+// and clears the previous one; a push with no live session never shows and never reads back.
+async function startInterview(request: APIRequestContext, token: string, sid: string): Promise<void> {
+  await callTool(request, token, sid, 'assistant.prepare', {});
+}
+
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 
 test.describe('admin screen assistant', () => {
@@ -39,6 +45,7 @@ test.describe('admin screen assistant', () => {
 
     await gotoAdminSection(adminPage, 'screen-assistant');
 
+    await startInterview(request, token, sid);
     await push({ id: 'h1', kind: 'heard', text: 'How do you isolate untrusted code?' });
     await push({ id: 'c1', kind: 'cue', text: 'Key: isolation' });
     await push({ id: 'c1', kind: 'cue', text: 'Key: isolation + sandbox. Every build runs in its own container.' });
@@ -57,6 +64,7 @@ test.describe('admin screen assistant', () => {
     const token = await createAPIToken(request, csrf, 'screen-assistant-matrix');
     const sid = await initMCP(request, token);
     await gotoAdminSection(adminPage, 'screen-assistant');
+    await startInterview(request, token, sid);
     await callTool(request, token, sid, 'assistant.push', {
       id: 'matrix-1', kind: 'cue',
       text: [
@@ -98,6 +106,7 @@ async function readsFeedBack({ request }: { request: APIRequestContext }): Promi
     const read = (since: number) => callTool<{ events: ReadEvent[]; last_seq: number }>(
       request, token, sid, 'assistant.read', { since });
 
+    await startInterview(request, token, sid);
     await push({ id: 'rh1', kind: 'heard', text: 'Why Go for the backend?' });
     await push({ id: 'rc1', kind: 'cue', text: 'Key: Go' });
     await push({ id: 'rc1', kind: 'cue', text: 'Key: Go. One static binary per release.' });
@@ -126,6 +135,7 @@ async function mockInterviewPushes(
     const token = await createAPIToken(request, csrf, 'screen-assistant-mock');
     const sid = await initMCP(request, token);
     await gotoAdminSection(adminPage, 'screen-assistant');
+    await startInterview(request, token, sid);
     await callTool(request, token, sid, 'assistant.push',
       { id: 'mq1', kind: 'heard', text: 'Tell me about a time you disagreed with a teammate.' });
     await callTool(request, token, sid, 'assistant.push',

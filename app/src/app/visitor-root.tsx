@@ -19,6 +19,7 @@ import { useEffect, type ReactElement } from 'react';
 
 import { ChatRoom } from '@/components/visitor/ChatRoom';
 import { VisitorNamePicker } from '@/components/visitor/VisitorNamePicker';
+import { ownerFirstName } from '@/components/visitor/owner-name';
 import { DefaultHome } from '@/app/default-home';
 import { useAbsorbCodeFromURL } from '@/lib/gate/use-absorb-code';
 import {
@@ -42,7 +43,7 @@ export function VisitorRoot({ name, handle, hasCode, hasQuestion }: {
   const pending = useShouldAskVisitorName();
   const els: Record<VisitorView, ReactElement> = {
     chat: <ChatRoom owner={{ handle, full_name: name, location: '' }} mode={sessionMode(session)} />,
-    picker: <VisitorNamePicker />,
+    picker: <VisitorNamePicker ownerName={ownerFirstName(name, handle)} />,
     fallback: <DefaultHome name={name} handle={handle} />,
   };
   const view = chooseVisitorView(session, pending, hasCode, hasQuestion);
@@ -86,9 +87,14 @@ function codelessOrCoded(coded: boolean, hasQuestion: boolean): VisitorView {
   return coded ? 'picker' : hasQuestion ? 'chat' : 'fallback';
 }
 
-// sessionMode — public until a session exists; then byoai or code.
+// sessionMode — public until a coded or byoai session exists (a public session holds no code);
+// then byoai or code.
 function sessionMode(session: VisitorSession | null): SessionMode {
-  return session === null ? 'public' : session.byoai ? 'byoai' : 'code';
+  return isChatSession(session) ? codedMode(session!.byoai) : 'public';
+}
+
+function codedMode(byoai: boolean): SessionMode {
+  return byoai ? 'byoai' : 'code';
 }
 
 // isChatSession — a live coded / byoai session means the focused chat, not the identity fallback.

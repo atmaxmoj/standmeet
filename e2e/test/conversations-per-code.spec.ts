@@ -43,8 +43,10 @@ test.describe('admin filters conversations by code via UI link', () => {
       await gotoAdminSection(page, 'codes');
       await page.waitForURL('**/admin/codes', { timeout: 5_000 });
       // Each of the two code cards has its own "view conversations" link; pick the one on the HR card.
+      // A code is a collapsed row; its code is the toggle that opens the card holding the link.
+      await page.getByTestId(`code-row-${HR_CODE}`).getByRole('button', { name: HR_CODE, exact: true }).click();
       await page.getByTestId(`code-card-${HR_CODE}`)
-        .getByRole('link', { name: 'view conversations →' }).click();
+        .getByRole('link', { name: /view conversations/ }).click();
       await page.waitForURL(`**/admin/conversations?code=${HR_CODE}`, { timeout: 5_000 });
 
       await expect(page.getByTestId('conv-filter-chip')).toContainText(HR_CODE);
@@ -54,8 +56,8 @@ test.describe('admin filters conversations by code via UI link', () => {
       await expect(page.getByText('Recruiter', { exact: true })).toBeVisible();
       await expect(page.getByText('Investor', { exact: true })).toHaveCount(0);
 
-      // Click "clear ×" → back to the list with no code filter; both rows are visible.
-      await page.getByRole('link', { name: 'clear ×' }).click();
+      // Click "show everyone" → back to the list with no code filter; both rows are visible.
+      await page.getByRole('link', { name: 'show everyone' }).click();
       await page.waitForURL('**/admin/conversations', { timeout: 5_000 });
       await expect(page.getByText('Recruiter', { exact: true })).toBeVisible();
       await expect(page.getByText('Investor', { exact: true })).toBeVisible();

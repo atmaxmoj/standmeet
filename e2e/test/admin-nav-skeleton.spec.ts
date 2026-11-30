@@ -29,6 +29,11 @@ test.describe('admin section nav shows an instant skeleton (Q2)', () => {
     await page.locator('a[href="/admin/dashboard"]').first().click();
     await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 20_000 });
 
+    // The sidebar lists only the open group's sections: open "what I wrote" (it only opens the
+    // group, no navigation) so wiki's link is there to click.
+    await page.getByTestId('admin-nav-group-corpus').click();
+    await expect(page.getByTestId('admin-nav-wiki')).toBeVisible();
+
     // HOLD the section's data until we've asserted the skeleton — deterministic, no sleep. The route
     // handler blocks on this promise, so the fallback is guaranteed visible until we release it.
     let releaseData: () => void = () => undefined;

@@ -1,9 +1,31 @@
 {
+  "supplierErrors": {
+    "formLoad": "Couldn't load this service's setup form. Reload and try again.",
+    "danceFailed": "The connection didn't complete. Check your credentials and try again.",
+    "saveFailed": "Couldn't save the credentials. Check your connection and try again.",
+    "disconnectFailed": "Couldn't disconnect. Check your connection and try again.",
+    "connectFailed": "The connection could not be completed.",
+    "testFailed": "The connection test failed. Check the host, port and credentials.",
+    "noCredentials": "Fill in this service's credentials above, then connect.",
+    "unreadable": "This instance can no longer read these credentials. Type them in again and connect."
+  },
+  "modelErrors": {
+    "fill": "This provider gives no model list. Type the model name.",
+    "endpoint": "Fill in the endpoint first.",
+    "blocked": "That endpoint is not allowed.",
+    "unreachable": "Couldn't reach the provider. Check the endpoint.",
+    "forbidden": "The provider refused to list models for this key.",
+    "busy": "The provider is busy. Wait a moment and try again.",
+    "none": "No model list came back. Type the model name."
+  },
   "blockMap": {
     "empty": "aucun bloc pour l'instant",
-    "error": "impossible de charger le graphe des blocs"
+    "error": "impossible de charger le graphe des blocs",
+    "lead": "Solid boxes are tools; dashed boxes are services. An arrow points from a tool to each service that can serve it; connect one of them in “services”. A tool with no arrow needs nothing. A dashed box with no arrow is a service no tool here uses yet."
   },
   "blocks": {
+    "manifestRequired": "Paste a tool's manifest above to install it.",
+    "groupNameRequired": "Give the group a name to create it.",
     "installKicker": "installer",
     "installHeading": "ajouter un bloc",
     "installIntro": "Collez le manifeste d'un bloc. Il indique son nom, à qui il s'adresse, comment le démarrer et quels réglages il attend.",
@@ -20,7 +42,7 @@
     "removedToast": "Retiré",
     "addBlock": "+ {id}",
     "addedToast": "Ajouté",
-    "grantNet": "net(autorisé)",
+    "grantNet": "can reach the internet",
     "blocksFailed": "{count, plural, one {# bloc en échec} other {# blocs en échec}}",
     "settings": "réglages",
     "save": "enregistrer",
@@ -33,7 +55,9 @@
     "help": {
       "group": "Un groupe est un ensemble nommé de blocs. Assemblez-en un ici, puis attachez-le à un code.",
       "attach": "Pointez un code vers un groupe : il peut utiliser exactement ces blocs. Modifié en direct, retirer un bloc atteint les sessions déjà ouvertes."
-    }
+    },
+    "groupNameLabel": "new group's name",
+    "undo": "undo"
   },
   "credField": {
     "host": "Hôte",
@@ -52,11 +76,9 @@
     "scope": "Portée"
   },
   "common": {
-    "connect": "Connecter",
-    "close": "✕"
-  },
+    "stillLoading": "still loading…",
+    "connect": "Connecter"  },
   "api": {
-    "intro": "Les clés MCP permettent aux clients IA (Claude, Cursor, scripts personnalisés) d'envoyer des entrées brutes dans votre corpus, de les promouvoir, de gérer les codes. Chaque clé est une paire de clés Ed25519 — le serveur ne stocke que la moitié publique ; vous enregistrez le PEM privé dans <code>~/.standmeet/credentials.json</code> et le client signe par demande.",
     "keysHeading": "clés mcp",
     "empty": "aucune clé pour l'instant · générez-en une pour configurer votre premier client IA",
     "kicker": "intégrations · programmatique",
@@ -69,7 +91,7 @@
     "endpoint": "point de terminaison",
     "model": "modèle",
     "apiKey": "clé api",
-    "clearKey": "effacer la clé ×",
+    "clearKey": "effacer la clé",
     "keyPlaceholderSet": "● déjà définie · saisissez pour remplacer",
     "keyPlaceholderUnset": "collez la clé ici",
     "hintReplace": "remplacera la clé existante à l’enregistrement",
@@ -78,7 +100,10 @@
     "saving": "enregistrement…",
     "save": "enregistrer",
     "savedToast": "Fournisseur d’IA enregistré",
-    "clearedToast": "Fournisseur d’IA effacé"
+    "clearedToast": "Fournisseur d’IA effacé",
+    "clearConfirm": "Remove the key? Your page stops answering.",
+    "clearYes": "remove",
+    "clearNo": "keep"
   },
   "mcpClient": {
     "heading": "configuration mcp",
@@ -88,7 +113,7 @@
   },
   "mcpDownload": {
     "heading": "connecter votre client mcp",
-    "badge": "Sigv1 · /mcp",
+    "badge": "/mcp",
     "intro": "Pointez votre client IA vers le point de terminaison MCP de votre instance. L'authentification est la paire de clés Ed25519 que vous générez ci-dessus (Sigv1). Le point de terminaison agrège vos outils propriétaire sur MCP-over-HTTP.",
     "note": "Claude Desktop / Cursor se connectent via le client stdio dans la config ci-dessus (npx standmeet-mcp), qui parle MCP-over-HTTP avec Sigv1 à ce point de terminaison en arrière-plan.",
     "endpointLabel": "point de terminaison mcp"
@@ -116,6 +141,8 @@
     "fieldAuthValue": "valeur de l’en-tête d’auth (facultatif)"
   },
   "newToken": {
+    "options": "key options",
+    "nameRequired": "Name the computer first.",
     "label": "générer une clé",
     "submit": "générer",
     "namePlaceholder": "libellé de l’appareil — p. ex. 'mojat-mbp'",
@@ -130,13 +157,14 @@
     "keyId": "id de clé",
     "pem": "clé privée (pem)",
     "download": "télécharger .pem",
-    "dismiss": "rejeter"
+    "dismiss": "rejeter",
+    "saveAs": "The key for “{name}” is ready. Save the block below as a file named",
+    "saveHow": "Easiest: press download, then move credentials.json into a folder named .standmeet in your home folder. Step 2 points Claude at this file."
   },
   "tokenRow": {
     "meta": "créé {created} · dernière utilisation {lastUsed}",
     "never": "jamais",
     "lastFrom": "{device} · {ip}",
-    "algo": "ed25519",
     "scopes": "peut : {list}",
     "tools": "seulement : {list}",
     "revoke": "révoquer",
@@ -145,23 +173,27 @@
   },
   "suppliers": {
     "intro": "Les fournisseurs permettent à l'agent d'accéder à des services externes — Calendrier et Mail sont actifs ci-dessous, et vous pouvez télécharger votre propre fournisseur (OpenAPI / protocole) pour en ajouter d'autres.",
-    "catalogError": "Impossible de charger le catalogue des fournisseurs — rechargez et réessayez.",
-    "overwritePrompt": "Un fournisseur <mono>{seam}</mono> existe déjà. L'écraser ?",
+    "catalogError": "Couldn’t load the service catalog — reload and retry.",
+    "overwritePrompt": "A <mono>{seam}</mono> service already exists. Overwrite it?",
     "overwrite": "Écraser",
     "add": "+ ajouter un fournisseur",
     "builtinHeading": "Prêt à connecter",
     "builtinCount": "{count} disponibles",
-    "uploadedHeading": "Fournisseurs que vous avez téléchargés",
+    "moreHeading": "More services",
+    "uploadedHeading": "Services you uploaded",
     "uploadedCount": "{count} installés",
     "kicker": "intégrations",
     "count": "agenda · mail actif · importez le vôtre",
-    "removedToast": "Fournisseur supprimé"
+    "removedToast": "Service removed"
   },
   "calendar": {
+    "panelHeading": "When people can book",
+    "noCalendar": "no calendar connected",
+    "calendarConnected": "{name} connected",
     "heading": "Google Calendrier",
     "credentialsHint": "Console Google Cloud → APIs & Services → Identifiants → ID client OAuth (Bureau). Client propre du propriétaire ; pas d'OAuth StandMeet global.",
     "saveCredentials": "Enregistrer les identifiants",
-    "authorize": "Autoriser sur Google →",
+    "authorize": "Autoriser sur Google",
     "disconnect": "Déconnecter (conserve les identifiants)",
     "policyHeading": "Politique de réservation",
     "timezone": "fuseau horaire (IANA)",
@@ -178,6 +210,8 @@
     "bufferMin": "minutes tampon (autour des événements existants)"
   },
   "blockPanel": {
+    "needsDependency": "needs {name} — not connected",
+    "supplierLock": "locked · turned on and off by connecting it on its service card",
     "reliedLock": "verrouillé · requis par {who}",
     "kicker": "disponibilité",
     "heading": "blocs",
@@ -194,19 +228,56 @@
     "disconnect": "Déconnecter",
     "statusConnecting": "connexion…",
     "statusConnected": "connecté",
-    "statusNotConnected": "non connecté"
+    "statusNotConnected": "non connecté",
+    "toggleConnect": "connect",
+    "toggleChange": "change",
+    "scheme": {
+      "bearer": "an access token",
+      "oauth2": "sign in with the provider",
+      "basic": "a username and password",
+      "apikey": "an API key"
+    }
+  },
+  "supplierName": {
+    "smtp": "Email from your own mailbox",
+    "bearer-api": "A service you reach with an access token",
+    "caldav": "Calendar on your own server (CalDAV)"
+  },
+  "required": {
+    "endpoint": "Fill in the address the AI is reached at first.",
+    "model": "Choose a model first: type its name or load the list.",
+    "mcpName": "Give the server a name first.",
+    "mcpUrl": "Fill in the server's address first.",
+    "clientId": "Paste the client_id first.",
+    "clientSecret": "Paste the client_secret first.",
+    "skillName": "Give the skill a name first.",
+    "skillPrompt": "Write the skill's prompt first.",
+    "banIp": "Type the address to ban first.",
+    "limitWhole": "The limit is a whole number, 1 or more.",
+    "limitSame": "That is already the limit.",
+    "fullName": "Type your name first.",
+    "nameUnchanged": "That is already your name.",
+    "currentPassword": "Type your current password first.",
+    "newEmail": "Type the new email address.",
+    "emailUnchanged": "That is already your email address.",
+    "confirmEmail": "Type the new email address a second time.",
+    "emailMismatch": "The two email addresses differ. Check them.",
+    "newPassword": "Type a new password.",
+    "passwordShort": "The new password needs at least 12 characters.",
+    "confirmPassword": "Type the new password a second time.",
+    "passwordMismatch": "The two new passwords differ. Check them."
   },
   "supplierOp": {
     "run": "Exécuter",
     "running": "Exécution…",
-    "sent": "Accepté par le fournisseur {kind} — vérifiez la boîte de réception pour confirmer qu'il est arrivé.",
+    "sent": "Accepted by the {kind} service — check the inbox to confirm it arrived.",
     "unreachable": "Impossible d'accéder à votre instance — vérifiez votre connexion et réessayez.",
-    "failedNoReason": "Ça n'a pas fonctionné, et le fournisseur n'a donné aucune raison — consultez les journaux du serveur."
+    "failedNoReason": "It didn’t work, and the service gave no reason — check the server logs."
   },
   "supplierList": {
-    "loadError": "Impossible de charger vos fournisseurs — rechargez et réessayez.",
+    "loadError": "Couldn’t load your services — reload and retry.",
     "delete": "Supprimer",
-    "removeAria": "supprimer le fournisseur"
+    "removeAria": "remove service"
   },
   "skills": {
     "new": "+ nouvelle compétence",
@@ -240,40 +311,44 @@
     "repoStars": "★ {stars} dépôt",
     "author": "{author} · v{version}",
     "authorOnly": "{author}",
-    "installed": "✓ installée",
+    "installed": "installée",
     "needs": "a besoin de {missing}",
     "installing": "installation…",
-    "install": "installer ↓"
+    "install": "installer"
   },
   "marketplaceTab": {
+    "noMatch": "No skills match “{query}”.",
     "intro": "Les compétences s'agrègent à partir de deux sources — le dépôt GitHub <ink>anthropics/skills</ink> ouvert (n'importe qui peut forker + PR) et <ink>SkillsMP</ink> (canal commercial). L'installation récupère le SKILL.md de la compétence, analyse son frontmatter, et écrit une copie locale que vous possédez entièrement — modifiez l'invite ou les outils autorisés après, découplé de la place de marché.",
     "manualHint": "Trouvé une compétence ailleurs ? Collez son <ink>SKILL.md</ink> (frontmatter YAML + corps). Il s'installe comme une copie locale que vous possédez — pas de place de marché, pas de récupération réseau.",
     "manualInstall": "installer",
-    "loadMore": "charger plus",
-    "searchIcon": "⌕",
-    "empty": "Aucune compétence ne correspond. Essayez un terme différent, ou changez de source — le dépôt GitHub et SkillsMP sont interrogés en parallèle.",
+    "manualEmpty": "Paste a SKILL.md above to install it.",
+    "loadMore": "charger plus",    "empty": "Aucune compétence ne correspond. Essayez un terme différent, ou changez de source — le dépôt GitHub et SkillsMP sont interrogés en parallèle.",
     "pasteToggle": "coller un SKILL.md",
     "namePlaceholder": "nom (facultatif — repli sur le frontmatter)",
     "searchPlaceholder": "rechercher des compétences…",
     "sourceAriaLabel": "source du marché",
     "sourceAll": "tout",
-    "installedToast": "Compétence installée"
+    "installedToast": "Compétence installée",
+    "searchLabel": "find",
+    "manualMdLabel": "the SKILL.md text",
+    "manualNameLabel": "name (optional)"
   },
   "mySkills": {
     "empty": "Aucune compétence pour l'instant — installez-en une à partir de l'onglet place de marché, ou ajoutez la vôtre sous Compétences."
   },
   "providerBook": {
+    "labelRequired": "Give this AI a name first.",
     "heading": "livre des fournisseurs",
-    "intro": "Chaque fournisseur vers lequel vous pouvez envoyer un tour. L'un d'eux est le défaut — celui utilisé quand ni le code d'accès ni le rôle n'en nomme un autre. Supprimer une entrée est sûr : les codes et rôles qui la pointent retournent au défaut.",
-    "empty": "aucune entrée pour l'instant · celui que vous avez configuré ci-dessus est le défaut",
+    "intro": "Every AI your page can answer with. One of them is the default — the one used when neither the code nor the role names another. Deleting one is safe: codes and roles pointing at it fall back to the default.",
+    "empty": "no AIs yet · the one you configured above is the default",
     "defaultBadge": "défaut",
     "makeDefault": "faire par défaut",
-    "delete": "supprimer ×",
+    "delete": "supprimer",
     "keySet": "● clé définie",
     "keyUnset": "○ aucune clé",
-    "addHeading": "ajouter une entrée",
+    "addHeading": "add an AI",
     "label": "étiquette",
-    "labelHint": "votre nom pour cette entrée",
+    "labelHint": "your name for this AI",
     "add": "ajouter",
     "gasUnmetered": "non mesuré",
     "gasFill": "remplir",
@@ -283,12 +358,19 @@
     "gasHelp": "Budget de jetons de ce fournisseur : un plafond que vous fixez par période. Il se recharge selon le planning ; épuisé, les visiteurs doivent fournir un code d'accès ou leur propre clé.",
     "gasRefillSet": "définir le planning",
     "gasRefillSaved": "Planning enregistré",
+    "gasRefillUnchanged": "Nothing changed.",
     "fieldProvider": "fournisseur",
     "fieldEndpoint": "point de terminaison",
     "fieldModel": "modèle",
-    "fieldApiKey": "clé api"
+    "fieldApiKey": "clé api",
+    "gasLabel": "limit, in tokens",
+    "gasFillWhyOff": "type how many tokens first, e.g. 100000",
+    "gasRefillLabel": "refills on (cron)"
   },
   "apiKeys": {
+    "badge": "smk_…",
+    "labelRequired": "Write who this key is for first.",
+    "roleRequired": "There is no role for the key to use yet. Wait for the list to load, or create a role first.",
     "heading": "clés d'api sortante",
     "intro": "Clés qu'un programme tiers utilise contre votre API publique (smk_…). Différentes des clés MCP ci-dessus : celles-ci signent pour votre propre client IA, celles-ci sont remises au code de quelqu'un d'autre. Si l'une fuit, révoquez-la ici.",
     "labelField": "étiquette",
@@ -304,6 +386,8 @@
     "statusRevoked": "révoqué"
   },
   "embed": {
+    "kicker": "on other sites",
+    "pointer": "To put your chat on another website, go to <link>your pages → on other sites</link>.",
     "heading": "Intégrer sur un autre site",
     "blurb": "Déposez ces deux lignes dans n'importe quelle page — votre propre blog, le site d'un client, une page d'accueil. Aucune étape de construction et pas de React : le script enregistre un élément <standmeet-chat> qui parle à cette instance."
   },
@@ -319,6 +403,133 @@
       "port": "Port",
       "from": "Adresse d’expéditeur",
       "tls": "TLS (none | starttls | tls)"
+    }
+  },
+  "design": {
+    "ai": {
+      "lead": "Your page answers visitors with an AI. Pick one, give it a key, and check it answers.",
+      "question": "Which AI answers for you?",
+      "recommended": "recommended",
+      "recommendedWhy": "Good answers, low cost — about a cent or two a question.",
+      "openaiWhy": "Also good. Pick it if you already pay for OpenAI.",
+      "other": "Something else — DeepSeek, Kimi, Groq, or your own machine",
+      "keyLabel": "Your key",
+      "keyHelp": "Don't have one? Get it from the provider's website — it takes a few minutes. The key stays on your server and is never shown again.",
+      "details": "Which model it runs",
+      "detailsSummary": "{model} · {endpoint}",
+      "detailsEmpty": "pick a model",
+      "save": "save and try it",
+      "check": {
+        "unchecked": "Not tried yet. Save your key and the page asks your provider which models it offers — the answer shows here.",
+        "works": "It works. Your provider accepted the key and listed its models.",
+        "badKey": "It didn't work: the provider says this key is wrong. Check that you copied all of it.",
+        "noReach": "It didn't work: your server can't reach the provider. Its network may be closed.",
+        "cantTell": "Saved, but this provider does not list its models, so the page can't tell whether the key works."
+      },
+      "allowance": "How much it may spend",
+      "allowanceLead": "Every answer costs a little. This limit is for people with no code; people with a code have their own limit on each code.",
+      "unit": "The limit is counted in tokens, the unit AI providers charge by. A token is about three quarters of a word; one answer usually uses a few thousand.",
+      "left": "{percent}% left",
+      "leftOf": "{left} of {total} tokens left",
+      "noLimit": "No limit set",
+      "noLimitWhy": "Your page may spend as much as visitors ask for. Set a limit below if your page is open to everyone.",
+      "refill": "Fills up again: {cron}",
+      "noRefill": "Doesn't fill up by itself — set it again when it runs out.",
+      "runsOut": "When it runs out, people with no code read “The free questions here are used up for now.” and may bring their own key. People with a code are not affected.",
+      "noDefault": "No AI is set yet, so there is nothing to spend.",
+      "more": "more AIs",
+      "moreWhy": "Keep several AIs and choose which one a code or a role uses."
+    },
+    "claude": {
+      "lead": "Talk in Claude and save as you go.",
+      "leadWhy": "Once connected, you tell Claude Desktop “save this” and it lands in your notes. Not required — you can always write here.",
+      "step": "{n} · {state}",
+      "state": {
+        "done": "done",
+        "now": "now",
+        "next": "next"
+      },
+      "step1": "Give this computer a key",
+      "step1Why": "Name it after the computer. The key lets Claude read and write your notes.",
+      "step1Done": "“{name}” has a key. If you pressed download when you made it (on that computer), go on to step 2. If you didn't, make a new key here — a key's file is given only once.",
+      "anotherKey": "A key for another computer",
+      "options": "What this key may do",
+      "step2": "Paste this into Claude",
+      "step2Why": "Open the app you use, find its settings file below, and paste the whole block. It tells Claude where the file from step 1 is.",
+      "step3": "Restart Claude and say a line",
+      "step3NoKey": "Waiting for step 1.",
+      "step3Waiting": "Waiting for Claude to use “{name}”. When it does, this says connected.",
+      "step3Connected": "Connected. Claude used “{name}” on {when}.",
+      "tryTitle": "Then try saying",
+      "try1": "“Save what we just concluded to my StandMeet.”",
+      "try2": "“What have I written in StandMeet about sign-up flows?”",
+      "try3": "“Turn the notes in my inbox into one note, only for me.”",
+      "tryWhere": "What Claude saves goes to your inbox first. Only you read it until you decide.",
+      "keys": "Your keys",
+      "keysWhy": "One line per key: what it may do and when it was last used.",
+      "otherWays": "Other ways in",
+      "otherWaysWhy": "Keys for other programs, your address for any MCP client, tools from other servers, and the chat on another website.",
+      "scope": {
+        "read": "read notes",
+        "write": "write notes",
+        "destructive": "delete",
+        "credential": "manage keys",
+        "authority": "change who gets in",
+        "spend": "spend on the AI",
+        "egress": "send mail and messages"
+      }
+    },
+    "mail": {
+      "lead": "Let your AI send mail, book time, and tell you when someone comes.",
+      "leadWhy": "None of these is required. Each one says what it adds when connected.",
+      "field": {
+        "signInWith": "sign in with",
+        "callback": "give the provider this address",
+        "permissions": "what it may do"
+      },
+      "does": {
+        "calendar": "Visitors with a code can book time with you.",
+        "mail": "Approving a request mails the code; visitors can ask for access; you can get a recovery phrase.",
+        "im": "You get a message when someone starts talking or asks for access.",
+        "other": "Your AI can call this service's actions for visitors."
+      },
+      "why": {
+        "connected": "Connected and in use.",
+        "connecting": "Waiting for the other side to answer.",
+        "stored": "Your details are saved. Press connect to try them.",
+        "empty": "Open connect and fill in its fields."
+      }
+    },
+    "account": {
+      "name": "Your name",
+      "signIn": "Signing in",
+      "signInWhy": "Your email signs you in and receives your recovery phrase.",
+      "recovery": "If you forget your password",
+      "recoveryNeedsMail": "Needs mail first — the phrase is sent by email.",
+      "connectMail": "connect mail",
+      "address": "Your address",
+      "addressWhy": "Your link is where people find you; your short name is the part after the slash. Your own domain is optional — changing it later breaks links and QR codes you already shared.",
+      "more": "more"
+    },
+    "advanced": {
+      "kicker": "settings",
+      "title": "advanced",
+      "lead": "Your page works without touching any of these.",
+      "leadWhy": "Each line says what the section is for. Anything that needs you moves to the top.",
+      "needsYou": "needs you",
+      "open": "open",
+      "roles": "Different visitors, different versions of your AI — what each kind of visitor may read and do.",
+      "prompts": "The instructions your AI follows before every answer.",
+      "skills": "Step-by-step routines your AI can follow when a visitor asks for them.",
+      "blocks": "The tools your AI may use — search notes, book time, send mail — on or off.",
+      "blockMap": "Which tool depends on which service, drawn as a map.",
+      "webhooks": "Tell other programs when something happens here.",
+      "tasks": "Work your server does in the background, and anything that failed.",
+      "ip-bans": "Stop a network from reaching your page.",
+      "obsidian": "Bring notes in from an Obsidian vault.",
+      "system": "This server: its version, updates, and health.",
+      "webhooksFailing": "{n, plural, one {One address keeps failing and is not receiving events.} other {# addresses keep failing and are not receiving events.}}",
+      "webhooksOff": "{n, plural, one {One address is switched off.} other {# addresses are switched off.}}"
     }
   }
 }

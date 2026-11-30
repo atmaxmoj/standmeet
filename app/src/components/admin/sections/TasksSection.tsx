@@ -4,12 +4,16 @@
 //
 // One page, read top to bottom: alerts, counts, the job list (+ one job's detail), the periodic
 // schedule, the event stream. Every display decision is made in use-tasks; this file places strings.
+//
+// Layout: the root is the section's subgrid (columns 3–12). Counts take two tracks each; every list
+// row is a subgrid, so the same field starts on the same column line in every row.
 
 'use client';
 
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { LoadSlot } from '@/components/admin/ListPane';
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { TasksEvents } from '@/components/admin/sections/tasks/TasksEvents';
 import { TasksJobs } from '@/components/admin/sections/tasks/TasksJobs';
@@ -25,16 +29,17 @@ export function TasksSection() {
   const hook = useTasks(openJobParam(useSearchParams().get('job')));
   useEffectErrorToast(hook.error);
   return (
-    <>
+    <div>
       <SectionHeader kicker={t('kicker')} slug="tasks" />
-      <p className="reading-tight text-(--color-muted) mb-7 text-[15px] max-w-[54em]">
+      <p className="font-serif text-body text-(--color-muted) mb-8 lg:col-span-7">
         {t('intro')}
       </p>
       {hook.overview && <Overview overview={hook.overview} />}
+      <LoadSlot pending={hook.overviewFirstLoad} failed={hook.overviewFailed} />
       <TasksJobs jobs={hook.jobs} kinds={hook.kinds} />
       <TasksPeriodic periodic={hook.periodic} />
       <TasksEvents events={hook.events} />
-    </>
+    </div>
   );
 }
 
@@ -42,21 +47,19 @@ export function TasksSection() {
 function Overview({ overview }: { overview: TasksOverview }) {
   const t = useTranslations('adminShell.tasks');
   return (
-    <div data-testid="tasks-overview" className="mb-9">
+    <div data-testid="tasks-overview" className="grid grid-cols-subgrid mb-12">
       {activeAlerts(overview.alerts).map((code) => (
         <p
           key={code} data-testid="tasks-alert" data-alert={code}
-          className="reading-tight italic text-(--color-accent) text-[14px] mb-2"
+          className="col-span-full font-serif italic text-(--color-accent) text-small mb-2"
         >
           {t(`alerts.${code}`)}
         </p>
       ))}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-px bg-(--color-rule) mt-3">
-        {JOB_STATES.map((s) => <Count key={s} state={s} value={countText(overview, s)} />)}
-        <Stat label={t('oldestPending')} testid="tasks-oldest-pending">
-          {durationText(overview.jobs.oldest_pending_age_ns)}
-        </Stat>
-      </div>
+      {JOB_STATES.map((s) => <Count key={s} state={s} value={countText(overview, s)} />)}
+      <Stat label={t('oldestPending')} testid="tasks-oldest-pending">
+        {durationText(overview.jobs.oldest_pending_age_ns)}
+      </Stat>
     </div>
   );
 }
@@ -68,9 +71,9 @@ function Count({ state, value }: { state: JobState; value: string }) {
 
 function Stat({ label, testid, children }: { label: string; testid: string; children: string }) {
   return (
-    <div className="bg-(--color-paper) px-4 py-4">
-      <div className="mono text-[10.5px] tracking-[0.16em] uppercase text-(--color-muted)">{label}</div>
-      <div data-testid={testid} className="font-serif text-[30px] leading-none mt-2 text-(--color-ink)">
+    <div className="col-span-3 lg:col-span-2 border-t border-(--color-rule) py-4">
+      <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{label}</div>
+      <div data-testid={testid} className="font-serif text-display mt-2 text-(--color-ink)">
         {children}
       </div>
     </div>

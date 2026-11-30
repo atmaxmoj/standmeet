@@ -6,25 +6,30 @@
 // /admin/providers (that page's "provider book").
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { ProviderSelect } from '@/components/admin/atoms/ProviderSelect';
 import type { CodeFormHook } from '@/lib/admin/use-code-form';
 
 export function CodeProviderPicker({ form }: { form: CodeFormHook }) {
   const t = useTranslations('adminShell.codeModal');
+  const titleID = useId();
   return (
+    // The label names the <select> itself (aria-labelledby on the control). A field label, not a
+    // heading: as an h3 it skipped a level under the dialog's h1.
     <div className="space-y-2">
       <div className="flex items-baseline gap-3">
-        <h3 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-ink)">
+        <span id={titleID} className="sm-field-label">
           {t('providerTitle')}
-        </h3>
-        <span className="mono text-[9.5px] text-(--color-faint)">{t('providerSubtitle')}</span>
+        </span>
+        <span className="mono text-meta text-(--color-faint)">{t('providerSubtitle')}</span>
       </div>
       <ProviderSelect
         value={form.values.providerID}
         onChange={form.setProviderID}
         inheritLabel={t('providerInherit')}
         testid="code-field-provider"
+        labelledBy={titleID}
       />
     </div>
   );

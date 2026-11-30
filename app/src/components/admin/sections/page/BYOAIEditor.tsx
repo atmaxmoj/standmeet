@@ -1,18 +1,24 @@
 // BYOAIEditor — enable toggle + provider chips + public blurb.
-// Fully client-side state (useBYOAI), no backend persistence.
+// The toggle saves itself; providers and the blurb are saved with the save button (useBYOAI → PUT /byoai).
 
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { Chip } from '@/components/admin/atoms/Chip';
 import { EditField } from '@/components/admin/sections/page/EditField';
+import { Toggle } from '@/components/atoms/Toggle';
 import { useBYOAI, type BYOAIProvider, type BYOAIHook } from '@/lib/admin/use-byoai';
+import { presetLabel } from '@/lib/inference/preset-label';
+import { usePending } from '@/lib/ui/use-pending';
 
+// One name per provider: the preset's label where a preset exists (claude is the anthropic preset).
+// Gemini has no preset yet, so it keeps the same "Maker Model" shape by hand.
 const ALL_PROVIDERS: readonly { id: BYOAIProvider; label: string }[] = [
-  { id: 'claude', label: 'Claude (Anthropic)' },
-  { id: 'openai', label: 'OpenAI / ChatGPT' },
-  { id: 'gemini', label: 'Gemini (Google)' },
+  { id: 'claude', label: presetLabel('anthropic') },
+  { id: 'openai', label: presetLabel('openai') },
+  { id: 'gemini', label: 'Google Gemini' },
 ];
 
 export function BYOAIEditor() {
@@ -29,17 +35,23 @@ export function BYOAIEditor() {
 
 function SaveRow({ hook }: { hook: BYOAIHook }) {
   const t = useTranslations('adminPages.byoai');
+  // Pending, not disabled, while saving (lib/ui/use-pending): aria-busy + sm-pending's "…"; the
+  // name stays "save" (the hint line beside it says "saving").
+  // While the settings load a save would write values never read, so a press then does nothing; the
+  // button stays enabled and the hint it points at (aria-describedby) says "loading…".
+  const pending = usePending(hook.saving);
+  const hintId = useId();
   return (
     <div className="flex items-baseline justify-between gap-3 pt-2">
-      <SaveHint loading={hook.loading} saving={hook.saving} error={hook.error} />
+      <SaveHint id={hintId} loading={hook.loading} saving={hook.saving} error={hook.error} />
       <button
         type="button"
         data-testid="byoai-save"
-        onClick={() => { void hook.save(); }}
-        disabled={hook.saving || hook.loading}
-        className="mono text-[11px] tracking-[0.16em] uppercase px-3.5 py-2 bg-(--color-ink) text-(--color-paper) hover:bg-(--color-accent) transition-colors disabled:opacity-50"
+        {...pending.props(() => (hook.loading ? undefined : hook.save()))}
+        aria-describedby={hintId}
+        className="sm-hit sm-pending shrink-0 sm-btn sm-btn-solid"
       >
-        {hook.saving ? t('saving') : t('save')}
+        {t('save')}
       </button>
     </div>
   );
@@ -56,39 +68,37 @@ function hintKind(loading: boolean, saving: boolean): 'loading' | 'saving' | 'de
 }
 
 function SaveHint({
-  loading, saving, error,
-}: { loading: boolean; saving: boolean; error: string | null }) {
+  id, loading, saving, error,
+}: { id: string; loading: boolean; saving: boolean; error: string | null }) {
   const t = useTranslations('adminPages.byoai');
   const cfg = HINT[hintKind(loading, saving)];
+  // One always-mounted status region: only its text and tone change, so an error is announced.
   return error
-    ? <Hint cls="text-(--color-accent)" text={error} />
-    : <Hint cls={cfg.cls} text={t(cfg.key)} />;
+    ? <Hint id={id} cls="text-(--color-accent)" text={error} />
+    : <Hint id={id} cls={cfg.cls} text={t(cfg.key)} />;
 }
 
-function Hint({ cls, text }: { cls: string; text: string }) {
-  return <span data-testid="byoai-hint" className={`mono text-[10px] tracking-[0.12em] ${cls}`}>{text}</span>;
+function Hint({ id, cls, text }: { id: string; cls: string; text: string }) {
+  return <span id={id} role="status" data-testid="byoai-hint" className={`mono text-meta tracking-[0.12em] ${cls}`}>{text}</span>;
 }
 
+// MasterToggle —— turning BYOAI on or off takes effect at once (hook.setEnabled saves only the
+// flip, pessimistically: the returned promise keeps the switch busy, and it moves on success). The
+// save button stays for the providers and the blurb.
+// No rule of its own: the card it sits in already opens with one, and two hairlines 40px apart
+// read as a mistake. P-switch: the name on the left, the switch, then the aria-hidden state word.
 function MasterToggle({ hook }: { hook: BYOAIHook }) {
-  const { enabled } = hook.state;
-  const borderCls = enabled ? 'border-(--color-ink)' : 'border-(--color-rule)';
-  return (
-    <div className={`flex items-baseline justify-between gap-4 border ${borderCls} rounded-sm p-4 bg-(--color-surface)/40`}>
-      <ToggleCopy enabled={enabled} />
-      <ToggleBtn enabled={enabled} onToggle={hook.toggleEnabled} />
-    </div>
-  );
-}
-
-function ToggleCopy({ enabled }: { enabled: boolean }) {
   const t = useTranslations('adminPages.byoai');
+  const { enabled } = hook.state;
+  const nameId = useId();
   return (
-    <div className="min-w-0">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-1.5 flex items-baseline gap-2">
-        <span>{t('modeLabel')}</span>
+    <div className="min-w-0" data-enabled={enabled}>
+      <div className="flex items-center gap-3 mb-2">
+        <span id={nameId} className="font-serif text-small text-(--color-ink)">{t('modeLabel')}</span>
+        <Toggle on={enabled} onToggle={hook.setEnabled} labelledBy={nameId} testid="byoai-toggle" />
         <ToggleFlag enabled={enabled} />
       </div>
-      <p className="reading-tight text-(--color-muted) text-[14.5px] max-w-[46em]">
+      <p className="font-serif text-body text-(--color-muted) sm-measure">
         {t('modeHelp')}
       </p>
     </div>
@@ -97,25 +107,8 @@ function ToggleCopy({ enabled }: { enabled: boolean }) {
 
 function ToggleFlag({ enabled }: { enabled: boolean }) {
   const t = useTranslations('adminPages.byoai');
-  const cls = enabled ? 'text-(--color-accent)' : 'text-(--color-faint)';
-  return <span className={cls}>{enabled ? t('flagOn') : t('flagOff')}</span>;
-}
-
-function ToggleBtn({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
-  const t = useTranslations('adminPages.byoai');
-  const cls = enabled
-    ? 'bg-(--color-ink) text-(--color-paper) hover:bg-(--color-accent)'
-    : 'border border-(--color-ink) text-(--color-ink) hover:bg-(--color-ink) hover:text-(--color-paper)';
-  return (
-    <button
-      type="button"
-      data-testid="byoai-toggle"
-      onClick={onToggle}
-      className={`mono text-[11px] tracking-[0.16em] uppercase px-3.5 py-2 transition-colors shrink-0 ${cls}`}
-    >
-      {enabled ? t('turnOff') : t('turnOn')}
-    </button>
-  );
+  // The flag repeats the switch's aria-checked, so it is hidden from the accessibility tree.
+  return <span aria-hidden className="mono text-meta text-(--color-muted)">{enabled ? t('flagOn') : t('flagOff')}</span>;
 }
 
 function ProviderPicker({ hook }: { hook: BYOAIHook }) {
@@ -130,10 +123,12 @@ function ProviderChips({
   const t = useTranslations('adminPages.byoai');
   return (
     <div data-testid="byoai-providers">
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-2">
+      <div className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted) mb-2">
         {t('acceptedProviders')}
       </div>
-      <div className="flex flex-wrap gap-2">
+      {/* One provider per line: the card is five tracks wide, so a wrapped run of chips cannot
+          start each chip on a column line. */}
+      <div className="flex flex-col items-start gap-2">
         {ALL_PROVIDERS.map((p) => (
           <Chip
             key={p.id}
@@ -148,8 +143,12 @@ function ProviderChips({
   );
 }
 
+// The ✓ (sm-g-check, empty alt text) is decoration: the chip's aria-pressed already says it is on,
+// so the name stays the label.
+const CHECK_CLASS: Record<string, string> = { true: 'sm-g-check', false: '' };
+
 function ChipText({ on, label }: { on: boolean; label: string }) {
-  return <>{on ? '✓ ' : ''}{label}</>;
+  return <span className={CHECK_CLASS[String(on)]}>{label}</span>;
 }
 
 function BlurbField({ hook }: { hook: BYOAIHook }) {

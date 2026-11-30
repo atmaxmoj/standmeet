@@ -15,6 +15,9 @@ describe('openJobParam', () => {
 
 const S = 1e9;
 
+// The formatter is the page's (useStamp); these checks are about the decisions, so it passes through.
+const STAMP = { minute: (iso: string) => `minute:${iso}` };
+
 const JOB: Job = {
   id: 7, kind: 'corpus.index', queue: 'default', state: 'retryable', attempt: 2, max_attempts: 5,
   args: { id: 'x' },
@@ -34,9 +37,9 @@ describe('durationText', () => {
 
 describe('jobDetailView', () => {
   it('shows the next run for a live job and a dash for a terminal one', () => {
-    expect(jobDetailView(JOB).nextRun).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
-    expect(jobDetailView({ ...JOB, state: 'completed' }).nextRun).toBe('—');
-    expect(jobDetailView(JOB).errors.map((e) => e.error)).toEqual(['dial tcp: connection refused']);
+    expect(jobDetailView(JOB, STAMP).nextRun).toBe('minute:2026-09-26T10:05:00Z');
+    expect(jobDetailView({ ...JOB, state: 'completed' }, STAMP).nextRun).toBe('—');
+    expect(jobDetailView(JOB, STAMP).errors.map((e) => e.error)).toEqual(['dial tcp: connection refused']);
   });
 });
 
@@ -45,7 +48,7 @@ describe('periodicView', () => {
     const v = periodicView({
       name: 'corpus reindex', every_ns: 300 * S, last_run_at: '2026-09-26T10:15:42Z',
       recent: ['2026-09-26T10:15:42Z'],
-    });
+    }, STAMP);
     expect(v.lastAt).toBe('2026-09-26T10:15:42Z');
     expect(v.every).toBe('5m');
     expect(v.recent[0]?.text).toBe('2026-09-26T10:15 UTC');

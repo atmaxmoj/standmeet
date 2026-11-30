@@ -7,29 +7,35 @@
 .smp-heading {
   margin-bottom: .75rem;
   font-family: var(--smc-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--color-faint, #9A9184);
+  font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-faint, #69614F);
 }
-.smp-item { padding: 1.75rem 0; border-top: 1px solid var(--color-rule, #D9D2C4); }
+.smp-item { padding: 1.5rem 0; border-top: 1px solid var(--color-rule, #DCD3BF); }
 .smp-item:first-child { border-top: 0; }
 .smp-meta {
-  display: flex; align-items: baseline; gap: .75rem; margin-bottom: .6rem;
+  display: flex; align-items: baseline; gap: .75rem; margin-bottom: .5rem;
   font-family: var(--smc-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--color-faint, #9A9184);
+  font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-faint, #69614F);
 }
 .smp-time { font-family: var(--smc-mono, 'JetBrains Mono', ui-monospace, monospace); }
-.smp-edited { color: var(--color-muted, #7A7167); }
+.smp-edited { color: var(--color-muted, #625A50); }
 .smp-body {
   font-family: var(--smc-serif, 'Newsreader', Georgia, serif);
   color: var(--color-ink, #1B1814);
 }
 .smp-note {
   font-family: var(--smc-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted, #7A7167);
+  font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted, #625A50);
   padding: 1.5rem 0;
 }
 .smp-more {
   align-self: flex-start; margin-top: 1rem; padding: 0; background: none; border: 0; cursor: pointer;
   font-family: var(--smc-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--color-accent, #B5391C);
+  font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-ink, #1B1814);
+  text-decoration: underline; text-underline-offset: 4px;
 }
-.smp-more:disabled { color: var(--color-faint, #9A9184); cursor: default; }
+@media (pointer: coarse) { .smp-more { min-height: 44px; min-width: 44px; } }
+/* Loading: never disabled (focus stays); quieter, with a trailing "…" that is always laid out and only
+   shown while busy, so the button keeps one width. Empty alt text keeps it out of the name. */
+.smp-more::after { content: "…"; content: "…" / ""; visibility: hidden; }
+.smp-more[aria-busy="true"] { opacity: .6; cursor: progress; }
+.smp-more[aria-busy="true"]::after { visibility: visible; }

@@ -12,6 +12,7 @@
 
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
 import type { SparkPoint } from '@/lib/admin/sparkline';
@@ -35,9 +36,12 @@ export function Sparkline({ data, labels, width = 260, height = 48, label }: Pro
   return (
     <div
       ref={boxRef}
-      className="relative"
-      onMouseMove={onMove}
-      onMouseLeave={clear}
+      // Pointer events, so touch and pen scrub too; pan-y keeps vertical page scroll while a
+      // horizontal drag moves the readout.
+      className="relative touch-pan-y"
+      onPointerMove={onMove}
+      onPointerDown={onMove}
+      onPointerLeave={clear}
       data-testid="sparkline-box"
     >
       <ChartSVG pts={pts} width={width} height={height} label={label} hover={hover} />
@@ -51,13 +55,13 @@ export function Sparkline({ data, labels, width = 260, height = 48, label }: Pro
 function useSparkHover(n: number) {
   const [hover, setHover] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const onMove = (e: React.MouseEvent) => setHoverFromEvent(e, boxRef.current, n, setHover);
+  const onMove = (e: React.PointerEvent) => setHoverFromEvent(e, boxRef.current, n, setHover);
   const clear = () => setHover(null);
   return { boxRef, hover, onMove, clear };
 }
 
 function setHoverFromEvent(
-  e: React.MouseEvent, el: HTMLDivElement | null, n: number, set: (i: number) => void,
+  e: React.PointerEvent, el: HTMLDivElement | null, n: number, set: (i: number) => void,
 ): void {
   const r = el?.getBoundingClientRect();
   r && set(nearestSparkIndex((e.clientX - r.left) / r.width, n));
@@ -75,6 +79,7 @@ function ChartSVG({ pts, width, height, label, hover }: {
   pts: readonly SparkPoint[]; width: number; height: number; label?: string;
   hover: number | null;
 }) {
+  const t = useTranslations('adminShell.sparkline');
   const line = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const hoverPt = sparkHoverPt(pts, hover);
   return (
@@ -82,24 +87,24 @@ function ChartSVG({ pts, width, height, label, hover }: {
       viewBox={`0 0 ${width} ${height}`}
       className="w-full overflow-visible"
       preserveAspectRatio="none"
-      aria-label={label ?? 'sparkline'}
+      aria-label={label ?? t('label')}
       role="img"
       data-testid="sparkline"
     >
       <AxisGrid width={width} height={height} />
       <polygon
         points={`0,${height - PAD} ${line} ${width},${height - PAD}`}
-        fill="color-mix(in oklab, var(--color-accent) 12%, transparent)"
+        fill="color-mix(in oklab, var(--color-ink) 12%, transparent)"
       />
       <polyline
         points={line}
         fill="none"
-        stroke="var(--color-accent)"
+        stroke="var(--color-ink)"
         strokeWidth="1.5"
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={1.6} fill="var(--color-accent)" />)}
+      {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={1.6} fill="var(--color-ink)" />)}
       {hoverPt ? <HoverMark pt={hoverPt} height={height} /> : null}
     </svg>
   );
@@ -149,14 +154,14 @@ function AxisLabels({ max }: { max: number }) {
   const mid = midTick(max);
   return (
     <div
-      className="pointer-events-none absolute inset-0 mono text-[8px] leading-none text-(--color-faint)"
+      className="pointer-events-none absolute inset-0 mono text-meta leading-none text-(--color-faint)"
       data-testid="sparkline-axis"
     >
-      <span className="absolute left-0.5 top-0 -translate-y-1/2 bg-(--color-paper)/80 px-0.5">{max}</span>
+      <span className="absolute left-1 top-0 -translate-y-1/2 bg-(--color-paper)/80 px-1">{max}</span>
       {mid !== null && (
-        <span className="absolute left-0.5 top-1/2 -translate-y-1/2 bg-(--color-paper)/80 px-0.5">{mid}</span>
+        <span className="absolute left-1 top-1/2 -translate-y-1/2 bg-(--color-paper)/80 px-1">{mid}</span>
       )}
-      <span className="absolute left-0.5 bottom-0 translate-y-1/2 bg-(--color-paper)/80 px-0.5">{0}</span>
+      <span className="absolute left-1 bottom-0 translate-y-1/2 bg-(--color-paper)/80 px-1">{0}</span>
     </div>
   );
 }
@@ -167,7 +172,7 @@ function HoverTip({ fracX, text }: { fracX: number; text: string }) {
   const leftPct = `${Math.min(92, Math.max(8, fracX * 100))}%`;
   return (
     <div
-      className="pointer-events-none absolute -top-1 -translate-x-1/2 -translate-y-full whitespace-nowrap border border-(--color-rule) bg-(--color-paper) px-1.5 py-0.5 mono text-[10px] text-(--color-ink) shadow-sm"
+      className="pointer-events-none absolute -top-1 -translate-x-1/2 -translate-y-full whitespace-nowrap border border-(--color-rule) bg-(--color-paper) px-2 py-1 mono text-meta text-(--color-ink) shadow-sm"
       // eslint-disable-next-line no-restricted-syntax -- left tracks the hovered point at runtime
       style={{ left: leftPct }}
       data-testid="sparkline-tooltip"

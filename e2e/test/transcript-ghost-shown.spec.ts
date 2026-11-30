@@ -103,7 +103,7 @@ test.describe.serial('transcript · the ghost log records what the visitor saw',
     await visitor.close();
 
     await gotoAdminSection(adminPage, 'conversations');
-    await adminPage.getByText('Seer', { exact: true }).click();
+    await adminPage.getByRole('button', { name: 'read it: Seer' }).click();
     const rows = adminPage.getByTestId('transcript-ghost-row');
     await expect(rows.first(), 'the ghost is logged').toContainText(INITIAL, { timeout: 10_000 });
     await expect(rows, 'one row per ghost, not one per page load').toHaveCount(1);

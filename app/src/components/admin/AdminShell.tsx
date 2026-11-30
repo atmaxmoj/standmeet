@@ -8,8 +8,9 @@
 
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { ADMIN_SLUGS, type AdminSlug } from '@/lib/admin/nav';
@@ -17,6 +18,9 @@ import { TopBar } from '@/components/admin/chrome/TopBar';
 
 import { useAdminSession } from '@/lib/admin/use-admin-session';
 import { useSidebarBadges } from '@/lib/admin/use-sidebar-badges';
+import { Announcer } from '@/lib/ui/announce';
+import { bindFocusClear } from '@/lib/ui/focus-clear';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 type Props = {
   children: ReactNode;
@@ -28,11 +32,15 @@ export function AdminShell({ children }: Props) {
   const session = useAdminSession();
   const pathname = usePathname();
   const active = adminActiveSlug(pathname);
+  // A section names the tab in the click's own commit, so the route announcer speaks it. An editor
+  // route (an alias of its section) keeps its own title from its metadata.
+  const tNav = useTranslations('adminNav');
+  useDocumentTitle(tNav(`section.${active}`), firstAdminSegment(pathname) === active);
   // The résumé editors (a draft's composer and a master's editor) are full-bleed: their own
   // full-height Puck canvas butts straight against the sidebar with no content padding, so the shell
   // drops its gutters for those routes only. A new full-bleed editor route belongs in this list, or
   // its page grows past the screen (the master editor did, 2026-09-29).
-  const bleed = FULL_BLEED_ROUTES.some((r) => (pathname ?? '').startsWith(r));
+  const bleed = FULL_BLEED_ROUTES.some((r) => (pathname ?? '').includes(r));
   return session.kind === 'ready'
     ? <AdminLayout active={active} bleed={bleed} handle={session.session.handle} email={session.session.email}>{children}</AdminLayout>
     : <Loading state={session.kind} />;
@@ -48,7 +56,10 @@ export function AdminShell({ children }: Props) {
 // The microsite editor is /admin/edit/<slug> (opened from the microsites list), so it belongs to
 // the `microsites` nav item — without this it fell through to the dashboard highlight (the owner
 // on the editor saw dashboard lit, F-N-1's sibling: a real route the nav mapping didn't recognize).
-const SECTION_ROUTE_ALIASES: Record<string, AdminSlug> = { edit: 'microsites' };
+// The résumé editors belong to drafts: they are opened from there and go back there.
+const SECTION_ROUTE_ALIASES: Record<string, AdminSlug> = {
+  edit: 'microsites', 'edit-resume': 'drafts', 'edit-master': 'drafts',
+};
 
 function adminActiveSlug(pathname: string | null): AdminSlug {
   const seg = firstAdminSegment(pathname);
@@ -56,8 +67,11 @@ function adminActiveSlug(pathname: string | null): AdminSlug {
   return ADMIN_SLUGS.find((s) => s === canonical) ?? 'dashboard';
 }
 
+// The segment after `admin`, wherever `admin` sits: under a locale prefix the path is
+// /zh/admin/raw, and reading only a leading /admin made every such page count as the dashboard.
 function firstAdminSegment(pathname: string | null): string {
-  return (pathname ?? '').replace(/^\/admin\/?/, '').split('/')[0] ?? '';
+  const parts = (pathname ?? '').split('/');
+  return parts[parts.indexOf('admin') + 1] ?? '';
 }
 
 // AdminLayout —— top bar + sidebar + main content.
@@ -77,23 +91,30 @@ function AdminLayout({
 }: {
   active: AdminSlug; bleed: boolean; handle: string; email: string; children: ReactNode;
 }) {
+  const t = useTranslations('adminShell.topBar');
   const badges = useSidebarBadges();
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const toggleNav = useCallback(() => setNavOpen((v) => !v), []);
+  // A focused control never sits under the toasts, the sticky save line or the section bar.
+  useEffect(() => bindFocusClear(), []);
   return (
-    <div className="h-screen flex flex-col overflow-hidden">
+    <div className="sm-admin h-screen flex flex-col overflow-hidden">
+      {/* MWG accessibility (skip links): the first Tab stop jumps past the top bar and the sidebar. */}
+      <a href="#admin-content" className="sm-skip-link sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase">{t('skipToContent')}</a>
       <TopBar handle={handle} email={email} navOpen={navOpen} onToggleNav={toggleNav} />
       <div className="flex-1 flex min-h-0">
         <AdminSidebar active={active} badges={badges} open={navOpen} onClose={closeNav} />
         {/* min-w-0: flex children default to min-width:auto — a wide table in the content
             would stretch the whole column instead of scrolling on its own. */}
-        <main className={`flex-1 min-w-0 overflow-y-auto ${bleed ? '' : 'px-4 sm:px-6 lg:px-12 py-6 lg:py-8'}`}>
-          {/* Fills a normal large office screen (27–32" QHD→4K); not 49"/57" ultrawides. Full-bleed
-              editors (composer) drop the max-width + gutters so the canvas reaches the sidebar. */}
-          <div className={bleed ? '' : 'max-w-[2400px]'}>{children}</div>
+        {/* The content is columns 3–12 of the window's grid (the sidebar is 1–2). A section is one
+            block across all of them unless it lays its own blocks on the grid (the dashboard does).
+            Full-bleed editors drop the grid so the canvas reaches the sidebar. */}
+        <main id="admin-content" tabIndex={-1} className={`flex-1 min-w-0 overflow-y-auto focus:outline-none ${bleed ? '' : 'sm-admin-main py-6 lg:py-8'}`}>
+          <div className={bleed ? '' : 'sm-admin-grid'}>{children}</div>
         </main>
       </div>
+      <Announcer />
     </div>
   );
 }
@@ -103,16 +124,10 @@ function AdminLayout({
 // them re-enter a password that was never the problem. This spells out what happened, and why
 // signing in again won't help right now.
 function Loading({ state }: { state: 'loading' | 'unauthed' | 'unreachable' }) {
+  const t = useTranslations('adminShell.shellState');
   return (
     <main className="mx-auto max-w-md px-6 py-24">
-      <p className="mono text-(--color-muted)">{LOADING_COPY[state]}</p>
+      <p className="mono text-(--color-muted)">{t(state)}</p>
     </main>
   );
 }
-
-const LOADING_COPY: Record<'loading' | 'unauthed' | 'unreachable', string> = {
-  loading: 'loading admin…',
-  unauthed: 'redirecting to /login…',
-  unreachable: 'couldn’t reach the server — your session is fine, the instance is not '
-    + 'answering. Signing in again will not help; retry once it is back.',
-};

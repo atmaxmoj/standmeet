@@ -19,6 +19,7 @@
 // a RED contract, turned green once implemented).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { Page, Playwright } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
@@ -282,9 +283,11 @@ test.describe('supplier · area A spec ingest corner · happy', () => {
 // openSupplierAdd —— navigates into the suppliers area from the known entry point
 // and opens add (never page.goto).
 async function openSupplierAdd(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   await page.getByTestId('supplier-add-open').click();
+  // The paste / upload / URL inputs sit behind the modal's "Not in the list?" disclosure.
+  await page.getByRole('dialog').getByText(/not in the list\?/i).click();
 }
 
 // openSpecPaste —— opens add and ensures the "paste/upload spec" input is visible.

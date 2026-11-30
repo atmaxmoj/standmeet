@@ -15,7 +15,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   byoaiOffered, forgetBYOAI, keyStorageAvailable, pageAllowsBYOAI, pageDocContext,
@@ -55,6 +55,9 @@ export interface AgentProps {
   // from the meta the server injects; a host that has no such meta (the app's reader pages, which are
   // Next SSR, not microsite-served) states it directly so the backend still grounds "this article".
   readonly docContext?: DocContext;
+  // compact —— the host pins this inline agent in a small fixed box (the app reader's bottom bar):
+  // the own-key panel starts closed there, as in the dock and the rail, so it never covers the page.
+  readonly compact?: boolean;
 }
 
 // TIER_SPENT_CODES —— the owner's tier couldn't serve this turn, so offer the visitor their own
@@ -66,15 +69,17 @@ const TIER_SPENT_CODES: ReadonlySet<string> = new Set([
   'rate_limited', 'gas_exhausted', 'public_rate_limited', 'owner_ai_not_configured',
 ]);
 
-// Who is asking (see the header). 'gate' until resolved after mount.
-type Asker = 'gate' | 'coded' | 'coded-byoai' | 'public' | 'key-needed';
+// Who is asking (see the header). 'gate' until resolved after mount. 'gate-insecure' is the gate
+// hand-off for a page that offers the visitor's own key, opened where this browser cannot store
+// one (plain http from another machine): the ask box says why, instead of only bouncing.
+type Asker = 'gate' | 'gate-insecure' | 'coded' | 'coded-byoai' | 'public' | 'key-needed';
 
 function resolveAsker(publicTier: boolean): Asker {
   const stored = loadStoredSession();
   if (stored !== null) return stored.byoai ? 'coded-byoai' : 'coded';
   if (publicTier || publicChatEnabled()) return 'public';
-  const keyWelcome = publicChatSpent() || pageAllowsBYOAI();
-  return keyWelcome && keyStorageAvailable() ? 'key-needed' : 'gate';
+  if (!(publicChatSpent() || pageAllowsBYOAI())) return 'gate';
+  return keyStorageAvailable() ? 'key-needed' : 'gate-insecure';
 }
 
 // PageThread —— the page this agent sits on: the conversation about it is its own thread (a
@@ -115,31 +120,44 @@ export function Agent(props: AgentProps) {
   }, [publicTier, docContext]);
   return (
     <WidgetLang.Provider value={props.lang}>
-      {thread === null || thread.asker === 'gate'
-        ? <GateHandoff placeholder={props.placeholder} examples={props.examples} />
+      {thread === null || GATE_ASKERS.has(thread.asker)
+        ? <GateHandoff placeholder={props.placeholder} examples={props.examples} insecure={thread?.asker === 'gate-insecure'} />
         : <Conversation thread={thread} {...props} />}
     </WidgetLang.Provider>
   );
 }
 
+const GATE_ASKERS: ReadonlySet<Asker> = new Set<Asker>(['gate', 'gate-insecure']);
+
 // GateHandoff —— codeless and no tier to answer on: the ask box carries the question to /gate.
-function GateHandoff({ placeholder, examples }: { placeholder?: string; examples?: readonly string[] }) {
+// insecure —— the page offers the visitor's own key, but this browser cannot store one here: the
+// reason (byokInsecure) sits right under the box, described by it, so the visitor reads why before
+// the hand-off and not only on the gate, below its fold.
+function GateHandoff({ placeholder, examples, insecure }: {
+  placeholder?: string; examples?: readonly string[]; insecure: boolean;
+}) {
   const t = useT();
   const [q, setQ] = useState('');
+  const fieldId = useId();
+  const noteId = useId();
   const ask = (question: string) => { window.location.href = gateHref(question); };
   return (
     <section data-testid="agent-widget" data-mode="gate" className="smc-agent is-inline">
+      {/* The field's name is its visible label (WCAG 2.5.3), not an aria-label only. */}
+      <label htmlFor={fieldId} className="smc-composer-label">{t('askLabel')}</label>
       <form className="smc-handoff" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
         <input
+          id={fieldId}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={placeholder ?? t('askPlaceholder')}
-          aria-label={t('askLabel')}
+          aria-describedby={insecure ? noteId : undefined}
           data-testid="agent-widget-input"
           className="smc-handoff-input"
         />
-        <button type="submit" data-testid="agent-widget-ask" className="smc-handoff-ask">{t('ask')}</button>
+        <button type="submit" data-testid="agent-widget-ask" className="smc-handoff-ask smc-g-enter">{t('ask')}</button>
       </form>
+      {insecure && <p id={noteId} className="smc-handoff-insecure" data-testid="agent-widget-insecure">{t('byokInsecure')}</p>}
       <Examples examples={examples} onAsk={ask} />
     </section>
   );
@@ -159,7 +177,7 @@ function Examples({ examples, onAsk }: { examples?: readonly string[]; onAsk: (q
 
 // Conversation —— everyone who can ask. The tier the turns run on: the code's (coded), or for a
 // codeless visitor the owner's public tier until they bring their own key.
-function Conversation({ thread, layout = 'inline', placeholder, examples }: AgentProps & { thread: PageThread }) {
+function Conversation({ thread, layout = 'inline', placeholder, examples, compact = false }: AgentProps & { thread: PageThread }) {
   const { asker, docContext, persistKey } = thread;
   const coded = asker === 'coded' || asker === 'coded-byoai';
   const [ownKey, setOwnKey] = useState(false);
@@ -179,7 +197,7 @@ function Conversation({ thread, layout = 'inline', placeholder, examples }: Agen
   };
   const body = (
     <>
-      <OwnKeyControls keys={keys} />
+      <OwnKeyControls keys={keys} startOpen={layout === 'inline' && !compact} />
       {ci.chat.dialogs.length > 0 && <ClearButton onClear={ci.chat.reset} />}
       <ChatTranscript
         dialogs={ci.chat.dialogs} onAsk={ci.onAsk}
@@ -188,8 +206,12 @@ function Conversation({ thread, layout = 'inline', placeholder, examples }: Agen
       <ChatProgress dialogs={ci.chat.dialogs} />
     </>
   );
+  // The rail's head ("ask the AI") names its input; inline has no heading, so the composer shows
+  // its own visible label.
+  const railHeadId = useId();
   const composer = keys.waitingForKey ? null : (
     <Composer
+      labelledBy={layout === 'rail' ? railHeadId : undefined}
       variant={layout === 'inline' ? 'inline' : 'dock'}
       input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
       pending={ci.chat.pending} exhausted={ci.exhausted}
@@ -203,19 +225,19 @@ function Conversation({ thread, layout = 'inline', placeholder, examples }: Agen
     return (
       <section {...surface} data-testid="agent-widget" className="smc-agent is-docked">
         <DockPanel ci={ci} handle="" starters={examples ?? []} placeholder={placeholder}
-          head={<OwnKeyControls keys={keys} />} />
+          head={<OwnKeyControls keys={keys} startOpen={false} />} />
       </section>
     );
   }
-  if (layout === 'rail') return <Rail surface={surface} body={body} composer={composer} dialogs={ci.chat.dialogs} />;
+  if (layout === 'rail') return <Rail surface={surface} body={body} composer={composer} dialogs={ci.chat.dialogs} headId={railHeadId} />;
   return <section {...surface} data-testid="agent-widget" className="smc-agent is-inline">{body}{composer}</section>;
 }
 
 // Rail —— fixed beside the page. Rendered into <body> so no transformed ancestor of the author's
 // page can pin it inside itself; the page's own column makes room (sm-has-agent-rail).
-function Rail({ surface, body, composer, dialogs }: {
+function Rail({ surface, body, composer, dialogs, headId }: {
   surface: Record<string, string | number>; body: React.ReactNode; composer: React.ReactNode;
-  dialogs: readonly Dialog[];
+  dialogs: readonly Dialog[]; headId: string;
 }) {
   const scrollRef = usePinToBottom<HTMLDivElement>(dialogs);
   useEffect(() => {
@@ -224,7 +246,7 @@ function Rail({ surface, body, composer, dialogs }: {
   }, []);
   return createPortal(
     <aside {...surface} data-testid="agent-widget" className="sm-agent-rail">
-      <RailHead />
+      <RailHead id={headId} />
       <div ref={scrollRef} className="sm-agent-rail-transcript">{body}</div>
       <div className="sm-agent-rail-composer">{composer}</div>
     </aside>,
@@ -233,9 +255,9 @@ function Rail({ surface, body, composer, dialogs }: {
 }
 
 // RailHead —— says what the column is, the same words the dock's panel uses.
-function RailHead() {
+function RailHead({ id }: { id: string }) {
   const t = useChatT('dock');
-  return <div className="sm-agent-rail-head"><span className="smc-dock-title">{t('askTheAI')}</span></div>;
+  return <div className="sm-agent-rail-head"><span id={id} className="smc-dock-title">{t('askTheAI')}</span></div>;
 }
 
 // RAIL_MIN_WIDTH —— below this the rail would squeeze the page's column; the dock takes over. The
@@ -262,6 +284,9 @@ interface OwnKeyOffer {
   // spent —— the panel is open because the owner's tier can't serve (no free quota left / rate
   // limited), not because the visitor chose to bring their own key. Drives the panel's intro copy.
   spent: boolean;
+  // noPublic —— the owner has no public chat (it is not a spent quota): "only people with a code
+  // can ask here", not "the free questions are used up".
+  noPublic: boolean;
   showOffer: boolean;
   saved: boolean;
   active: boolean;
@@ -305,6 +330,9 @@ function useOwnKeyOffer({ ci, coded, ownKey, setOwnKey, keyNeeded }: {
     // The owner's tier really is out (initial key-needed, or this turn hit a spent code) — as
     // opposed to the visitor opening the panel themselves while the tier still works.
     spent: keyNeeded || TIER_SPENT_CODES.has(lastCode),
+    // key-needed without a spent public tier means the page offers a key and there is no public
+    // chat; owner_ai_not_configured says the same of this turn.
+    noPublic: (keyNeeded && !publicChatSpent()) || lastCode === 'owner_ai_not_configured',
     showOffer: available && !ownKey && !showPanel && (TIER_SPENT_CODES.has(lastCode) || offerable),
     saved,
     active: available && ownKey,
@@ -322,26 +350,56 @@ function useOwnKeyOffer({ ci, coded, ownKey, setOwnKey, keyNeeded }: {
   };
 }
 
-function OwnKeyControls({ keys }: { keys: OwnKeyOffer }) {
+function OwnKeyControls({ keys, startOpen }: { keys: OwnKeyOffer; startOpen: boolean }) {
   const t = useT();
+  // The pressed control unmounts in both cases ("ask with my key" takes the panel away, "forget it"
+  // takes the active line away), so focus would drop to <body> (MWG html.md: keep focus when the
+  // focused element is removed). It moves, once the next render has drawn the target, to the
+  // composer field after a key is added, and to the offer (else the panel, else the field) after
+  // it is forgotten.
+  const anchor = useRef<HTMLDivElement>(null);
+  const [moveTo, setMoveTo] = useState<readonly string[]>(NO_MOVE);
+  useEffect(() => {
+    focusFirstIn(anchor.current, moveTo) && setMoveTo(NO_MOVE);
+  }, [moveTo, keys.active, keys.showOffer, keys.showPanel]);
+  const use = async (cred: BYOAICredFull): Promise<void> => { await keys.use(cred); setMoveTo(AFTER_USE); };
+  const forget = (): void => { keys.forget(); setMoveTo(AFTER_FORGET); };
+  const offer = (): void => { keys.offer(); setMoveTo(AFTER_OFFER); };
   return (
-    <>
+    <div ref={anchor} className="smc-key-controls">
       {keys.showOffer && (
-        <button type="button" data-testid="agent-widget-byok-offer" onClick={keys.offer} className="smc-key-offer">
+        <button type="button" data-testid="agent-widget-byok-offer" onClick={offer} className="smc-key-offer">
           {t(keys.saved ? 'useSavedKey' : 'useOwnKey')}
         </button>
       )}
-      {keys.showPanel && <ByokPanel onUse={keys.use} spent={keys.spent} />}
+      {keys.showPanel && <ByokPanel onUse={use} spent={keys.spent} noPublic={keys.noPublic} startOpen={startOpen} />}
       {keys.active && (
         <p data-testid="agent-widget-byok-active" className="smc-key-active">
           <span>{t('onYourKey', { provider: keys.provider })}</span>
-          <button type="button" data-testid="agent-widget-byok-forget" onClick={keys.forget} className="smc-key-forget">
+          <button type="button" data-testid="agent-widget-byok-forget" onClick={forget} className="smc-key-forget">
             {t('forgetKey')}
           </button>
         </p>
       )}
-    </>
+    </div>
   );
+}
+
+const NO_MOVE: readonly string[] = [];
+const AFTER_USE: readonly string[] = ['.smc-composer-input'];
+const AFTER_FORGET: readonly string[] = ['.smc-key-offer', '.smc-byok-summary', '.smc-composer-input'];
+// The offer unmounts too: the panel's key field when it opens already, else its one-line summary;
+// a saved key goes straight to "on your key", so its "forget it".
+const AFTER_OFFER: readonly string[] = ['.smc-byok[open] input[type="password"]', '.smc-byok-summary', '.smc-key-forget'];
+
+// focusFirstIn —— focus the first of `selectors` found inside this agent (its inline section, the
+// dock or the rail: the composer sits beside the key controls, not inside them). The release build
+// strips testids, so it finds them by class. true once something took focus.
+function focusFirstIn(from: HTMLElement | null, selectors: readonly string[]): boolean {
+  const root = from?.closest<HTMLElement>('.smc-agent, .sm-agent-rail');
+  const el = selectors.map((s) => root?.querySelector<HTMLElement>(s)).find((e) => e !== null && e !== undefined);
+  el?.focus();
+  return el instanceof HTMLElement;
 }
 
 // ClearButton —— a new conversation. A glyph, not a word: the words are its aria-label and title.
@@ -350,7 +408,9 @@ function ClearButton({ onClear }: { onClear: () => void }) {
   return (
     <div className="smc-clear-row">
       <button
-        type="button" data-testid="chat-clear" onClick={onClear}
+        type="button" data-testid="chat-clear"
+        // The button leaves with the transcript: focus goes to the field first, never <body>.
+        onClick={(e) => { focusFirstIn(e.currentTarget, AFTER_USE); onClear(); }}
         aria-label={t('newConversation')} title={t('newConversation')} className="smc-clear"
       >
         ↺

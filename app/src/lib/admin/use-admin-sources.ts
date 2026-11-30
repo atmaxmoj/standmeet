@@ -14,6 +14,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { adminAPI } from '@/lib/api/admin';
+import { APIError } from '@/lib/api/api-error';
+import { useErrorText } from '@/lib/ui/error-text';
 import { safeJson } from '@/lib/api/typed-json';
 
 const AdminSourceRowSchema = z.object({
@@ -73,7 +75,8 @@ export interface AdminSourcesHook extends State {
 
 export function useAdminSources(): AdminSourcesHook {
   const [state, setState] = useState<State>({ rows: [], loading: true, error: null });
-  const reload = useCallback(() => load(setState), []);
+  const errText = useErrorText();
+  const reload = useCallback(() => load(setState, errText), [errText]);
   useEffect(() => { void reload(); }, [reload]);
   const registerSource = useCallback(async (kind: string, label: string, configText: string) => {
     await adminAPI.post('/job-sources/', {
@@ -89,14 +92,14 @@ export function useAdminSources(): AdminSourcesHook {
 }
 
 // parseConfig —— turn the form's config text into the JSON object the backend expects.
-// Empty → {} (the public-feed kinds). Non-JSON → a friendly throw **before** the request,
-// so the owner isn't left decoding a 400 for a mistake we can name here.
+// Empty → {} (the public-feed kinds). Non-JSON → refused **before** the request, as the 400 the
+// backend would send: the form's plain400 says it in the page's language ("check the settings").
 function parseConfig(text: string): unknown {
   if (text.trim() === '') return {};
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error('config must be valid JSON, e.g. {"company":"airbnb"}');
+    throw new APIError(400, 'config_invalid', 'config is not valid JSON');
   }
 }
 
@@ -111,14 +114,13 @@ export function pickSourcesBodyState(
   return count === 0 ? 'empty' : 'list';
 }
 
-async function load(setState: (s: State) => void): Promise<void> {
+async function load(setState: (s: State) => void, errText: (e: unknown) => string): Promise<void> {
   try {
     const res = await fetch(ENDPOINT, { credentials: 'include' });
-    if (!res.ok) throw new Error(`list sources: ${res.status}`);
+    if (!res.ok) throw new APIError(res.status, '', `list sources: ${res.status}`);
     const rows = await safeJson(res, z.array(AdminSourceRowSchema));
     setState({ rows, loading: false, error: null });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'load sources failed';
-    setState({ rows: [], loading: false, error: msg });
+    setState({ rows: [], loading: false, error: errText(e) });
   }
 }

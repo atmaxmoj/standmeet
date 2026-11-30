@@ -6,7 +6,7 @@
 
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import type { MicrositeLink } from '@standmeet/sdk-core';
 
 import { widgetClient } from './client.js';
@@ -21,14 +21,16 @@ export function PageNavWidget(
   { heading, exclude }: PageNavWidgetProps,
 ): React.ReactElement | null {
   const t = useT();
+  // The nav is named by its own visible heading (a page may carry several navs).
+  const headingId = useId();
   const [pages, setPages] = useState<MicrositeLink[]>([]);
   useEffect(() => { widgetClient.fetchMicrosites().then(setPages).catch(() => undefined); }, []);
 
   const others = pages.filter((p) => p.slug !== exclude);
   if (others.length === 0) return null;
   return (
-    <nav data-testid="page-nav-widget" className="w-full">
-      <div className="mono text-[10px] tracking-[0.22em] uppercase text-(--color-faint) mb-4">
+    <nav data-testid="page-nav-widget" className="w-full" aria-labelledby={headingId}>
+      <div id={headingId} className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) mb-4">
         {heading ?? t('pageNavHeading')}
       </div>
       {/* Inline structural layout (see CorpusWidget): a consumer that doesn't compile `flex-col`
@@ -39,12 +41,9 @@ export function PageNavWidget(
             <a
               href={`/p/${p.slug}/`}
               data-testid={`page-nav-widget-link-${p.slug}`}
-              className="group inline-flex items-baseline gap-2 no-underline"
+              className="smw-nav-link smc-g-next group inline-flex items-baseline no-underline text-(--color-faint) hover:text-(--color-ink)"
             >
-              <span className="mono text-[11px] text-(--color-faint) group-hover:text-(--color-accent) transition-colors">
-                ↗
-              </span>
-              <span className="font-serif text-(--color-ink) group-hover:text-(--color-accent) transition-colors text-[18px] leading-[1.4]">
+              <span className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors smw-t-lead">
                 {p.title}
               </span>
             </a>

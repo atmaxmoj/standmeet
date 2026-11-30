@@ -6,11 +6,12 @@
 // every mount), not backed by a global store; but the baseline goes through
 // the app-wide shared sessionStore.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { adminAPI, SettingsViewSchema, type BYOAIUpdateInput, type MeView } from '@/lib/api/admin';
 import { sessionStore } from '@/lib/admin/use-admin-session';
 import { useResource } from '@/lib/state/create-resource-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export type BYOAIProvider = 'claude' | 'openai' | 'gemini';
 
@@ -25,7 +26,9 @@ export interface BYOAIHook {
   loading: boolean;
   saving: boolean;
   error: string | null;
-  toggleEnabled: () => void;
+  // setEnabled —— the switch: saves only the on/off flip, at once, and moves the switch when the
+  // server says yes. Unsaved provider/blurb edits stay unsaved.
+  setEnabled: () => Promise<boolean> | undefined;
   toggleProvider: (p: BYOAIProvider) => void;
   setBlurb: (v: string) => void;
   save: () => Promise<boolean>;
@@ -44,18 +47,34 @@ export function useBYOAI(): BYOAIHook {
 
   const [state, setState] = useState<BYOAIState>(DEFAULT);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The failure itself; said in the page's language on the way out (error-text).
+  const [failure, setError] = useState<unknown>(null);
+  const errText = useErrorText();
 
-  // Seed the BYOAI baseline into local form state the first time sessionStore becomes ready.
+  // Seed the BYOAI baseline into local form state the first time sessionStore becomes ready. Only
+  // once: a later refetch (after the switch saves) must not wipe unsaved provider/blurb edits.
+  const seeded = useRef(false);
   useEffect(() => {
-    if (session.status === 'ready' && session.data) {
+    if (!seeded.current && session.status === 'ready' && session.data) {
+      seeded.current = true;
       setState(byoaiFromMe(session.data));
     }
   }, [session.status, session.data]);
 
-  const toggleEnabled = useCallback(() => {
-    setState((s) => ({ ...s, enabled: !s.enabled }));
-  }, []);
+  const loading = session.status === 'idle' || session.status === 'loading';
+  // Pessimistic: PUT /byoai writes all three fields, so it carries the last server-loaded providers
+  // and blurb (never the unsaved edits) with the new enabled. The switch moves only on success; a
+  // failure leaves it where the server is and shows the error. A press while loading is ignored.
+  const setEnabled = useCallback(() => {
+    const me = sessionStore.getState().data;
+    if (loading || !me) return undefined;
+    const server = byoaiFromMe(me);
+    const next = { ...server, enabled: !server.enabled };
+    return doSave(next, setSaving, setError).then((ok) => {
+      if (ok) setState((s) => ({ ...s, enabled: next.enabled }));
+      return ok;
+    });
+  }, [loading]);
   const toggleProvider = useCallback((p: BYOAIProvider) => {
     setState((s) => ({ ...s, providers: nextProviders(s.providers, p) }));
   }, []);
@@ -63,10 +82,10 @@ export function useBYOAI(): BYOAIHook {
   const save = useCallback(() => doSave(state, setSaving, setError), [state]);
   return {
     state,
-    loading: session.status === 'idle' || session.status === 'loading',
+    loading,
     saving,
-    error: error ?? session.error,
-    toggleEnabled,
+    error: failure === null ? session.error : errText(failure),
+    setEnabled,
     toggleProvider,
     setBlurb,
     save,
@@ -76,7 +95,7 @@ export function useBYOAI(): BYOAIHook {
 async function doSave(
   state: BYOAIState,
   setSaving: (b: boolean) => void,
-  setErr: (m: string | null) => void,
+  setErr: (e: unknown) => void,
 ): Promise<boolean> {
   setSaving(true);
   setErr(null);
@@ -91,7 +110,7 @@ async function doSave(
     await sessionStore.getState().refresh();
     return true;
   } catch (e) {
-    setErr(e instanceof Error ? e.message : 'save failed');
+    setErr(e);
     return false;
   } finally {
     setSaving(false);

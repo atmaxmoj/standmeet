@@ -40,21 +40,21 @@ test.describe('admin · a deleted wiki entry waits in the trash and the panel re
     async ({ adminPage: page }) => {
       test.setTimeout(180_000);
       await gotoAdminSection(page, 'wiki');
-      let asked = '';
-      page.once('dialog', (d) => {
-        asked = d.message();
-        void d.accept();
-      });
+      // A delete into the trash does not ask first; it says where the note went (and offers the
+      // restore) in a toast, so the same words are read off the toast.
       await page.getByTestId(`wiki-delete-${parent}`).click();
-      await expect.poll(() => asked, { timeout: 5_000 }).not.toBe('');
-      expect(asked, 'the prompt says where the entry goes and for how long').toMatch(/trash.*90 days/i);
-      expect(asked, 'the prompt no longer claims a delete is final').not.toMatch(/cannot be undone/i);
+      const said = page.getByTestId('toast-success');
+      await expect(said, 'the toast says where the entry goes and for how long').toContainText(/trash.*90 days/i);
+      await expect(said, 'and that the note under it went with it').toContainText(/note under it goes too/i);
+      await expect(said, 'it no longer claims a delete is final').not.toContainText(/cannot be undone/i);
       await expect(page.getByTestId(`wiki-delete-${parent}`)).toHaveCount(0, { timeout: 15_000 });
 
       await gotoAdminSection(page, 'trash');
       const row = page.getByTestId(`trash-row-${parent}`);
       await expect(row).toContainText('Panel Trash Parent', { timeout: 15_000 });
-      await expect(row, 'the row says its child went with it').toContainText('+ 1 child entry');
+      await expect(row, 'the row says its child went with it').toContainText('+ 1 child note');
+      await expect(row, 'when it was deleted and when it goes, not who could read it').toContainText(/deleted/i);
+      await expect(row).not.toContainText(/read by|comes back/i);
       await page.getByTestId(`trash-restore-${parent}`).click();
       await expect(row, 'a restored entry leaves the trash').toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByTestId('trash-empty')).toBeVisible();

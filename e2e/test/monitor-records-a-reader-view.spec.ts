@@ -130,8 +130,13 @@ async function newestReaderRow(request: APIRequestContext): Promise<MonitorEvent
 
 // readAsVisitor —— a stranger reads the public page. Not the `request` fixture: readEvents signs
 // in on it, and from then on it is the owner's own browser, which is excluded by design.
+// The visitor's address as a real deployment's proxy names it (TEST-NET-3). Without a forwarding
+// header the backend sees only the app container and the address is unknown — then there is no
+// viewer id to assert (clientaddr, 504d2d170; monitor-network.spec does the same).
+const VISITOR_IP = '203.0.113.17';
+
 async function readAsVisitor(playwright: Playwright, path: string): Promise<void> {
-  await visitAsStranger(playwright, `/api/v1/wiki/${path}`);
+  await visitAsStranger(playwright, `/api/v1/wiki/${path}`, HUMAN_UA, 200, { 'X-Forwarded-For': VISITOR_IP });
 }
 
 async function initOwnerWithEntry(playwright: Playwright): Promise<string> {

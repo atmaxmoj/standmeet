@@ -11,20 +11,26 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { FieldReason } from '@/components/admin/atoms/FieldReason';
+import { ModalShell } from '@/components/admin/modals/ModalShell';
+import { useFieldError } from '@/components/admin/sections/field-error';
+import { useToast } from '@/lib/ui/toast';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
 import { CODE_MUTATIONS, type CodeView } from '@/lib/admin/use-codes';
 
 // ChangeCodeBtn — only for a live code; opens the warning modal.
 export function ChangeCodeBtn({ code }: { code: CodeView }) {
-  const t = useTranslations('adminAccess');
+  const t = useTranslations('adminAccess.codeChange');
   const [open, setOpen] = useState(false);
   return code.status === 'active' ? (
     <>
       <button
         type="button" data-testid={`code-change-${code.code}`} onClick={() => setOpen(true)}
-        className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent)"
+        aria-label={t('openAria', { code: code.code })}
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-ink) hover:underline underline-offset-4"
       >
-        {t('codeCard.changeCode')}
+        {t('open')}
       </button>
       {open && <ChangeCodeModal code={code} onClose={() => setOpen(false)} />}
     </>
@@ -35,30 +41,54 @@ export function ChangeCodeBtn({ code }: { code: CodeView }) {
 // live sessions) before confirming. The new string defaults to the current one; confirming rotates.
 function ChangeCodeModal({ code, onClose }: { code: CodeView; onClose: () => void }) {
   const t = useTranslations('adminAccess');
+  const tc = useTranslations('adminAccess.codeChange');
   const { rotateCode } = CODE_MUTATIONS;
   const run = useAction();
-  const [next, setNext] = useState(code.code);
-  const confirm = (): void => {
+  const toast = useToast();
+  // Starts empty: a field already holding the old code read as if the change were done.
+  const [next, setNext] = useState('');
+  // The change's own pending state: aria-busy + sm-pending while it runs; a second press is ignored.
+  const pending = usePending();
+  // A code that is already used is said under the field, which takes focus; the modal stays open.
+  const codeErr = useFieldError('code', 'code-change-input', next);
+  const confirm = () => {
     const v = next.trim();
-    (v === '' || v === code.code)
-      ? onClose()
-      : void run(async () => { await rotateCode(code.id, v); onClose(); },
-        { success: t('codeCard.changeCodeDone', { code: v }) });
+    const rotate = codeErr.guard(async () => {
+      await rotateCode(code.id, v);
+      toast.success(t('codeCard.changeCodeDone', { code: v }));
+      onClose();
+    });
+    return (v === '' || v === code.code) ? onClose() : run(rotate, { key: `rotate:${code.id}` });
   };
   return (
-    <div className="sm-fadein sm-composer-confirm-overlay" onClick={onClose}>
-      <div className="sm-composer-confirm-card sm-rise" onClick={(e) => e.stopPropagation()} data-testid="code-change-modal">
-        <div className="sm-smallcaps">{t('codeCard.changeCodeTitle')}</div>
-        <p className="sm-reading text-(--color-muted) text-[14px] mt-2">{t('codeCard.changeCodeWarn')}</p>
-        <input
-          value={next} onChange={(e) => setNext(e.target.value)} data-testid="code-change-input"
-          aria-label="new code" className="sm-field-input sm-mono mt-3 w-full"
-        />
-        <div className="flex items-center justify-end gap-3 mt-5">
-          <button type="button" onClick={onClose} className="sm-btn sm-btn-ghost" data-testid="code-change-cancel">{t('codeCard.changeCodeCancel')}</button>
-          <button type="button" onClick={confirm} className="sm-btn sm-btn-accent" data-testid="code-change-confirm">{t('codeCard.changeCodeConfirm')}</button>
-        </div>
+    // One name throughout: "change the code".
+    // "keep" goes through the shell's guarded close (footer render prop), so a typed new code gets the
+    // same "discard what you typed" warning as the header's close.
+    <ModalShell
+      onClose={onClose} title={tc('open')} maxWidth={460} testId="code-change-modal"
+      footer={(close) => (
+        <>
+          <button type="button" onClick={close} className="sm-btn sm-btn-ghost" data-testid="code-change-cancel">{tc('keep')}</button>
+          <button type="button" {...pending.props(confirm)} className="sm-pending sm-btn sm-btn-accent" data-testid="code-change-confirm">{tc('open')}</button>
+        </>
+      )}
+    >
+      <div className="px-6 py-6">
+        <p className="font-serif text-small text-(--color-muted) m-0">
+          {tc('body')}
+        </p>
+        <p className="mt-3 m-0 mono text-small text-(--color-muted)">{tc('now', { code: code.code })}</p>
+        <label className="block mt-3">
+          <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{tc('newLabel')}</span>
+          {/* Named by the label it sits in; a second aria-label repeated the words. */}
+          <input
+            value={next} onChange={(e) => setNext(e.target.value)} data-testid="code-change-input"
+            autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            placeholder={tc('placeholder')} className="sm-field-input sm-mono mt-1 w-full"
+          />
+        </label>
+        <FieldReason id={codeErr.reasonId} text={codeErr.reason} />
       </div>
-    </div>
+    </ModalShell>
   );
 }

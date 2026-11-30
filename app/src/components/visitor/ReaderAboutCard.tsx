@@ -21,21 +21,23 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
-
-import { pageAllowsBYOAI, publicChatEnabled } from '@standmeet/sdk-core';
 import { useVisitorChatAvailable } from '@standmeet/sdk';
 
-// useReaderCanAsk —— "can they keep asking" = a session, OR a tier they can ask on with no code: the
-// owner's public tier, or bringing their own key (both offered by the reader's chat rail). Read after
-// mount (the meta the layout injects); until then the card stays on the gated copy, correct for SSR
-// and for a reader with none. Without it, the card would tell a reader to "enter a code" while the
-// rail beside it already answers them.
+import type { AskTier } from '@/lib/visitor/ask-tier';
+import { useAskTier } from '@/lib/visitor/use-ask-tier';
+
+// TIER_CAN_ASK —— with no code, open (the owner's AI) and key (the visitor's own key, offered by the
+// reader's chat rail) can ask; code cannot; unread = not read yet.
+const TIER_CAN_ASK: Record<AskTier | 'unread', boolean> = { open: true, key: true, code: false, unread: false };
+
+// useReaderCanAsk —— "can they keep asking" = a session, OR a tier they can ask on with no code
+// (useAskTier, the one rule every public page reads). Read after mount; until then the card stays
+// on the gated copy, correct for SSR and for a reader with none. Without it, the card would tell a
+// reader to "enter a code" while the rail beside it already answers them.
 function useReaderCanAsk(): boolean {
   const hasSession = useVisitorChatAvailable();
-  const [tierOk, setTierOk] = useState(false);
-  useEffect(() => { setTierOk(publicChatEnabled() || pageAllowsBYOAI()); }, []);
-  return hasSession || tierOk;
+  const tier = useAskTier();
+  return hasSession || TIER_CAN_ASK[tier ?? 'unread'];
 }
 
 export function ReaderAboutCard({ genre, handle }: { genre: 'wiki' | 'output'; handle: string }) {
@@ -44,10 +46,11 @@ export function ReaderAboutCard({ genre, handle }: { genre: 'wiki' | 'output'; h
   return (
     <div
       data-testid="reader-about"
-      className="mt-12 px-4 py-3 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/50"
+      // A rule above, no box: a box's padding would start the words off the column line.
+      className="mt-12 pt-3 border-t border-(--color-rule)"
     >
-      <div className="smallcaps mb-1.5">{t(`${genre}.aboutHeading`)}</div>
-      <p className="reading text-(--color-muted) text-[13.5px] m-0">
+      <div className="smallcaps mb-2">{t(`${genre}.aboutHeading`)}</div>
+      <p className="font-serif text-small text-(--color-muted) m-0">
         {t(canAsk ? `${genre}.aboutBody` : `${genre}.aboutBodyGated`, { handle })}
         {!canAsk && <GateLink />}
       </p>
@@ -64,8 +67,8 @@ function GateLink() {
   return (
     <>
       {' '}
-      <Link href="/gate" className="text-(--color-accent) underline underline-offset-2">
-        {t('enterAccessCode')}
+      <Link href="/gate" className="sm-hit inline-flex items-center text-(--color-ink) underline underline-offset-4">
+        <span className="sm-g-next">{t('enterAccessCode')}</span>
       </Link>
     </>
   );

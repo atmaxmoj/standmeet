@@ -80,7 +80,7 @@ test.describe('microsite lifecycle: staging → live → list → delete', () =>
       await gotoAdminSection(page, 'microsites');
       await page.waitForURL('**/admin/microsites', { timeout: 10_000 });
       await page.locator(`[data-testid="microsite-row-${SLUG}"]`)
-        .getByRole('link', { name: 'view live ↗' })
+        .getByRole('link', { name: /^view live/ })
         .click();
       await page.waitForURL(`**/p/${SLUG}`, { timeout: 10_000 });
       await expect(page.getByTestId('about-page')).toBeVisible({ timeout: 15_000 });

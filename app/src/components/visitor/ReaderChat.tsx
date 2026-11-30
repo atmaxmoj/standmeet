@@ -39,15 +39,19 @@ import { useEffect, useState } from 'react';
 import { pageDocContext } from '@standmeet/sdk-core';
 import { AgentWidget } from '@standmeet/sdk';
 
+import { useDockHeight } from '@/lib/visitor/use-dock-height';
+
 import styles from '@/components/visitor/ReaderChat.module.css';
 
 type DocCtx = { title: string; path: string; genre: string };
 
 export function ReaderChat() {
   const docContext = useReaderDocContext();
+  // Its height, for the consent sheet that stacks above the narrow bar.
+  const dock = useDockHeight();
   return (
-    <aside className={styles['chat']} data-testid="reader-chat">
-      <AgentWidget layout="inline" docContext={docContext} />
+    <aside ref={dock} className={styles['chat']} data-testid="reader-chat">
+      <AgentWidget layout="inline" compact docContext={docContext} />
     </aside>
   );
 }

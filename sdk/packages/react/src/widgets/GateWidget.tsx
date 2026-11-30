@@ -20,15 +20,16 @@ export function GateWidget({ label, sublabel }: GateWidgetProps): React.ReactEle
     <a
       href="/gate"
       data-testid="gate-widget"
-      className="group block border border-(--color-rule) hover:border-(--color-accent) transition-colors rounded-[3px] px-5 py-4 no-underline"
+      // A rule above, no box: side padding would start the words off the page's column line.
+      className="smw-gate-widget group block border-t border-(--color-rule) hover:border-(--color-ink) transition-colors py-4 no-underline"
     >
-      <div className="mono text-[10px] tracking-[0.22em] uppercase text-(--color-faint) group-hover:text-(--color-accent) transition-colors mb-1">
+      <div className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) group-hover:text-(--color-ink) transition-colors mb-1">
         {t('gateKicker')}
       </div>
-      <div className="font-serif text-(--color-ink) text-[18px] leading-[1.35]">
+      <div className="font-serif text-(--color-ink) smw-t-lead">
         {label ?? t('gateLabel')}
       </div>
-      <div className="mono text-[11px] text-(--color-muted) mt-1 group-hover:text-(--color-accent) transition-colors">
+      <div className="smc-g-next mono smw-t-meta text-(--color-muted) mt-1 group-hover:text-(--color-ink) transition-colors">
         {sublabel ?? t('gateSublabel')}
       </div>
     </a>

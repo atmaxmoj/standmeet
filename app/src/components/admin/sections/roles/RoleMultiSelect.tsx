@@ -35,14 +35,14 @@ export function RoleMultiSelect({
     onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   }, [value, onChange]);
   return (
-    <fieldset className="flex flex-col gap-1.5" data-testid={testid}>
-      <legend className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+    <fieldset className="flex flex-col gap-2" data-testid={testid}>
+      <legend className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {label}
       </legend>
       {options.length === 0 && (
-        <p className="mono text-[10.5px] text-(--color-faint) italic">{t('roleCreate.noneConfigured')}</p>
+        <p className="mono text-meta text-(--color-faint) italic">{t('roleCreate.noneConfigured')}</p>
       )}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <RoleMultiSelectChip
             key={o.id}
@@ -67,8 +67,9 @@ function RoleMultiSelectChip({
     <button
       type="button"
       onClick={onToggle}
+      aria-pressed={selected}
       data-testid={`role-multi-${option.label}`}
-      className={`mono text-[10.5px] tracking-[0.10em] uppercase px-2.5 py-1 border ${
+      className={`sm-hit mono text-meta tracking-[0.10em] uppercase px-3 py-1 border ${
         selected
           ? 'bg-(--color-ink) text-(--color-paper) border-(--color-ink)'
           : 'border-(--color-rule) text-(--color-muted) hover:border-(--color-ink)'

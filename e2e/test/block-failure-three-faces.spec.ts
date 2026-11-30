@@ -101,7 +101,7 @@ test.describe('failure has three faces', () => {
 
       const health = adminPage.getByTestId(`bundle-health-${BUNDLE}`);
       await expect(health, 'health is a state, not a toast').toBeVisible({ timeout: 10_000 });
-      await expect(health, 'it says how many failed').toContainText(/1 block failed/i);
+      await expect(health, 'it says how many failed').toContainText(/1 tool failed/i);
 
       const entry = health.getByTestId(`block-failure-${BROKEN_ID}`);
       await expect(entry, 'the entry names the block').toContainText('Acme Broken');

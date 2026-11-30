@@ -23,7 +23,6 @@ import type { APIRequestContext } from '@playwright/test';
 import { claim, login } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
-import { expectErrorToast } from '@/fixtures/toast';
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
 const WRONG = 'this-is-not-the-password';
@@ -77,7 +76,9 @@ test.describe('account · the current-password gate refuses, and nothing moves',
       await page.getByTestId('account-email-confirm').fill(TARGET_EMAIL);
       await page.getByTestId('account-email-save').click();
 
-      await expectErrorToast(page, /password/i);
+      // The refusal is said right under the current-password field (not in a toast).
+      await expect(page.getByText(/current password is wrong/i)).toBeVisible();
+      await expect(page.getByTestId('account-email-current-password')).toHaveAttribute('aria-invalid', 'true');
 
       const request = await playwright.request.newContext();
       const { csrf } = await login(request, OWNER.email, OWNER.password);
@@ -97,7 +98,9 @@ test.describe('account · the current-password gate refuses, and nothing moves',
       await page.getByTestId('account-password-confirm').fill(TARGET_PASSWORD);
       await page.getByTestId('account-password-save').click();
 
-      await expectErrorToast(page, /password/i);
+      // The refusal is said right under the current-password field (not in a toast).
+      await expect(page.getByText(/current password is wrong/i)).toBeVisible();
+      await expect(page.getByTestId('account-password-current')).toHaveAttribute('aria-invalid', 'true');
 
       const request = await playwright.request.newContext();
       // Login still works with the old password = the password was really not changed.

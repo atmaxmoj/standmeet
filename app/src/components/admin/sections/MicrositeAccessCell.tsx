@@ -10,12 +10,17 @@ import { Toggle } from '@/components/atoms/Toggle';
 import { useMicrosites, type MicrositeSummary } from '@/lib/admin/use-microsites';
 import { useAction } from '@/lib/ui/use-action';
 
+// P-switch: the name on the left, serif ink (the words are lowercase in the catalog); the switch
+// follows it.
+const SWITCH_NAME = 'font-serif text-small text-(--color-ink)';
+
+// Two columns, name then switch: each label is `contents`, so the two switches share one left edge.
 export function AccessCell({ page }: { page: MicrositeSummary }) {
   return (
-    <td className="px-4 py-3 mono text-[10px]">
+    <div className="mono text-meta grid grid-cols-[auto_auto] justify-start items-center gap-x-2 gap-y-2">
       <OpenWithoutCodeSwitch page={page} />
       <ByoaiToggle page={page} />
-    </td>
+    </div>
   );
 }
 
@@ -25,16 +30,17 @@ function OpenWithoutCodeSwitch({ page }: { page: MicrositeSummary }) {
   const run = useAction();
   const open = page.open_without_code === true;
   return (
-    <label className="flex items-center gap-2 text-(--color-ink)">
+    <label className="contents">
+      <span id={`microsite-without-code-${page.slug}-name`} className={SWITCH_NAME}>{t('openWithoutCode')}</span>
       <Toggle
         on={open}
         testid={`microsite-without-code-${page.slug}`}
-        label={t('openWithoutCode')}
-        onToggle={() => void run(() => setOpenWithoutCode(page.slug, !open), {
+        labelledBy={`microsite-without-code-${page.slug}-name`}
+        onToggle={() => run(() => setOpenWithoutCode(page.slug, !open), {
+          key: `open-without-code:${page.slug}`,
           success: t(open ? 'openToastOff' : 'openToastOn', { slug: page.slug }),
         })}
       />
-      <span aria-hidden>{t('openWithoutCode')}</span>
     </label>
   );
 }
@@ -53,31 +59,32 @@ function ByoaiToggle({ page }: { page: MicrositeSummary }) {
 function ByoaiVoid({ slug }: { slug: string }) {
   const t = useTranslations('adminPages.microsites');
   return (
-    <div className="text-(--color-faint) mt-1" data-testid={`microsite-byoai-void-${slug}`}>
+    <div className="col-span-2 text-(--color-faint)" data-testid={`microsite-byoai-void-${slug}`}>
       {t('byoaiVoid')}
     </div>
   );
 }
 
 // An iOS-style toggle switch (track + sliding knob), not a text pill: the owner asked for "那种能点
-// 的 iPhone 的" switch. Its accessible name (and the on/off state for tests) is the byoaiOn/byoaiOff
-// string, shown beside it too.
+// 的 iPhone 的" switch. Its accessible name is one fixed sentence (byoaiOn), shown beside it too;
+// aria-checked carries on/off, so the name never repeats the state.
 function ByoaiButton({ page }: { page: MicrositeSummary }) {
   const t = useTranslations('adminPages.microsites');
   const { setByoai } = useMicrosites();
   const run = useAction();
   const allow = page.allow_byoai === true;
   return (
-    <label className="flex items-center gap-2 mt-1.5 text-(--color-muted)">
+    <label className="contents">
+      <span id={`microsite-byoai-${page.slug}-name`} className={SWITCH_NAME}>{t('byoaiOn')}</span>
       <Toggle
         on={allow}
         testid={`microsite-byoai-${page.slug}`}
-        label={allow ? t('byoaiOn') : t('byoaiOff')}
-        onToggle={() => void run(() => setByoai(page.slug, !allow), {
+        labelledBy={`microsite-byoai-${page.slug}-name`}
+        onToggle={() => run(() => setByoai(page.slug, !allow), {
+          key: `byoai:${page.slug}`,
           success: t(allow ? 'byoaiToastOff' : 'byoaiToastOn', { slug: page.slug }),
         })}
       />
-      <span aria-hidden>{allow ? t('byoaiOn') : t('byoaiOff')}</span>
     </label>
   );
 }

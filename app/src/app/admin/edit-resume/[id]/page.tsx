@@ -8,6 +8,7 @@
 
 import { useParams } from 'next/navigation';
 
+import { LoadRegion } from '@/components/admin/ListPane';
 import { PuckComposer } from '@/components/admin/composer/PuckComposer';
 import { Skel } from '@/components/skeletons/Skel';
 import { useDraftDetail, type DraftContext } from '@/lib/admin/draft-detail';
@@ -20,13 +21,18 @@ export default function EditResumePage() {
   return <EditResumeBody model={model} context={context} error={error} />;
 }
 
+// The skeleton and the load error share one always-mounted live region (LoadRegion), so the error
+// is announced when it replaces the skeleton.
 function EditResumeBody({ model, context, error }: {
   model: DraftModel | null; context: DraftContext; error: string | null;
 }) {
-  const failed = error !== null;
-  return failed
-    ? <p data-testid="edit-resume-error" className="p-6 text-(--color-accent)">{error}</p>
-    : model === null
-      ? <div data-testid="edit-resume-loading" className="p-6"><Skel h="h-8" w="w-64" /></div>
-      : <PuckComposer model={model} context={context} />;
+  return model !== null && error === null
+    ? <PuckComposer model={model} context={context} />
+    : <LoadRegion><ResumeLoad error={error} /></LoadRegion>;
+}
+
+function ResumeLoad({ error }: { error: string | null }) {
+  return error === null
+    ? <div data-testid="edit-resume-loading" className="p-6"><Skel h="h-8" w="w-64" /></div>
+    : <p data-testid="edit-resume-error" className="p-6 text-(--color-accent)">{error}</p>;
 }

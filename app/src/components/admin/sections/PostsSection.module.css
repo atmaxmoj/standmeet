@@ -1,31 +1,37 @@
-/* PostsSection —— a composer card, the timeline's toolbar, then one ruled row per post. */
+/* PostsSection —— a composer, the timeline's toolbar, then one ruled row per post.
+   Everything starts on the content's first column line and ends on its last: no block has side
+   padding, blocks are separated by rules. Sizes are the type scale's; gaps are the spacing steps. */
 
-/* The composer reads as a place to write: a bordered card, the text first, its controls on a bar
-   along the bottom (who sees it on the left, image + post on the right). */
+/* The composer reads as a place to write: ruled above and below, the text first, its controls on a
+   bar along the bottom (who sees it on the left, image + post on the right). */
+/* Ruled below only: the page header's rule is directly above it. The rule is the textarea's only
+   boundary at rest, so it is muted, not --color-rule (MWG color: a field boundary ≥ 3:1). */
 .composer {
-  border: 1px solid var(--color-rule);
-  background: var(--color-surface);
-  border-radius: 2px;
-  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--color-muted);
+  margin-bottom: 2rem;
   transition: border-color 120ms ease;
 }
 
+/* The textarea drops its own outline (.body), so the composer carries the focus: a 2px ink rule,
+   the same contrast as a focus ring (MWG accessibility: a replacement focus indicator ≥ 3:1). */
 .composer:focus-within {
-  border-color: var(--color-muted);
+  border-bottom-width: 2px;
+  border-color: var(--color-ink);
+  margin-bottom: calc(2rem - 1px); /* the extra pixel of rule does not push the timeline down */
 }
 
 .body {
   display: block;
   width: 100%;
-  min-height: 5.5rem;
-  padding: 1rem 1.1rem 0.75rem;
+  min-height: 6rem;
+  padding: 1rem 0 0.75rem;
   background: transparent;
   border: 0;
   outline: none;
   resize: vertical;
   font-family: var(--font-serif);
-  font-size: 17px;
-  line-height: 1.55;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   color: var(--color-ink);
 }
 
@@ -38,64 +44,91 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  padding: 0.7rem 1.1rem;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 0;
   border-top: 1px dashed var(--color-rule);
 }
 
-.audience {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+/* One line of words and chips: inline, so it wraps like text and only the label that opens it has
+   an edge to place (on the column line). */
+.audience > * {
+  margin-right: 0.5rem;
+  vertical-align: middle;
 }
 
 .label {
-  margin-right: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
 
+/* inline-block: the role chips wrap as one unit, so the divider never opens a line alone. */
 .roles {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: 0.5rem;
+  display: inline-block;
   padding-left: 0.75rem;
   border-left: 1px solid var(--color-rule);
 }
 
+.roles > * {
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+/* The pool toggle is three columns wide (its label needs more than two) and the post button two
+   (one column cannot hold POST plus its reserved pending "…"), with the page gutter between, so
+   both start and end on column lines (the button ends on the last one). Fixed widths: neither grows
+   nor shrinks, so the chip never moves off its line. On a phone each takes three of the six columns. */
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--grid-gutter);
   margin-left: auto;
 }
 
+.actions > * {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.actions > :first-child { flex: 0 0 calc(3 * var(--grid-col) + 2 * var(--grid-gutter)); }
+.actions > :last-child { flex: 0 0 calc(2 * var(--grid-col) + var(--grid-gutter)); }
+
 .pool {
-  padding: 0.75rem 1.1rem 1rem;
+  padding: 0.75rem 0 1rem;
   border-top: 1px dashed var(--color-rule);
 }
 
-/* The timeline's own controls, set apart from the composer by the rule under them. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding-bottom: 0.9rem;
+  padding-bottom: 0.75rem;
   margin-bottom: 0.25rem;
   border-bottom: 1px solid var(--color-rule);
 }
 
+/* The search is three columns wide and ends on the last column line. */
 .search {
-  flex: 0 1 16rem;
+  flex: 0 1 calc(3 * var(--grid-col) + 2 * var(--grid-gutter));
   min-width: 12rem;
+}
+
+/* On a phone the search takes the full line under the filter. */
+@media (max-width: 639px) {
+  .search { flex-basis: 100%; }
+  /* The role chips wrap under the audience chips, so the divider would open a line alone. */
+  .roles { padding-left: 0; border-left: 0; }
+  /* The pool chip takes four of the six columns and POST the last two, so both start and end on a
+     column line (at 390: 233.3 + 16 + 108.7 = 358); four columns hold the chip's whole label and its
+     ▾ when open, even at 320. */
+  .actions { flex-basis: 100%; margin-left: 0; }
+  .actions > :first-child { flex: 0 0 calc(4 * var(--grid-col) + 3 * var(--grid-gutter)); }
+  .actions > :last-child { flex: 0 0 calc(2 * var(--grid-col) + var(--grid-gutter)); }
 }
 
 .list {
@@ -112,35 +145,33 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.9rem;
-  margin-bottom: 0.55rem;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
 
 .badge {
-  color: var(--color-accent);
+  color: var(--color-muted);
 }
 
-/* Present but quiet until the row is in hand (hover, or keyboard focus inside it). */
+.rowActions > * {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+/* Row actions stay at full strength at rest: no faded-then-revealed state. */
 .rowActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
   margin-left: auto;
-  opacity: 0.55;
-  transition: opacity 120ms ease;
 }
 
-.row:hover .rowActions,
-.row:focus-within .rowActions {
-  opacity: 1;
-}
-
+/* A post is prose: seven columns at most, so a line stays readable on a wide window. */
 .text {
+  max-width: min(100%, calc(7 * var(--grid-col) + 6 * var(--grid-gutter)));
   font-family: var(--font-serif);
   color: var(--color-ink);
 }

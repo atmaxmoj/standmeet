@@ -128,7 +128,11 @@ test.describe('换人窗口同名 START 续聊,不清空不重置', () => {
       // original session.
       await page.getByTestId('session-strip-switch-name').click();
       await expect(page.getByTestId('visitor-name-overlay')).toBeVisible({ timeout: 5_000 });
+      // A stray click outside the card does nothing now (the dialog's backdrop never discards the
+      // visitor's choice); Esc is the way out.
       await page.getByTestId('visitor-name-overlay').click({ position: { x: 5, y: 5 } });
+      await expect(page.getByTestId('visitor-name-input')).toBeVisible();
+      await page.keyboard.press('Escape');
 
       await expect(page.getByTestId('visitor-name-input')).toHaveCount(0, { timeout: 5_000 });
       await expect(page.getByText(QUESTION)).toBeVisible();

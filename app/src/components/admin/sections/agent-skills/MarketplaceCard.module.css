@@ -1,45 +1,51 @@
-/* The card fills its grid cell, and the footer sits pinned to the bottom via
-   margin-top:auto — so every `INSTALL` button in a row lines up on the same
-   baseline. Previously card height was driven by blurb length, so two cards in
-   the same row could differ 5x in height, with four INSTALL buttons landing at
-   y=484 / 464 / 680 / 875 — scanning for "what can I install" meant chasing a
-   jagged line (UX-54). */
+/* A marketplace result is a row on the window grid, not a card: a subgrid of the section's tracks
+   under a hairline. Its name starts on the first column line in every row and its INSTALL button
+   ends on the last one, so scanning "what can I install" runs down one straight edge (UX-54 asked
+   for the buttons to line up; a row per result gives that without pinning footers).
+   No box: a box's side padding would start the words off the column line.
+   Type: 12 / 14 / 20 only. Spacing: 4 / 8 / 12 / 16 only. */
+.card,
+.head,
+.foot {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
 .card {
-  border: 1px solid var(--color-rule);
-  border-radius: 3px;
-  padding: 14px 16px;
-  background: color-mix(in oklab, var(--color-surface) 30%, transparent);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  row-gap: 8px;
+  padding-block: 16px;
+  border-top: 1px solid var(--color-rule);
 }
 
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 6px;
+.card > *,
+.head > *,
+.foot > * {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
-.titleRow {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
+/* The name and its source mark are placed by `.head`'s tracks, not by this wrapper. */
+.titleRow { display: contents; }
 
 .name {
+  grid-column: 1 / -1;
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
   font-weight: 500;
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mpGithub,
 .mpSkillsmp {
+  grid-column: span 3;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -47,9 +53,12 @@
 .mpGithub { color: var(--color-muted); }
 .mpSkillsmp { color: var(--color-violet, var(--color-accent)); }
 
-.stars {
+.head > .stars {
+  grid-column: span 3 / -1;
+  justify-self: end;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--color-faint);
   white-space: nowrap;
 }
@@ -58,15 +67,15 @@
    one-line description** — some skills paste their raw prompt straight into
    `description` (`TRIGGER — read BEFORE opening the target file…`, roughly 1000
    characters of machine instructions). We can't change the frontmatter in
-   someone else's repo, but we can stop it from dictating this card's height.
+   someone else's repo, but we can stop it from dictating this row's height.
    `line-clamp` provides its own ellipsis, so the cut carries a "there's more"
    signal — it's not a hard truncation (same idea as check-peek-signals-more). */
 .blurb {
   font-family: var(--font-serif);
-  font-size: 13.5px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--color-muted);
-  margin: 0 0 10px;
-  line-height: 1.45;
+  margin: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -74,49 +83,52 @@
   overflow: hidden;
 }
 
-.foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in oklab, var(--color-rule) 60%, transparent);
-  margin-top: auto;
-}
-
-.author {
+.foot > .author {
+  grid-column: span 4;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--color-faint);
   letter-spacing: 0.04em;
 }
 
+.foot > .installedPill,
+.foot > .installBtn {
+  grid-column: span 2 / -1;
+  justify-self: end;
+}
+
 .installedPill {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
 
-.installBtn {
-  background: var(--color-ink);
-  border: 1px solid var(--color-ink);
-  border-radius: 2px;
-  color: var(--color-paper);
-  cursor: pointer;
-  padding: 4px 10px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.installBtn:disabled { opacity: 0.6; cursor: progress; }
+/* .installBtn only places the button; its look is the shared .sm-btn-outline (a row action, repeated on
+   every result: outline, so no row claims to be the screen's one primary). */
 
 .missing {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--color-accent);
-  margin-top: 8px;
   letter-spacing: 0.04em;
+}
+
+/* From 640 the name shares its line with the source mark and the stars. */
+@media (min-width: 640px) {
+  .head > .titleRow > .name { grid-column: span 6; }
+  .foot > .author { grid-column: span 8; }
+}
+
+/* From 1024 (ten tracks): name 5, source mark 3, stars in the last two; the blurb keeps a
+   seven-track measure. */
+@media (min-width: 1024px) {
+  .head > .titleRow > .name { grid-column: span 5; }
+  .head > .stars { grid-column: span 2 / -1; }
+  .blurb { grid-column: span 7; }
+  .foot > .author { grid-column: span 7; }
 }

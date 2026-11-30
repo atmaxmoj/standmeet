@@ -1,6 +1,6 @@
-/* AgentSkillsSection styles —— tab bar + shared card padding. Bulk of
-   per-card layout lives in InstalledCard.module.css / MarketplaceCard.module.css
-   so tab bodies stay declarative. */
+/* AgentSkillsSection styles —— the tab bar in the section header. Per-row layout lives in
+   MarketplaceCard.module.css, the tab body in MarketplaceTab.module.css.
+   Type 12, spacing 4 / 12: on the scale. */
 
 .tabs {
   display: flex;
@@ -12,9 +12,10 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  padding: 6px 12px;
+  padding: 4px 12px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -25,3 +26,5 @@
   color: var(--color-ink);
   border-bottom-color: var(--color-accent);
 }
+
+@media (pointer: coarse) { .tabBtn, .tabBtnActive { min-height: 44px; } }

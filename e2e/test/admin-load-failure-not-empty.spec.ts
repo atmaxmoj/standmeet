@@ -57,12 +57,12 @@ test.describe('admin · a failed load must not render as an authoritative empty'
 
   test('code corpus: a 500 does not become “(role grants nothing)”', corpusLoadFailure);
   test('code corpus: a 500 surfaces to the owner', corpusLoadFailureIsVisible);
-  test('dashboard: a 500 does not become “0 sent”', dashboardCountLoadFailure);
+  test('dashboard: a 500 on a count does not become a statement about the instance', dashboardCountLoadFailure);
   test('session: a 500 on /me does not become “you are signed out”', meFailureIsNotSignedOut);
   test('session: a 401 on /me still sends the owner to /login', meUnauthedStillRedirects);
   test('a failed load speaks English, not HTTP', failureSpeaksEnglish);
   test('the shell stops calling itself live while the instance is not answering', liveDotTracksReachability);
-  test('dashboard: a load still in flight does not become “nothing new in 14d”',
+  test('dashboard: a load still in flight does not become a verdict',
     dashboardInFlightIsNotZero);
   test('system: usage still in flight does not become “no owner-key LLM calls”',
     usageInFlightIsNotZero);
@@ -334,48 +334,30 @@ async function dashboardInFlightIsNotZero({ adminPage }: { adminPage: Page }): P
   // could read it off the old document mid-teardown, timing out with "not found" — that kind of
   // red looks just like a real defect but is actually a timing issue.
   await expect(adminPage.getByTestId('dashboard')).toBeVisible({ timeout: 15_000 });
-  // `.first()`: "loading…" appears in more than one place while loading (once in the title, once
-  // in the sidebar rail), and in strict mode `getByText` fails outright on "matched 2 elements"
-  // ([[read-the-failure-before-theorising]]).
-  await expect(
-    adminPage.getByText(/loading…/).first(),
-    'this case only means anything while the load is in flight',
-  ).toBeVisible({ timeout: 10_000 });
 
-  // Fetch the text and check it explicitly — `.not.toContainText` passes trivially while the
-  // element hasn't even appeared yet ([[negated-assertion-passes-while-absent]]).
-  const kpis = (await adminPage.getByTestId('dashboard-kpis').innerText()).trim();
-  const pulse = (await adminPage.getByTestId('dash-corpus-pulse').innerText()).trim();
-  expect(
-    kpis, `KPI 行还在加载,却已经说出 "${kpis.replace(/\n/gu, ' / ')}"`,
-  ).not.toMatch(/↑ 0 total|at zero/u);
-  // Only assert the **verdict** and the **total** — don't scan the whole card for `^0`: the
-  // sparkline's y-axis already has a `0` tick on its own, and a red on that version was really my
-  // regex eating the axis label, not the product saying zero again
-  // ([[read-the-failure-before-theorising]]).
-  expect(
-    pulse, `pulse 卡还在加载,却已经说出 "${pulse.replace(/\n/gu, ' / ')}"`,
-  ).not.toMatch(/nothing new in 14d/u);
-  expect(
-    pulse, `总数还没到就该是一个横杠，而这里是 "${pulse.replace(/\n/gu, ' / ')}"`,
-  ).toMatch(/—\s*\n?\s*entries · total/u);
+  // The page's one verdict sentence — who can ask, or how many steps are left — is grown from the
+  // numbers. While they are still on the way it is a dash: it says nothing rather than a sentence
+  // about zero. The request is held (proved above), so this is the in-flight frame.
+  // Every sentence under it (who can ask, the steps, "waiting on you" and its "nothing is
+  // waiting") is rendered from the same loaded numbers and is not on the page yet; the release
+  // below is what proves they arrive.
+  const verdict = adminPage.getByTestId('today-verdict');
   await expect(
-    adminPage.getByTestId('pulse-verdict'), '还不知道就别下结论',
-  ).toHaveCount(0);
-  // "needs your hand" is the single line on this screen most likely to be taken at face value:
-  // when it says "nothing needs your attention", the owner really will stop paying attention.
-  // While loading, it doesn't know anything yet, and it must not reach that conclusion.
-  const needs = (await adminPage.getByTestId('needs-hand').innerText()).trim();
-  expect(
-    needs, `还在加载就替 owner 判了「没事」："${needs.replace(/\n/gu, ' / ')}"`,
-  ).not.toMatch(/nothing pending/iu);
+    verdict, '还不知道就别下结论 —— 数没到，结论只能是一个横杠',
+  ).toHaveText('—', { timeout: 10_000 });
 
-  // The other end: after release it must show the real numbers. Without this half, "render
-  // everything as —" would also fool all the assertions above.
+  // The other end: after release it must say the real thing. Without this half, "render
+  // everything as —" would also fool the assertion above.
   probe.release();
   await expect(
-    adminPage.getByTestId('kpi-entries'), '数据到了就得报出来,不能一直挂着 —',
-  ).toContainText(/\d/u, { timeout: 15_000 });
+    verdict, '数据到了就得把话说出来,不能一直挂着 —',
+  ).toHaveText(/[A-Za-z]/u, { timeout: 15_000 });
+  // "waiting on you" is the single line on this screen most likely to be taken at face value:
+  // when it says nothing needs attention, the owner really will stop paying attention. It is
+  // spoken once the numbers are in.
+  await expect(
+    adminPage.getByTestId('needs-hand'), '数到了，「等你处理」这一块就得出现',
+  ).toBeVisible({ timeout: 15_000 });
 }
 
 // usageInFlightIsNotZero — a neighbor of F-L-52 (found in the same sweep).
@@ -446,10 +428,21 @@ async function corpusLoadFailure({ adminPage }: { adminPage: Page }): Promise<vo
   fail(adminPage, '**/api/admin/codes/*/denials');
   await gotoAdminSection(adminPage, 'codes');
   await expect(adminPage.getByTestId('code-list')).toBeVisible({ timeout: 10_000 });
+  await openCardMore(adminPage);
+  // Wait for the card's own answer to the failed fetch first, so the "not a lie" check below can
+  // actually fail (before this, the piece was never on screen, so the count was 0 either way).
+  await expect(adminPage.getByTestId('code-corpus-error-LOADFAIL-001')).toBeVisible({ timeout: 10_000 });
   await expect(
     adminPage.getByText(GRANTS_NOTHING),
     'the fetch failed — claiming the role grants nothing is a lie, and one the owner would trust',
   ).toHaveCount(0);
+}
+
+// openCardMore — the code's corpus piece sits in the card's "more" disclosure, and the card is
+// opened by its row's code toggle (each code is one row).
+async function openCardMore(page: Page): Promise<void> {
+  await page.getByTestId('code-row-LOADFAIL-001').getByRole('button', { name: 'LOADFAIL-001', exact: true }).click();
+  await page.getByTestId('code-card-LOADFAIL-001').getByText(/^more ·/).click();
 }
 
 // corpusLoadFailureIsVisible — merely "not lying" isn't enough: the owner has to know this
@@ -459,23 +452,28 @@ async function corpusLoadFailureIsVisible({ adminPage }: { adminPage: Page }): P
   fail(adminPage, '**/api/admin/codes/*/denials');
   await gotoAdminSection(adminPage, 'codes');
   await expect(adminPage.getByTestId('code-list')).toBeVisible({ timeout: 10_000 });
+  await openCardMore(adminPage);
   await expect(
     adminPage.getByText(/couldn’t load|could not load/i).first(),
     'the owner must be told this control failed to load',
   ).toBeVisible({ timeout: 10_000 });
 }
 
-// dashboardCountLoadFailure — the second spot in the same class. The actual swallow lives in
-// `dashboard-fetch.ts`'s `if (!res.ok) return 0`: the 500 is never thrown at all, the component's
-// catch never sees it, and "0 sent" gets printed just like that.
+// dashboardCountLoadFailure — the second spot in the same class: a count the dashboard reads
+// comes back 500. The page says who can ask from the number of live codes; a failed count read as
+// zero would print "no codes out" on an instance that has one (this one does: LOADFAIL-001).
 //
-// Asserts **the good outcome** ('—' = didn't load), not "isn't equal to 0" — the latter is
-// satisfied before the fetch even returns, and would flip green instantly while the bug is still
-// present (that's exactly what the first version of this case did). '—' is only produced by the
-// error state; loading shows '…'.
+// (History: this case used to pin the applications count on the dashboard's jobs panel, where
+// `if (!res.ok) return 0` printed "0 sent". The jobs panel left the dashboard in the admin
+// redesign; the rule is the same and is pinned on a count the page still reads.)
+//
+// Asserts **the good outcome** — the failure is shown and the verdict stays a dash — not "isn't
+// equal to 0": the latter is satisfied before the fetch even returns, and would flip green
+// instantly while the bug is still present (that's exactly what the first version of this case
+// did).
 async function dashboardCountLoadFailure({ adminPage }: { adminPage: Page }): Promise<void> {
   let intercepted = 0;
-  await adminPage.route(/\/api\/admin\/applications/, (route) => {
+  await adminPage.route(/\/api\/admin\/codes\/counts/, (route) => {
     intercepted += 1;
     return route.fulfill({
       status: 500, contentType: 'application/json',
@@ -497,12 +495,16 @@ async function dashboardCountLoadFailure({ adminPage }: { adminPage: Page }): Pr
   // happened with the first version of this case: it thought it was testing error-swallowing, but
   // it was really testing "this instance happens to have 0 applications".
   await expect.poll(() => intercepted, {
-    message: 'the applications GET must actually be intercepted — otherwise this asserts nothing',
+    message: 'the code-counts GET must actually be intercepted — otherwise this asserts nothing',
   }).toBeGreaterThan(0);
   await expect(
-    adminPage.getByTestId('dash-applications-sent'),
-    'a failed count must read as unknown (—), never as a confident zero',
-  ).toHaveText('—', { timeout: 10_000 });
+    adminPage.getByTestId('dashboard-error'),
+    'the owner must be told the page could not read its numbers',
+  ).toBeVisible({ timeout: 10_000 });
+  await expect(
+    adminPage.getByTestId('today-verdict'),
+    'a failed count must read as unknown (—), never as a confident sentence about zero codes',
+  ).toHaveText('—');
 }
 
 // initOwner — must **genuinely issue a code**: without a code there's no corpus card, and case 1

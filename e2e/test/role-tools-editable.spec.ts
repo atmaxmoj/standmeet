@@ -31,6 +31,7 @@ import { seedPublicWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
 import { gotoAdminSection } from '@/fixtures/navigate';
+import { openRole } from '@/fixtures/roles';
 
 const OWNER = {
   email: 'roletools@example.com',
@@ -59,6 +60,7 @@ test.describe('F-D-9 · a role’s tool grants stay editable after it exists', (
     async ({ adminPage }) => {
       await gotoAdminSection(adminPage, 'roles');
       await adminPage.waitForURL('**/admin/roles', { timeout: 10_000 });
+      await openRole(adminPage, 'invited');
 
       // Red is right here: this control doesn't exist on the card at all — both lists
       // lock up after creation.
@@ -83,8 +85,9 @@ test.describe('F-D-9 · a role’s tool grants stay editable after it exists', (
       // clickable". That cell was already on the card (the read-only `N servers`), so
       // this reuses it rather than inventing a new testid.
       await adminPage.reload();
+      await openRole(adminPage, 'invited');
       await expect(invitedCard(adminPage).getByTestId('role-meta-mcp'),
-        'the card reports the server it was just given').toHaveText('1 servers');
+        'the card reports the server it was just given').toHaveText('1 tools');
     });
 });
 

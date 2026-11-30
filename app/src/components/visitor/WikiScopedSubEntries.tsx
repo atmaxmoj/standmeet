@@ -27,14 +27,14 @@ export function WikiScopedSubEntries({ slug, initial }: { slug: string; initial:
   return nodes.length > 0 ? (
     <div className="mt-12" data-testid="wiki-subentries">
       <div className="smallcaps mb-3">{t('wiki.subEntries')}</div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 list-none p-0 m-0">
+      <ul className="grid grid-cols-1 sm:grid-cols-8 gap-x-(--grid-gutter) gap-y-2 list-none p-0 m-0">
         {nodes.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} className="sm:col-span-4 min-w-0">
             <Link
               href={href({ genre: 'wiki', path: c.path })}
-              className="reading text-(--color-ink) hover:text-(--color-accent) text-[15px]"
+              className="sm-hit inline-flex items-center font-serif text-body text-(--color-ink) hover:underline underline-offset-4"
             >
-              {c.title} <span className="text-(--color-faint)">→</span>
+              <span className="sm-g-next">{c.title}</span>
             </Link>
           </li>
         ))}

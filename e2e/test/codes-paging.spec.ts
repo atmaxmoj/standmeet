@@ -68,6 +68,8 @@ test.describe('admin · codes page on the server', () => {
       SELECT ac.id, 'member-' || g, now() - g * interval '1 minute'
       FROM access_codes ac, generate_series(1, 55) g WHERE ac.code = '${code}'`);
     await gotoAdminSection(page, 'codes');
+    // A code is a collapsed row; its code is the toggle that opens the card holding "who has used it".
+    await page.getByTestId(`code-row-${code}`).getByRole('button', { name: code, exact: true }).click();
     await page.getByTestId(`members-toggle-${code}`).click();
     const list = page.getByTestId(`members-list-${code}`);
     await expect(list).toContainText('member-1');

@@ -5,7 +5,7 @@
 import { useTranslations } from 'next-intl';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { SecretInput } from '@/components/atoms/SecretInput';
 import { Field } from '@/components/auth/Field';
@@ -14,90 +14,132 @@ import { TurnstileWidget } from '@/components/auth/TurnstileWidget';
 import { sessionStore } from '@/lib/admin/use-admin-session';
 import { useCaptchaSiteKey } from '@/lib/auth/use-captcha-site-key';
 import { useLoginForm } from '@/lib/auth/use-login-form';
+import { usePendingSubmit } from '@/lib/ui/use-pending';
+
+// The submit button is never greyed to stop a submit: pressing it with the check unfinished says so.
+// The check sits below the error line, so the sentence points down at it.
+const CAPTCHA_ERROR: Record<string, string | null> = { true: 'login.finishCheck', false: null };
 
 export function LoginForm() {
   const router = useRouter();
   const form = useLoginForm();
   const captcha = useCaptchaSiteKey();
-  const onSubmit = useSubmitHandler(form, router);
-  return <LoginShell form={form} captcha={captcha} onSubmit={onSubmit} />;
+  const [localError, setLocalError] = useState<string | null | undefined>(null);
+  const pending = captchaPending(captcha.siteKey, form.captchaToken);
+  // usePendingSubmit ignores a repeat press while the sign-in runs; the button is never disabled.
+  const { onSubmit } = usePendingSubmit(useSubmitHandler(form, router, pending, () => setLocalError(CAPTCHA_ERROR[String(pending)])));
+  const error = useErrorSentence(form.error ?? localError, captcha.siteKey);
+  return <LoginShell form={form} captcha={captcha} onSubmit={onSubmit} error={error} />;
+}
+
+// With the human check on the page, the over-limit answer points at it (the server says the same).
+const WITH_CHECK: Record<string, string> = { 'errors.tooMany': 'errors.tooManyCheck' };
+
+function shownKey(key: string, siteKey: string): string {
+  return siteKey === '' ? key : (WITH_CHECK[key] ?? key);
+}
+
+// The hook's message key (under `auth`) → the sentence, in the page's language (Nielsen 9).
+function useErrorSentence(key: string | null | undefined, siteKey: string): string | null {
+  const t = useTranslations('auth');
+  return key ? t(shownKey(key, siteKey)) : null;
 }
 
 function useSubmitHandler(
   form: ReturnType<typeof useLoginForm>, router: AppRouterInstance,
-): (e: React.FormEvent) => Promise<void> {
-  return useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    const result = await form.submit();
+  pending: boolean, sayCaptcha: () => void,
+): () => Promise<void> {
+  return useCallback(async () => {
+    sayCaptcha();
+    const result = pending ? null : await form.submit();
     result && enterAfterLogin(router);
-  }, [form, router]);
+  }, [form, router, pending, sayCaptcha]);
 }
 
 interface ShellProps {
   form: ReturnType<typeof useLoginForm>;
   captcha: ReturnType<typeof useCaptchaSiteKey>;
   onSubmit: (e: React.FormEvent) => Promise<void> | void;
+  error: string | null | undefined;
 }
 
-function LoginShell({ form, captcha, onSubmit }: ShellProps) {
+const ERROR_ID = 'login-error';
+
+function LoginShell({ form, captcha, onSubmit, error }: ShellProps) {
   const t = useTranslations('auth.login');
   return (
-    <section className="rise max-w-[480px]">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-3">
+    <section className="rise">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-3">
         {t('eyebrow')}
       </div>
-      <h1 className="font-serif text-(--color-ink) text-[clamp(38px,5vw,56px)] font-normal tracking-[-0.02em] leading-none">
-        {t('headingA')}<br />{t('headingB')}<span className="text-(--color-accent)">.</span>
+      <h1 className="font-serif text-(--color-ink) text-display font-normal tracking-[-0.02em]">
+        {t('headingA')}<br />{t('headingB')}<span className="text-(--color-ink)">.</span>
       </h1>
-      <p className="reading italic text-(--color-muted) mt-4 text-lg leading-relaxed">
+      <p className="font-serif italic text-(--color-muted) mt-4 text-lead">
         {t('lede')}
       </p>
-      <LoginFormBody form={form} captcha={captcha} onSubmit={onSubmit} />
+      <LoginFormBody form={form} captcha={captcha} onSubmit={onSubmit} error={error} />
       <a
         href="/recover"
         data-testid="recover-link"
-        className="mono text-[11px] tracking-[0.06em] text-(--color-muted) hover:text-(--color-ink) mt-6 inline-block"
+        className="mono text-meta tracking-[0.06em] text-(--color-muted) hover:text-(--color-ink) mt-6 sm-hit inline-flex items-center"
       >
-        {t('recoverLink')}
+        <span className="sm-g-next">{t('recoverLink')}</span>
       </a>
     </section>
   );
 }
 
-function LoginFormBody({ form, captcha, onSubmit }: ShellProps) {
+function LoginFormBody({ form, captcha, onSubmit, error }: ShellProps) {
+  const t = useTranslations('auth.login');
+  const invalid = Boolean(error);
   return (
-    <form onSubmit={onSubmit} className="mt-10 space-y-5">
-      <Field label="email">
+    <form onSubmit={onSubmit} className="mt-12 space-y-5">
+      <Field label={t('email')}>
         <input
           type="email"
           value={form.email}
           onChange={(e) => form.setEmail(e.target.value)}
           placeholder="you@example.com"
-          disabled={form.busy}
+          readOnly={form.busy}
           data-testid="email"
           autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? ERROR_ID : undefined}
           className="sm-field-input"
         />
       </Field>
-      <PasswordField form={form} />
-      <FormError message={form.error} />
-      {captcha.siteKey ? (
-        <TurnstileWidget siteKey={captcha.siteKey} onToken={form.setCaptchaToken} />
-      ) : null}
-      <SubmitRow form={form} captcha={captcha} />
+      <PasswordField form={form} invalid={invalid} />
+      <FormError message={error} />
+      <CaptchaSlot siteKey={captcha.siteKey} onToken={form.setCaptchaToken} />
+      <SubmitRow busy={form.busy} />
     </form>
   );
 }
 
-function PasswordField({ form }: { form: ReturnType<typeof useLoginForm> }) {
+function CaptchaSlot({ siteKey, onToken }: { siteKey: string; onToken: (v: string) => void }) {
+  return siteKey ? <TurnstileWidget siteKey={siteKey} onToken={onToken} /> : null;
+}
+
+// A failed sign-in names neither field, so both carry the flag and point at the one error line.
+const DESCRIBED_BY: Record<string, string | undefined> = { true: ERROR_ID, false: undefined };
+
+function PasswordField({ form, invalid }: { form: ReturnType<typeof useLoginForm>; invalid: boolean }) {
+  const t = useTranslations('auth.login');
   return (
-    <Field label="password">
+    <Field label={t('password')} htmlFor="login-password">
       <SecretInput
+        id="login-password"
         testid="password"
         value={form.password}
         onChange={form.setPassword}
+        invalid={invalid}
+        describedBy={DESCRIBED_BY[String(invalid)]}
         placeholder="••••••••••••"
-        disabled={form.busy}
+        readOnly={form.busy}
         autoComplete="current-password"
         className="sm-field-input"
       />
@@ -105,26 +147,25 @@ function PasswordField({ form }: { form: ReturnType<typeof useLoginForm> }) {
   );
 }
 
-function SubmitRow({
-  form, captcha,
-}: { form: ReturnType<typeof useLoginForm>; captcha: ReturnType<typeof useCaptchaSiteKey> }) {
-  const disabled = submitDisabled(form.busy, captcha.siteKey, form.captchaToken);
+function SubmitRow({ busy }: { busy: boolean }) {
+  const t = useTranslations('auth.login');
   return (
     <div className="flex items-baseline justify-end pt-2">
       <button
         type="submit"
-        disabled={disabled}
+        aria-busy={busy || undefined}
         data-testid="submit"
-        className="mono text-xs tracking-widest uppercase text-(--color-paper) bg-(--color-ink) px-4 py-2.5 disabled:opacity-40"
+        className="sm-pending sm-hit mono text-meta tracking-widest uppercase text-(--color-paper) bg-(--color-ink) px-4 py-3"
       >
-        {form.busy ? 'authenticating…' : 'sign in ↵'}
+        {/* Same words while it works (settled rule); aria-busy + sm-pending carry it, never disabled. */}
+        <span className="sm-g-enter">{t('submit')}</span>
       </button>
     </div>
   );
 }
 
-function submitDisabled(busy: boolean, siteKey: string, captchaToken: string): boolean {
-  return busy || (siteKey !== '' && captchaToken === '');
+function captchaPending(siteKey: string, captchaToken: string): boolean {
+  return siteKey !== '' && captchaToken === '';
 }
 
 // enterAfterLogin — must reset sessionStore before routing on after a
@@ -148,10 +189,13 @@ function afterLoginPath(): string {
   return next && /^\/[^/]/.test(next) ? next : '/admin';
 }
 
-function FormError({ message }: { message: string | null }) {
-  return message ? (
-    <div className="mono text-[11px] tracking-[0.06em] text-(--color-accent)" data-testid="error">
-      {message}
+// One polite live region that is always in the page; only its text changes, so the error is read.
+// sm-status-line-2 reserves two lines (the longest error wraps), so SIGN IN does not move when an
+// error appears.
+function FormError({ message }: { message: string | null | undefined }) {
+  return (
+    <div role="status" id={ERROR_ID} className="sm-status-line-2 mono text-meta tracking-[0.06em] text-(--color-accent)">
+      {message ? <span data-testid="error">{message}</span> : null}
     </div>
-  ) : null;
+  );
 }

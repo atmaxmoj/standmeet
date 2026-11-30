@@ -93,13 +93,13 @@ async function inheritsByDefault({ playwright }: Ctx): Promise<void> {
 // reload.
 async function narrowsFromThePanel({ adminPage, playwright }: Ctx & PageCtx): Promise<void> {
   await gotoAdminSection(adminPage, 'codes');
-  const box = adminPage.getByTestId('code-corpus-SYNC-ALL');
-  await expect(box).toBeVisible({ timeout: 10_000 });
-  await expect(box, 'the role grant is shown for comparison').toContainText('subjectivity://**');
+  const box = await openCorpusBox(adminPage, 'SYNC-ALL');
+  // The whole-kind glob `subjectivity://**` reads as "all of how I think".
+  await expect(box, 'the role grant is shown for comparison').toContainText(/all of how I think|subjectivity:\/\/\*\*/);
 
   await box.getByTestId('code-corpus-denied-SYNC-ALL').fill('subjectivity://cv');
   await box.getByTestId('code-corpus-save-SYNC-ALL').click();
-  await expect(adminPage.getByText(/corpus narrowed for SYNC-ALL/i)).toBeVisible();
+  await expect(adminPage.getByTestId('toast-success').getByText(/What SYNC-ALL can read is narrowed/i)).toBeVisible();
 
   const request = await playwright.request.newContext();
   const read = await syncRead(request, await syncSession(request, OWNER), 'cv');
@@ -108,10 +108,21 @@ async function narrowsFromThePanel({ adminPage, playwright }: Ctx & PageCtx): Pr
 
   await adminPage.reload();
   await gotoAdminSection(adminPage, 'codes');
+  await openCorpusBox(adminPage, 'SYNC-ALL');
   await expect(
     adminPage.getByTestId('code-corpus-denied-SYNC-ALL'),
     'what the owner saved is what the box reads back',
   ).toHaveValue('subjectivity://cv');
+}
+
+// openCorpusBox -- a code is a collapsed row whose code is the toggle that opens its card; what the
+// code can read sits under the card's "more" disclosure.
+async function openCorpusBox(page: Page, code: string) {
+  await page.getByTestId(`code-row-${code}`).getByRole('button', { name: code, exact: true }).click();
+  await page.getByTestId(`code-card-${code}`).locator('summary', { hasText: /^more/ }).click();
+  const box = page.getByTestId(`code-corpus-${code}`);
+  await expect(box).toBeVisible({ timeout: 10_000 });
+  return box;
 }
 
 // codeNarrows -- the core case: the role grants subjectivity://**, this code takes back

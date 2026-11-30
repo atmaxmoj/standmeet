@@ -322,6 +322,38 @@ function transcribeResult(ok: boolean, body: unknown): TranscribeResult {
     : { ok: false, code: typeof err['code'] === 'string' ? err['code'] : 'network' };
 }
 
+// ModelList —— the provider's model ids, or the server's error code saying why it has none
+// (no_model_list: Anthropic exposes no list; models_forbidden: a wrong key; provider_unreachable …).
+// The code, not the server's English sentence: the panel words it in the page's language.
+export type ModelList = { ok: true; models: string[] } | { ok: false; code: string };
+
+const ModelListSchema = z.object({ models: z.array(z.string()) });
+const ErrorCodeSchema = z.object({ error: z.object({ code: z.string() }) });
+
+// listProviderModels —— POST /inference/models, the same public, no-auth proxy the /gate's BYOAI
+// form uses: the key travels with the request and is never stored by the server.
+export async function listProviderModels(
+  input: { provider: string; endpoint: string; key: string },
+): Promise<ModelList> {
+  try {
+    const res = await fetch(`${chatBaseURL()}/api/v1/inference/models`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    return modelList(res.ok, body);
+  } catch {
+    return { ok: false, code: 'network' };
+  }
+}
+
+function modelList(ok: boolean, body: unknown): ModelList {
+  const list = ModelListSchema.safeParse(body);
+  const err = ErrorCodeSchema.safeParse(body);
+  return ok && list.success
+    ? { ok: true, models: list.data.models }
+    : { ok: false, code: err.success ? err.data.error.code : 'unknown' };
+}
+
 // isRecordValue —— narrows res.json()'s unknown down to a Record (avoids an
 // `as` assertion, satisfies eslint consistent-type-assertions).
 function isRecordValue(v: unknown): v is Record<string, unknown> {

@@ -66,9 +66,10 @@ const FOLLOWUP_LABEL_KEY: Record<string, string> = {
   cold: 'applications.followupCold',
 };
 
-// openedStamp —— "YYYY-MM-DD HH:MM" of the first open, or '' when nobody has opened it (1.1.c).
-export function openedStamp(iso: string | null): string {
-  return iso === null ? '' : iso.slice(0, 16).replace('T', ' ');
+// openedStamp —— the first open's date and time in the page's locale (`minute`, lib/ui/use-stamp),
+// or '' when nobody has opened it (1.1.c).
+export function openedStamp(iso: string | null, minute: (iso: string) => string): string {
+  return iso === null ? '' : minute(iso);
 }
 
 // submissionLabel —— returns an unrecognized value as-is. Better for the owner to see an unfamiliar string than for it to be labeled as some specific status.
@@ -88,6 +89,8 @@ export interface Application {
   state: string;
   // outcome —— what came of it (none until the owner records something).
   outcome: string;
+  // followup —— 'due' | 'cold' | '' (the row's own state; the detail carries no date).
+  followup: string;
   method: string;
   contact: string;
   notes: string;

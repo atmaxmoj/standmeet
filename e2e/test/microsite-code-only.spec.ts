@@ -57,7 +57,7 @@ test.describe.serial('microsites · open without an access code', () => {
     await gotoAdminSection(adminPage, 'microsites');
     await expect(adminPage.getByTestId(`microsite-codes-${SLUG}`), 'the codes column').toContainText(CODE);
     const open = adminPage.getByTestId(`microsite-without-code-${SLUG}`);
-    await expect(open, 'the switch says what it does').toHaveAccessibleName(/without an access code/i);
+    await expect(open, 'the switch says what it does').toHaveAccessibleName(/open without (an access|a) code/i);
     await expect(open, 'a page with a code bound starts closed').toHaveAttribute('aria-checked', 'false');
   });
 

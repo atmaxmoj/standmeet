@@ -114,7 +114,7 @@ test.describe('a block costs no code', () => {
       // aborts the request that is still in flight, and the value then reads back as
       // the default — which looks exactly like "the setting was not kept", the very
       // thing this case exists to detect. The toast is the wait, not the proof.
-      await expect(adminPage.getByText('Saved')).toBeVisible({ timeout: 10_000 });
+      await expect(adminPage.getByTestId('toast-success').getByText('Saved')).toBeVisible({ timeout: 10_000 });
 
       // The proof is the reload: a generic "saved" says nothing about whether THIS
       // value survived the round trip.

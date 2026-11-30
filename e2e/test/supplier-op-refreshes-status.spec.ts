@@ -65,6 +65,7 @@ test.describe('F-C-45 · an op that finds the grant revoked updates the card it 
       test.setTimeout(120_000);
       const card = await openSupplierCard(page, 'google-calendar');
       await expectConnected(card);
+      // The probe op sits inside the card's form; the fixture has opened it.
 
       // The revocation happens somewhere the owner can't see (on the provider's side), so
       // nothing on the card changes — until the next time it's actually used. This is that moment.

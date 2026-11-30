@@ -13,15 +13,21 @@
 
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
+import { FieldReason } from '@/components/admin/atoms/FieldReason';
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
+import { useFieldError } from '@/components/admin/sections/field-error';
+import { useRequiredGate, type Required } from '@/components/admin/sections/focus-field';
 import { SecretInput } from '@/components/atoms/SecretInput';
 import { APIError } from '@/lib/api/api-error';
 import { ListPane } from '@/components/admin/ListPane';
 import { useMCPServers, type CreateMCPServerInput, type MCPProbe, type MCPServersHook, type MCPServerView } from '@/lib/admin/use-mcp-servers';
 import { useAction } from '@/lib/ui/use-action';
+import { idInputFor } from '@/lib/ui/identifier-input';
+import { usePending } from '@/lib/ui/use-pending';
 
 type FormState = Record<'name' | 'url' | 'authName' | 'authValue', string>;
 const EMPTY: FormState = { name: '', url: '', authName: '', authValue: '' };
@@ -34,15 +40,14 @@ export function MCPServersPanel() {
   // toast (failure is no longer silent: owner must know a delete didn't
   // take).
   const removeWithToast = useCallback(
-    (id: string) => run(() => hook.remove(id), { success: t('removedToast') }),
+    (id: string) => run(() => hook.remove(id), { key: `mcp-remove:${id}`, success: t('removedToast') }),
     [hook, run, t],
   );
   return (
     <section
-      className="crosshair border border-(--color-rule) rounded-sm bg-(--color-surface)/30 p-5"
+      className="sg-panel"
       data-testid="mcp-servers-panel"
     >
-      <span className="ch-tl" /><span className="ch-br" />
       <Head count={hook.servers.length} />
       <Intro />
       <ListPane status={hook.status} count={hook.servers.length} empty={<ServerListEmpty />}>
@@ -56,7 +61,7 @@ export function MCPServersPanel() {
 function Head({ count }: { count: number }) {
   const t = useTranslations('adminIntegrations.mcpServers');
   return (
-    <AdminSectionHead className="mb-2" aside={t('count', { count: String(count) })}>
+    <AdminSectionHead aside={t('count', { count: String(count) })}>
       {t('heading')}
     </AdminSectionHead>
   );
@@ -65,7 +70,7 @@ function Head({ count }: { count: number }) {
 function Intro() {
   const t = useTranslations('adminIntegrations.mcpServers');
   return (
-    <p className="reading-tight text-[12.5px] text-(--color-muted) italic mb-4">
+    <p className="sg-prose italic">
       {t('intro')}
     </p>
   );
@@ -79,7 +84,7 @@ function ServerList({
   onCheck: (id: string) => Promise<MCPProbe>;
 }) {
   return (
-    <ul className="space-y-2 mb-5" data-testid="mcp-servers-list">
+    <ul className="sg-panel sg-list" data-testid="mcp-servers-list">
       {servers.map((s) => (
         <ServerRow key={s.id} server={s} onRemove={onRemove} onCheck={onCheck} />
       ))}
@@ -89,7 +94,7 @@ function ServerList({
 
 function ServerListEmpty() {
   const t = useTranslations('adminIntegrations.mcpServers');
-  return <p className="mono text-[11.5px] text-(--color-faint) mb-4">{t('empty')}</p>;
+  return <p className="mono text-meta text-(--color-faint)">{t('empty')}</p>;
 }
 
 // Probe — "was it asked, and what did it answer" for this row. idle shows
@@ -117,28 +122,21 @@ function ServerRow({
   }, [onCheck, server.id, unreachable]);
   return (
     <li
-      className="border-b border-(--color-rule)/50 pb-1.5"
-      data-testid={`mcp-server-${server.id}`}
+      className="sg-row sg-rule"
+      data-row="mcp-server"data-testid={`mcp-server-${server.id}`}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0">
-          <span className="reading text-(--color-ink) text-[14px]">{server.name}</span>
-          <span className="mono text-[11px] text-(--color-muted) ml-2 break-all">{server.url}</span>
+      <div className="sg-row">
+        <span className="sg-3 font-serif text-(--color-ink) text-body">{server.name}</span>
+        <span className="sg-5">
+          <span className="mono text-meta text-(--color-muted) break-all">{server.url}</span>
           <AuthBadge name={server.auth_header_name} />
         </span>
-        <span className="flex items-baseline gap-3 shrink-0">
-          <RowAction
-            testid="mcp-server-check"
-            labelKey={probe.state === 'asking' ? 'checking' : 'check'}
-            disabled={probe.state === 'asking'}
-            onClick={ask}
-            tone="muted"
-          />
-          <RowAction
-            testid={`mcp-server-delete-${server.id}`}
-            labelKey="remove"
-            onClick={() => { void onRemove(server.id); }}
-            tone="accent"
+        <span className="sg-2 sg-end flex flex-wrap items-center justify-end gap-x-4">
+          <RowAction testid="mcp-server-check" busy={probe.state === 'asking'} onClick={ask} />
+          {/* Removing cannot be undone (the stored auth value goes with it) → it asks first. */}
+          <ConfirmDelete
+            label={t('remove')} name={server.name} testId={`mcp-server-delete-${server.id}`}
+            onConfirm={() => onRemove(server.id)}
           />
         </span>
       </div>
@@ -175,8 +173,9 @@ function probeFailure(e: unknown, unreachable: string): Probe {
 // meant to attach", a count alone doesn't let him); if it didn't answer,
 // report the real reason. "Clicked and nothing happened" is what this row
 // used to look like.
+// The status region is always mounted; only what is inside it changes, so the answer is announced.
 function ProbeLine({ probe }: { probe: Probe }) {
-  return probe.state === 'idle' ? null : <ProbeSaid probe={probe} />;
+  return <div role="status">{probe.state === 'idle' ? null : <ProbeSaid probe={probe} />}</div>;
 }
 
 type SaidProbe = Exclude<Probe, { state: 'idle' }>;
@@ -200,7 +199,7 @@ function ProbeAsking() {
   return (
     <p
       data-testid="mcp-server-check-pending"
-      className="mono text-[10.5px] mt-1 text-(--color-faint)"
+      className="mono text-meta text-(--color-faint)"
     >
       {t('checking')}
     </p>
@@ -245,7 +244,7 @@ function ProbeText({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <p
       data-testid="mcp-server-check-result"
-      className={`mono text-[10.5px] mt-1 break-all ${toneClass(tone)}`}
+      className={`mono text-meta break-words ${toneClass(tone)}`}
     >
       {children}
     </p>
@@ -262,28 +261,24 @@ function toneClass(tone: Tone): string {
   return tone === 'accent' ? 'text-(--color-accent)' : 'text-(--color-faint)';
 }
 
-// RowAction — the action on the right of a row. check and remove look the
-// same (small mono text) because they're the same category of thing: a
-// direct action on this row. The only difference is color — remove is
-// destructive, so it gets the accent (red) text.
+// RowAction — the read-only probe on the right of a row (remove is ConfirmDelete beside it).
+// Pending, not disabled: aria-busy + sm-pending while the probe runs, a repeat press ignored, and
+// the name stays "check" (the line below says "checking").
 function RowAction({
-  testid, labelKey, onClick, tone, disabled = false,
+  testid, busy, onClick,
 }: {
-  testid: string; labelKey: 'check' | 'checking' | 'remove'; onClick: () => void;
-  tone: Tone; disabled?: boolean;
+  testid: string; busy: boolean; onClick: () => void;
 }) {
   const t = useTranslations('adminIntegrations.mcpServers');
+  const pending = usePending(busy);
   return (
     <button
       type="button"
-      onClick={onClick}
-      disabled={disabled}
+      {...pending.props(onClick)}
       data-testid={testid}
-      className={`mono text-[10px] tracking-[0.12em] uppercase hover:underline shrink-0
-        disabled:opacity-50 disabled:no-underline ${
-        tone === 'accent' ? 'text-(--color-accent)' : 'text-(--color-muted)'}`}
+      className="sm-hit sm-pending inline-flex items-center mono text-meta tracking-[0.12em] uppercase hover:underline shrink-0 text-(--color-muted)"
     >
-      {t(labelKey)}
+      {t('check')}
     </button>
   );
 }
@@ -294,47 +289,73 @@ function AuthBadge({ name }: { name: string }) {
 
 function AuthBadgeText({ name }: { name: string }) {
   const t = useTranslations('adminIntegrations.mcpServers');
-  return <span className="mono text-[10px] text-(--color-faint) ml-2">{t('authBadge', { name })}</span>;
+  return <span className="mono text-meta text-(--color-faint) ml-2">{t('authBadge', { name })}</span>;
 }
+
+// MCP_SERVER_REASON_ID —— the add form's reason line; the flagged field lists it in aria-describedby.
+const MCP_SERVER_REASON_ID = 'mcp-server-add-reason';
 
 function AddForm({ hook }: { hook: MCPServersHook }) {
   const t = useTranslations('adminIntegrations.mcpServers');
   const [form, setForm] = useState<FormState>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof FormState) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
-  const onAdd = () => { void runAdd(hook, form, setForm, setError, t('addError')); };
+  const tr = useTranslations('adminIntegrations.required');
+  const { missing, gate } = useRequiredGate(MCP_SERVER_REASON_ID);
+  // A name that is already taken is said under the name field, which takes focus.
+  const nameErr = useFieldError('name', 'mcp-server-name', form.name);
+  // onAdd hands the add's promise to usePending, so the button is busy while it runs and a second
+  // press is ignored. Nothing missing → the job starts; something missing → undefined, not busy.
+  const onAdd = () => {
+    let job: Promise<void> | undefined;
+    gate(requiredFields(form), () => {
+      job = runAdd({ hook, form, setForm, setError, addError: t('addError'), take: nameErr.take });
+    });
+    return job;
+  };
   return (
-    <div className="space-y-3 border-t border-(--color-rule)/60 pt-4">
-      <div className="grid grid-cols-[1fr_1.6fr] gap-3">
+    <div className="sg-panel sg-rule">
+      <div className="sg-row">
         <Field label={t('fieldName')} testid="mcp-server-name" value={form.name}
-          onChange={set('name')} placeholder="my-tools" />
+          onChange={set('name')} placeholder="my-tools">
+          <FieldReason id={nameErr.reasonId} text={nameErr.reason} />
+        </Field>
         <Field label={t('fieldUrl')} testid="mcp-server-url" value={form.url}
           onChange={set('url')} placeholder="https://mcp.example.com/mcp" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="sg-row">
         <Field label={t('fieldAuthName')} testid="mcp-server-auth-name" value={form.authName}
           onChange={set('authName')} placeholder="Authorization" />
         <Field label={t('fieldAuthValue')} testid="mcp-server-auth-value" value={form.authValue}
           onChange={set('authValue')} placeholder="Bearer …" secret />
       </div>
-      <AddButton disabled={addDisabled(form)} onAdd={onAdd} />
+      <AddButton onAdd={onAdd} />
+      <p id={MCP_SERVER_REASON_ID} className="mono text-meta text-(--color-accent)" data-testid="mcp-server-add-reason">
+        {missing && tr(missing.key)}
+      </p>
       <AddError error={error} />
     </div>
   );
 }
 
-function addDisabled(form: FormState): boolean {
-  return form.name.trim() === '' || form.url.trim() === '';
+function requiredFields(form: FormState): Required[] {
+  return [
+    { key: 'mcpName', testid: 'mcp-server-name', value: form.name },
+    { key: 'mcpUrl', testid: 'mcp-server-url', value: form.url },
+  ];
 }
 
-async function runAdd(
-  hook: MCPServersHook, form: FormState,
-  setForm: (f: FormState) => void, setError: (e: string | null) => void,
-  addError: string,
-): Promise<void> {
+// runAdd —— a name the server says is taken goes under the name field (take); any other failure
+// goes to the line under the button.
+async function runAdd({ hook, form, setForm, setError, addError, take }: {
+  hook: MCPServersHook; form: FormState;
+  setForm: (f: FormState) => void; setError: (e: string | null) => void;
+  addError: string; take: (e: unknown) => boolean;
+}): Promise<void> {
   setError(null);
   const res = await hook.create(toInput(form));
-  res.ok ? setForm(EMPTY) : setError(res.error ?? addError);
+  const failed = () => take(res.cause) || setError(res.error ?? addError);
+  res.ok ? setForm(EMPTY) : failed();
 }
 
 function toInput(form: FormState): CreateMCPServerInput {
@@ -346,57 +367,66 @@ function toInput(form: FormState): CreateMCPServerInput {
   };
 }
 
-function AddButton({ disabled, onAdd }: { disabled: boolean; onAdd: () => void }) {
+function AddButton({ onAdd }: { onAdd: () => Promise<void> | undefined }) {
   const t = useTranslations('adminIntegrations.mcpServers');
+  const pending = usePending();
   return (
     <button
       type="button"
-      disabled={disabled}
-      onClick={onAdd}
+      {...pending.props(onAdd)}
       data-testid="mcp-server-add"
       // ADD is the one submit action in this section, same category as
       // GENERATE / SAVE, so it looks the same (UX-76②). It used to be
       // ghost-styled (gray text, no border) — next to a row of filled-in
       // inputs that read as disabled.
-      className="sm-btn sm-btn-solid sm-btn-sm"
+      className="justify-self-start sm-btn sm-btn-solid sm-btn-sm sm-hit sm-pending"
     >
       {t('add')}
     </button>
   );
 }
 
+// AddError —— always mounted; only its text changes, so the failure is announced when it appears.
 function AddError({ error }: { error: string | null }) {
-  return error === null
-    ? null
-    : <p className="mono text-[11.5px] text-(--color-accent)" data-testid="mcp-server-error">{error}</p>;
+  return <p role="status" className="mono text-meta text-(--color-accent)" data-testid="mcp-server-error">{error ?? ''}</p>;
 }
 
+// children —— what sits right under the input (the name's refusal reason).
 function Field({
-  label, testid, value, onChange, placeholder, secret,
+  label, testid, value, onChange, placeholder, secret, children,
 }: {
   label: string; testid: string; value: string;
-  onChange: (v: string) => void; placeholder: string; secret?: boolean;
+  onChange: (v: string) => void; placeholder: string; secret?: boolean; children?: ReactNode;
 }) {
+  // children sit outside the <label>, so they do not join the field's accessible name. The label
+  // names the field by id and does not wrap it: wrapped, it also held the eye button ("token show").
+  const id = useId();
   return (
-    <label className="block">
-      <span className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
-        {label}
-      </span>
-      {secret === true ? (
-        <SecretInput
-          testid={testid} value={value} onChange={onChange} placeholder={placeholder}
-          className="sm-field-input sm-mono"
-        />
-      ) : (
-        <input
-          type="text"
-          data-testid={testid}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="sm-field-input sm-mono"
-        />
-      )}
-    </label>
+    <div className="sg-5">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={id} className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
+          {label}
+        </label>
+        {secret === true ? (
+          <SecretInput
+            id={id} testid={testid} value={value} onChange={onChange} placeholder={placeholder}
+            className="sm-field-input sm-mono"
+          />
+        ) : (
+          <input
+            id={id}
+            {...idInputFor(testid)}
+            data-testid={testid}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            // false until the add finds it empty; useRequiredGate sets true and back.
+            aria-invalid={false}
+            className="sm-field-input sm-mono"
+          />
+        )}
+      </div>
+      {children}
+    </div>
   );
 }

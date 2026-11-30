@@ -1,28 +1,30 @@
 {
   "output": {
-    "kicker": "output · aus {handle}'s corpus",
+    "kicker": "ein fertiges Stück von {handle}",
     "polished": "poliert",
     "updated": "aktualisiert {date}",
     "pdfPreview": "PDF-vorschau",
     "writings": "schriften",
-    "breadcrumbCurrent": "output · {slug}",
+    "breadcrumbCurrent": "{title}",
     "aboutHeading": "über dieses stück",
-    "aboutBody": "Polierte Ausgabe aus {handle}'s Corpus — Wiki-Einträge zu einer öffentlichen Entwürfe befördert. Die KI nutzt denselben Corpus, also werden Follow-ups unten dieses und verwandte Einträge direkt zitieren.",
-    "aboutBodyGated": "Polierte Ausgabe aus {handle}'s Corpus — Wiki-Einträge zu einer öffentlichen Entwürfe befördert. Die KI auf dieser Site arbeitet aus demselben Corpus und zitiert ihn direkt, und das Beantworten kostet {handle} Geld, daher wartet sie hinter einem Code:",
-    "backToWriting": "← schreiben"
+    "aboutBody": "Ein fertiges Stück, das {handle} aus den eigenen Notizen geschrieben hat. Die KI hier liest dieselben Notizen, also zitiert eine Rückfrage unten dieses Stück und die Notizen dahinter.",
+    "aboutBodyGated": "Ein fertiges Stück, das {handle} aus den eigenen Notizen geschrieben hat. Die KI auf dieser Seite liest dieselben Notizen und zitiert sie, und jede Antwort kostet {handle} Geld, daher wartet sie hinter einem Code:"
   },
   "wiki": {
     "by": "von",
-    "backToWiki": "← wiki",
+    "backToWiki": "wiki",
+    "breadcrumbLabel": "breadcrumb",
     "subEntries": "untereintrag",
     "attachments": "anhänge",
     "aboutHeading": "über diesen eintrag",
     "aboutBody": "Einer von {handle}'s Wiki-Einträgen. Die KI auf dieser Site ist im selben Corpus verankert, daher können Sie unten nachfragen und Antworten in {handle}'s Stimme erhalten, mit Zitaten zurück auf Einträge wie diesen.",
     "aboutBodyGated": "Einer von {handle}'s Wiki-Einträgen. Die KI auf dieser Site ist im selben Corpus verankert und antwortet in {handle}'s Stimme mit Zitaten zurück auf Einträge wie diesen — das Beantworten kostet {handle} Geld, daher wartet sie hinter einem Code:",
     "indexKicker": "wiki",
-    "indexHeading": "Das Corpus, nach Eintrag"
+    "indexHeading": "Das Corpus, nach Eintrag",
+    "readNext": "read next",
+    "citedBy": "cited by"
   },
-  "enterAccessCode": "zugriffscode eingeben →",
+  "enterAccessCode": "zugriffscode eingeben",
   "tree": {
     "loading": "lädt…"
   }

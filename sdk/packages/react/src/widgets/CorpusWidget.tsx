@@ -46,7 +46,7 @@ function CorpusList({ heading, limit, query, lang }: CorpusWidgetProps): React.R
   const noteLang = resolveLang(lang);
   return (
     <section data-testid="corpus-widget" className="w-full">
-      <div className="mono text-[10px] tracking-[0.22em] uppercase text-(--color-faint) mb-7">
+      <div className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) mb-6">
         {heading ?? t('corpusHeading')}
       </div>
       {/* Structural layout is INLINE, not Tailwind utilities: a consumer whose Tailwind does not scan
@@ -87,44 +87,44 @@ function CorpusNote({ card, index, lang }: { card: CorpusCard; index: number; la
   };
 
   return (
-    <li className={index === 0 ? 'py-7' : 'py-7 border-t border-(--color-rule)'}>
+    <li className={index === 0 ? 'py-6' : 'py-6 border-t border-(--color-rule)'}>
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
         data-testid={`corpus-widget-card-${card.path}`}
-        className="group block w-full text-left"
+        className="smw-card-toggle group block w-full text-left"
       >
         <div className="flex items-baseline gap-3">
-          <span className="mono text-[11px] text-(--color-faint) shrink-0 tabular-nums">
+          <span className="mono smw-t-meta text-(--color-faint) shrink-0 tabular-nums">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <p className="font-serif text-(--color-ink) group-hover:text-(--color-accent) transition-colors text-[21px] leading-[1.35] font-medium tracking-[-0.006em]">
-            {card.title}
+          <p className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors smw-t-lead font-medium tracking-[-0.006em]">
+            {/* The one disclosure marker: smc-g-more after the title, ▸ / ▾ from the button's aria-expanded. */}
+            <span className="smc-g-more">{card.title}</span>
           </p>
-          <span className="mono text-[11px] text-(--color-faint) group-hover:text-(--color-accent) transition-colors ml-auto shrink-0">
-            {open ? '−' : '+'}
-          </span>
         </div>
+        {/* The excerpt and the opened body start on the row's left edge, under the number: an indent
+            under the title would start them on no column line of the page. */}
         {card.excerpt !== '' && !open && (
-          <p className="mt-2 pl-8 text-(--color-muted) text-[16.5px] leading-[1.55] max-w-[42ch]">
+          <p className="mt-2 text-(--color-muted) smw-t-body max-w-[42ch]">
             {card.excerpt}
           </p>
         )}
       </button>
       {open && (
-        <div data-testid={`corpus-widget-body-${card.path}`} className="pl-8 mt-4">
+        <div data-testid={`corpus-widget-body-${card.path}`} className="mt-4">
           {loading && paras === null && (
-            <p className="mono text-[11px] text-(--color-faint)">{t('corpusReading')}</p>
+            <p className="mono smw-t-meta text-(--color-faint)">{t('corpusReading')}</p>
           )}
           {paras !== null && paras.map((p, i) => (
-            <p key={i} className="text-(--color-ink) text-[17px] leading-[1.65] mb-3 max-w-[54ch]">
+            <p key={i} className="text-(--color-ink) smw-t-body mb-3 max-w-[54ch]">
               {p}
             </p>
           ))}
           <a
             href={`/wiki/${card.path}`}
-            className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-accent) hover:tracking-[0.2em] transition-all inline-block mt-1"
+            className="smw-corpus-open smc-g-next mono smw-t-meta tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2 hover:tracking-[0.2em] motion-safe:transition-[letter-spacing] mt-1"
           >
             {t('corpusOpen')}
           </a>

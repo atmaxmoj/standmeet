@@ -12,7 +12,6 @@ import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { seedWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
-import { gotoAdminSection } from '@/fixtures/navigate';
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
 const OWNER = {
@@ -66,12 +65,7 @@ test.describe('admin · corpus constellation (link-degree graph)', () => {
       expect(hub?.degree ?? 0, 'Hub Note has ≥ 1 link').toBeGreaterThanOrEqual(1);
     });
 
-  test('constellation renders in the TopBar and shows a real hub node',
-    async ({ adminPage }) => {
-      await gotoAdminSection(adminPage, 'wiki');
-      const strip = adminPage.getByTestId('corpus-constellation');
-      await expect(strip).toBeVisible();
-      await expect(strip).not.toContainText(/no links yet/i);
-      await expect(strip).toContainText('Hub Note');
-    });
+  // The TopBar constellation strip (testid corpus-constellation) was removed on purpose — see the
+  // comment in TopBar.tsx ("the scrolling corpus ticker is gone"). No admin surface draws this
+  // graph now, so the endpoint above is the only thing left to prove.
 });

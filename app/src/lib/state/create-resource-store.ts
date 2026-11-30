@@ -23,6 +23,7 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { APIError } from '@/lib/api/api-error';
 import { logger } from '@/lib/logger';
 import type { ResourceShape, ResourceStatus } from '@/lib/state/status';
+import { useStoreErrorText } from '@/lib/ui/error-text';
 
 export interface ResourceStore<T> extends ResourceShape<T> {
   ensureLoaded: () => Promise<void>;
@@ -156,6 +157,8 @@ export function useResource<T>(
   // Timing decides the outcome: if the POST lands first everything's fine,
   // so it only surfaces under load.
   useEffect(() => { void ensureLoaded(); }, [ensureLoaded, status]);
-  return { status, data, error, errorStatus, lastFetched, ensureLoaded };
+  // The store keeps the server's words for the log; the reader gets the page's language (error-text).
+  const shown = useStoreErrorText()(error, errorStatus);
+  return { status, data, error: shown, errorStatus, lastFetched, ensureLoaded };
 }
 

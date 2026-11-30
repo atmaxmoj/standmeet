@@ -34,6 +34,7 @@ function TabBtn({
     <button
       type="button"
       onClick={() => setTab(id)}
+      aria-pressed={tab === id}
       className={tab === id ? styles['tabBtnActive'] : styles['tabBtn']}
       data-testid={`skills-tab-${id}`}
     >

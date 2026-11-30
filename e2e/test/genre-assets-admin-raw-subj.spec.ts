@@ -108,7 +108,8 @@ test.describe('raw 和 subjectivity 的面板素材入口', () => {
     const editToggle = page.getByTestId(`subjectivity-edit-${subjectivityID}`);
     await expect(editToggle, '开关上写的是 EDIT,不是翻译 key').toHaveText(/^edit$/i);
     await editToggle.click();
-    await expect(editToggle, '展开之后它变成 CANCEL').toHaveText(/^cancel$/i);
+    // The toggle keeps its word and says it is open through aria-expanded.
+    await expect(editToggle, '展开之后它标明已展开').toHaveAttribute('aria-expanded', 'true');
     const prefix = `subjectivity-edit-form-${subjectivityID}`;
     await expect(page.getByTestId(`subjectivity-edit-loaded-${subjectivityID}`))
       .toBeVisible({ timeout: 15_000 });
@@ -152,7 +153,7 @@ async function dumpRaw(page: Page, body: string): Promise<string> {
   // Click the dump button by role + text — Btn deliberately doesn't expose a
   // data-testid (test concerns shouldn't grow into a shared component's API); the
   // existing admin-raw-crud clicks it the same way.
-  await page.getByRole('button', { name: /dump/i }).click();
+  await page.getByRole('button', { name: /^keep it$/i }).click();
   const row = page.locator('[data-testid^="raw-row-"]').filter({ hasText: body }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   const testid = await row.getAttribute('data-testid');

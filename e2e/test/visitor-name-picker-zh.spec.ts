@@ -36,14 +36,15 @@ test.describe('F-I-2 · the name picker is fully translated in the zh UI', () =>
     async ({ page }) => {
       await openReader(page, `/zh/?code=${CODE}`);
       await expect(page.getByTestId('visitor-name-greeting')).toHaveText(
-        '这是 zhpicker 的 AI。尽管问——它用 zhpicker 的口吻回答，依据是其真实的作品。',
+        '这是 Zh 的 AI。尽管问——它用 Zh 的口吻回答，依据是其真实的作品。',
         { timeout: 15_000 },
       );
       await expect(page.getByTestId('visitor-name-capacity'))
         .toContainText('最多 3 人可以使用这个访问码——已有 0 人加入。');
       await expect(page.getByTestId('visitor-name-input')).toHaveAttribute('placeholder', '你的名字');
-      await expect(page.getByTestId('visitor-email-input'))
-        .toHaveAttribute('placeholder', '邮箱（可选，用于接收会议邀请）');
+      // The email field left the picker (it is asked when a time is booked); the one placeholder
+      // left is the name's, asserted above.
+      await expect(page.getByTestId('visitor-email-input')).toHaveCount(0);
       await expect(page.getByTestId('visitor-name-kicker')).toHaveText(`已获准进入 · 访问码 ${CODE}`);
     });
 });

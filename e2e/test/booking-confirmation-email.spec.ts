@@ -212,13 +212,19 @@ function bookedFrame(page: Page): FrameLocator {
 async function enterWithProfile(
   page: Page, code: string, name: string, email?: string,
 ): Promise<void> {
+  // The name picker no longer has an email field (the email is asked where it is used, at booking).
+  // The one way an address still reaches a session at entry is the browser's saved one — the picker
+  // loads `standmeet-visitor-email` and sends it with the name (a returning visitor) — so a visitor
+  // "with a profile email" is a browser that has one saved. (b): no first-visit way to give one.
+  if (email !== undefined) {
+    await page.addInitScript((saved) => window.localStorage.setItem('standmeet-visitor-email', saved), email);
+  }
   await openReader(page, `/?code=${code}`);
   const session = page.waitForResponse(
     (r) => r.url().endsWith('/api/v1/sessions') && r.status() === 200, { timeout: 15_000 },
   );
   await page.getByTestId('visitor-name-input').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('visitor-name-input').fill(name);
-  if (email !== undefined) await page.getByTestId('visitor-email-input').fill(email);
   await page.getByTestId('visitor-name-submit').click();
   await session;
 }

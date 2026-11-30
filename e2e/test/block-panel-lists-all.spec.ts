@@ -58,9 +58,11 @@ test.describe('Phase H · block panel lists all kinds with origin badge (P.5)', 
       const skill = rows.find((c) => c.kind === 'skill' && c.origin === 'owner');
       expect(skill, 'owner skill listed').toBeDefined();
 
-      // every row carries one of the three origins.
+      // every row carries one of the registry's origins (backend/internal/plugin/registry/origin.go).
+      // "marketplace" is one of them: a block installed from the marketplace earlier in the suite
+      // stays in the registry across an instance reset, and it is a legitimate row.
       for (const r of rows) {
-        expect(['builtin', 'managed', 'owner'], `origin on ${r.id}`).toContain(r.origin);
+        expect(['builtin', 'managed', 'owner', 'marketplace'], `origin on ${r.id}`).toContain(r.origin);
       }
     });
 });

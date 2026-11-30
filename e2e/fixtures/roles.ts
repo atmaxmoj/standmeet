@@ -4,7 +4,7 @@
 // then issue a code referencing this role; after the session freezes, the retriever
 // uses RoleSnapshot.AllowsCorpus to evaluate wiki/output/writing.
 
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
 
@@ -104,6 +104,17 @@ export async function setRolePrompt(
     headers: { 'X-Csrftoken': csrf }, data: { name: role.name, prompt_id: promptID },
   });
   if (res.status() !== 200) throw new Error(`update role failed: ${res.status()} ${await res.text()}`);
+}
+
+// openRole —— /admin/roles shows each role as one closed row; the owner opens a role by pressing its
+// name. Returns the role's row with its settings open (one role is open at a time; a role already
+// open is left as it is, so calling this twice, or after a save, is safe).
+export async function openRole(page: Page, name: string): Promise<Locator> {
+  const row = page.getByTestId(`role-row-${name}`);
+  const toggle = row.getByTestId(`role-toggle-${name}`);
+  await toggle.waitFor();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+  return row;
 }
 
 export async function getRoleByName(

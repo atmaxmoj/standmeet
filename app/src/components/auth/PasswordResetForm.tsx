@@ -11,41 +11,58 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { SecretInput } from '@/components/atoms/SecretInput';
 import { Field } from '@/components/auth/Field';
-import { usePasswordResetForm, type PasswordResetFormHook } from '@/lib/auth/use-password-reset-form';
+import { MIN_RESET_PASSWORD, usePasswordResetForm, type PasswordResetFormHook } from '@/lib/auth/use-password-reset-form';
+import { Announcer, usePointAt } from '@/lib/ui/announce';
+import { usePendingSubmit } from '@/lib/ui/use-pending';
 
 export function PasswordResetForm() {
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get('t') ?? '';
   const hook = usePasswordResetForm();
+  const nextRef = useRef<HTMLInputElement | null>(null);
+  const confirmRef = useRef<HTMLInputElement | null>(null);
 
-  const onSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
+  // A failure moves focus to the field to fix, after the render that wrote the error, so the
+  // field's describedby reads it once (focusOrSay; Enter in that field: the page announcer).
+  const point = usePointAt(ERROR_ID);
+  // usePendingSubmit ignores a repeat press while the reset runs; the button is never disabled.
+  const { onSubmit } = usePendingSubmit(useCallback(async () => {
     const ok = await hook.submit(token);
-    ok && router.push('/login');
-  }, [hook, token, router]);
+    ok ? router.push('/login') : point({ next: nextRef, confirm: confirmRef }[badField(hook)]);
+  }, [hook, token, router, point]));
 
-  return token === '' ? <MissingToken /> : <ResetUI hook={hook} onSubmit={onSubmit} />;
+  const refs: Refs = { next: nextRef, confirm: confirmRef };
+  return token === '' ? <MissingToken /> : <ResetUI hook={hook} onSubmit={onSubmit} refs={refs} />;
+}
+
+type FieldKey = 'next' | 'confirm';
+type Refs = Record<FieldKey, React.RefObject<HTMLInputElement | null>>;
+
+// badField — the field a failed reset is about: the confirmation when only it disagrees,
+// otherwise the new password (too short, or the link itself was refused).
+function badField(hook: PasswordResetFormHook): FieldKey {
+  return hook.next.length >= 12 && hook.next !== hook.confirm ? 'confirm' : 'next';
 }
 
 function MissingToken() {
   const t = useTranslations('auth.reset');
   return (
-    <section className="rise max-w-[480px]">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-3">
+    <section className="rise">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-3">
         {t('eyebrow')}
       </div>
-      <h1 className="font-serif text-(--color-ink) text-[40px] tracking-[-0.02em] leading-none">
-        {t('missingHeading')}<span className="text-(--color-accent)">.</span>
+      <h1 className="font-serif text-(--color-ink) text-display tracking-[-0.02em]">
+        {t('missingHeading')}<span className="text-(--color-ink)">.</span>
       </h1>
-      <p className="reading italic text-(--color-muted) mt-4 text-lg leading-relaxed">
+      <p className="font-serif italic text-(--color-muted) mt-4 text-lead">
         {t.rich('missingHelp', {
           code: (chunks) => (
-            <code className="mono text-(--color-ink) bg-(--color-surface) px-1.5 py-0.5">
+            <code className="mono text-(--color-ink) bg-(--color-surface) px-2 py-1">
               {chunks}
             </code>
           ),
@@ -58,39 +75,63 @@ function MissingToken() {
 interface ResetUIProps {
   hook: PasswordResetFormHook;
   onSubmit: (e: React.FormEvent) => Promise<void> | void;
+  refs: Refs;
 }
 
-function ResetUI({ hook, onSubmit }: ResetUIProps) {
+function ResetUI({ hook, onSubmit, refs }: ResetUIProps) {
   const t = useTranslations('auth.reset');
   return (
-    <section className="rise max-w-[480px]">
-      <div className="mono text-[10px] tracking-[0.2em] uppercase text-(--color-muted) mb-3">
+    <section className="rise">
+      <div className="mono text-meta tracking-[0.2em] uppercase text-(--color-muted) mb-3">
         {t('eyebrow')}
       </div>
-      <h1 className="font-serif text-(--color-ink) text-[clamp(38px,5vw,56px)] font-normal tracking-[-0.02em] leading-none">
-        {t('headingA')}<br />{t('headingB')}<span className="text-(--color-accent)">.</span>
+      <h1 className="font-serif text-(--color-ink) text-display font-normal tracking-[-0.02em]">
+        {t('headingA')}<br />{t('headingB')}<span className="text-(--color-ink)">.</span>
       </h1>
-      <p className="reading italic text-(--color-muted) mt-4 text-lg leading-relaxed">
+      <p className="font-serif italic text-(--color-muted) mt-4 text-lead">
         {t('lede')}
       </p>
-      <ResetFormBody hook={hook} onSubmit={onSubmit} />
+      <ResetFormBody hook={hook} onSubmit={onSubmit} refs={refs} />
+      {/* A failure on the field that already has focus (Enter pressed in it) is said here. */}
+      <Announcer />
     </section>
   );
 }
 
-function ResetFormBody({ hook, onSubmit }: ResetUIProps) {
+const ERROR_ID = 'reset-error';
+type Flag = { invalid: boolean; describedBy?: string };
+const FLAG_ON: Flag = { invalid: true, describedBy: ERROR_ID };
+const FLAG_OFF: Flag = { invalid: false };
+
+// flagFor —— only the field the shown error is about carries aria-invalid and the error line.
+function flagFor(hook: PasswordResetFormHook, key: FieldKey): Flag {
+  return hook.error !== null && badField(hook) === key ? FLAG_ON : FLAG_OFF;
+}
+
+// The 12-character rule is the field's hint, read after its name — not packed into the label.
+const NEXT_HINT_ID = 'reset-next-hint';
+
+function withHint(f: Flag): Flag {
+  return { ...f, describedBy: [NEXT_HINT_ID, f.describedBy].filter(Boolean).join(' ') };
+}
+
+function ResetFormBody({ hook, onSubmit, refs }: ResetUIProps) {
+  const d = useTranslations('auth.setup.design');
+  const t = useTranslations('auth.reset');
   return (
-    <form onSubmit={onSubmit} className="mt-10 space-y-5">
-      <Field label="new password (≥ 12 chars)">
+    <form onSubmit={onSubmit} className="mt-12 space-y-5">
+      <Field label={t('newPassword')} hint={d('passwordHint')} hintId={NEXT_HINT_ID} htmlFor="reset-new-password">
         <SecretInput
+          id="reset-new-password" inputRef={refs.next} {...withHint(flagFor(hook, 'next'))}
           testid="reset-new-password" value={hook.next} onChange={hook.setNext}
-          disabled={hook.busy} className="sm-field-input"
+          readOnly={hook.busy} autoComplete="new-password" className="sm-field-input"
         />
       </Field>
-      <Field label="confirm new password">
+      <Field label={t('confirmPassword')} htmlFor="reset-confirm-password">
         <SecretInput
+          id="reset-confirm-password" inputRef={refs.confirm} {...flagFor(hook, 'confirm')}
           testid="reset-confirm-password" value={hook.confirm} onChange={hook.setConfirm}
-          disabled={hook.busy} className="sm-field-input"
+          readOnly={hook.busy} autoComplete="new-password" className="sm-field-input"
         />
       </Field>
       <ErrorLine message={hook.error} />
@@ -99,24 +140,32 @@ function ResetFormBody({ hook, onSubmit }: ResetUIProps) {
   );
 }
 
+// Always in the page and not live: every failure moves focus into the field it is about, which
+// lists this line in aria-describedby, so the error is read once. `message` is the hook's key under
+// `auth`.
 function ErrorLine({ message }: { message: string | null }) {
-  return message ? (
-    <div className="mono text-[11px] tracking-[0.06em] text-(--color-accent)" data-testid="reset-error">
-      {message}
+  const t = useTranslations('auth');
+  return (
+    // sm-status-line-2: two lines reserved (the longest error wraps), so the submit below does not
+    // move when an error appears.
+    <div id={ERROR_ID} className="sm-status-line-2 mono text-meta tracking-[0.06em] text-(--color-accent)">
+      <span data-testid="reset-error">{message ? t(message, { n: MIN_RESET_PASSWORD }) : null}</span>
     </div>
-  ) : null;
+  );
 }
 
 function SubmitRow({ busy }: { busy: boolean }) {
+  const t = useTranslations('auth.reset');
   return (
     <div className="flex items-baseline justify-end pt-2">
       <button
         type="submit"
-        disabled={busy}
+        aria-busy={busy || undefined}
         data-testid="reset-submit"
-        className="mono text-xs tracking-widest uppercase text-(--color-paper) bg-(--color-ink) px-4 py-2.5 disabled:opacity-40"
+        className="sm-pending sm-hit mono text-meta tracking-widest uppercase text-(--color-paper) bg-(--color-ink) px-4 py-3"
       >
-        {busy ? 'updating…' : 'set new password ↵'}
+        {/* Same words while it works (settled rule); aria-busy + sm-pending carry it, never disabled. */}
+        <span className="sm-g-enter">{t('submit')}</span>
       </button>
     </div>
   );

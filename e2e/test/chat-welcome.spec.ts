@@ -45,16 +45,19 @@ test.describe('ChatWelcome renders correct greeting', () => {
 
   test('BYOAI mode → welcome mentions public scope',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await page.getByTestId('byoai-provider').selectOption('anthropic');
+      // The model sits under "advanced · endpoint and model", shut until opened.
+      await page.getByTestId('byoai-advanced').locator('summary').click();
       await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
       await page.getByTestId('byoai-key').fill('sk-ant-fake-cwelcome');
       await page.getByTestId('byoai-submit').click();
       await page.waitForURL('**/', { timeout: 10_000 });
       const welcome = page.getByTestId('chat-welcome');
       await expect(welcome).toBeVisible();
-      await expect(welcome).toContainText(/public/i);
+      // The public scope reads as "only what everyone can read".
+      await expect(welcome).toContainText(/what everyone can read/i);
     });
 });
 

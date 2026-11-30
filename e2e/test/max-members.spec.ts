@@ -32,6 +32,8 @@ const CODE = 'TEAM-2';
 // A separate unlimited-member code, used for the "name pre-fill" test --
 // TEAM-2 is already full by the end of the first test.
 const PREFILL_CODE = 'PREFILL-ANY';
+// A second open code, to present after PREFILL_CODE: the switch must carry the name.
+const CARRY_CODE = 'CARRY-ANY';
 
 test.describe('max_members: code caps how many names, with a clear full state', () => {
   test.beforeAll(async ({ playwright }) => {
@@ -75,7 +77,7 @@ test.describe('max_members: code caps how many names, with a clear full state', 
       await alice2Ctx.close();
     });
 
-  test('name is remembered in localStorage and pre-filled when a NEW code re-asks',
+  test('name is remembered: a new code carries it, and the picker pre-fills it when it asks',
     async ({ browser }) => {
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
@@ -84,13 +86,14 @@ test.describe('max_members: code caps how many names, with a clear full state', 
       await enterCodeSession(page, PREFILL_CODE, 'Dana');
       await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
 
-      // Scanning **the same code** again won't re-pop the picker -- this is
-      // deliberate (F-A-5, absorbFromURL's alreadyInNamedSession): reopening
-      // a ?code= link shouldn't cover an active session with the identity
-      // picker. So "pre-fill" has to be verified where it actually does pop:
-      // switch to a **new code** (a new scenario -> clearNameDismiss -> the
-      // picker asks again), and the input pre-fills the previous Dana.
-      await openReader(page, `/?code=${CODE}`);
+      // A NEW code no longer re-asks: presenting it switches the session and carries the
+      // remembered identity (f7b1c3a67, "presenting a second access code switches the session").
+      await openReader(page, `/?code=${CARRY_CODE}`);
+      const who = page.getByTestId('session-strip-switch-name');
+      await expect(who, 'the new code\'s session is still Dana').toHaveText('you · Dana', { timeout: 10_000 });
+
+      // Where the picker does ask (switching person from the strip), it pre-fills the last name.
+      await who.click();
       await expect(page.getByTestId('visitor-name-input')).toHaveValue('Dana');
       await ctx.close();
     });
@@ -111,5 +114,6 @@ async function initOwner(playwright: Playwright): Promise<void> {
     code: CODE, label: 'Team of 2', max_members: 2,
   });
   await createCode(request, csrf, { code: PREFILL_CODE, label: 'Prefill (unlimited)' });
+  await createCode(request, csrf, { code: CARRY_CODE, label: 'Carry (unlimited)' });
   await request.dispose();
 }

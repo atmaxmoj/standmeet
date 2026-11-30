@@ -11,9 +11,12 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import { WritingCrumb } from '@/components/writings/WritingCrumb';
+import { fetchInstance } from '@/lib/api/instance';
+import { instanceAskTier } from '@/lib/visitor/ask-tier';
 import { fetchWriting, fetchWritingContext } from '@/lib/api/public';
 import { WritingArticle } from '@/components/writings/WritingArticle';
 import { ReaderLayout } from '@/components/visitor/ReaderLayout';
+import { ownerFirstName } from '@/components/visitor/owner-name';
 import { WritingTreeAside } from '@/components/writings/WritingTreeAside';
 import { TrackVisit } from '@/components/monitor/TrackVisit';
 import { wantedContentLang } from '@/i18n/content-lang';
@@ -53,15 +56,17 @@ export default async function WritingArticlePage({ params, searchParams }: PageP
   try {
     const writing = await fetchWriting(slug, lang);
     const ctx = await fetchWritingContext(slug);
+    const instance = await fetchInstance();
+    const handle = ownerFirstName(instance.name, instance.handle);
     return (
       <ReaderLayout mainTestId="writing-page" aside={<WritingTreeAside activeSlug={slug} />}>
         {/* view (default): the BROWSER reports this read. The /writings/{slug} fetch behind the
             page is the app's own SSR fetch (tagged internal, skipped by the monitor — public.ts
             ssrFetch), so the beacon is the one real view with the visitor's browser/geo, not a
             phantom, not doubled. read: depth, end and dwell too. */}
-        <TrackVisit surface="writings" entityKind="writing" entitySlug={slug} read />
+        <TrackVisit surface="writings" entityKind="writing" entitySlug={slug} read banner={false} />
         <ReaderBreadcrumb ancestors={ctx.ancestors} current={writing.title} />
-        <WritingArticle writing={writing} />
+        <WritingArticle writing={writing} handle={handle} askTier={instanceAskTier(instance.public_chat)} />
       </ReaderLayout>
     );
   } catch {
@@ -76,12 +81,13 @@ async function ReaderBreadcrumb({ ancestors, current }: { ancestors: TreeNode[];
   const t = await getTranslations('writings.breadcrumb');
   return (
     <nav
-      className="smallcaps flex items-baseline gap-2 flex-wrap pt-10"
+      aria-label={t('label')}
+      className="smallcaps flex items-baseline gap-2 flex-wrap pt-12"
       data-testid="writing-breadcrumb"
     >
-      <Link href="/writings" className="text-(--color-muted) hover:text-(--color-ink)">{t('back')}</Link>
+      <Link href="/writings" className="sm-hit inline-flex items-center text-(--color-muted) hover:text-(--color-ink)"><span className="sm-g-back">{t('back')}</span></Link>
       {ancestors.map((a) => <WritingCrumb key={a.id} node={a} />)}
-      <span className="text-(--color-faint)">{'▸'}</span>
+      <span className="text-(--color-faint)" aria-hidden="true">{'▸'}</span>
       <span className="text-(--color-ink)">{current}</span>
     </nav>
   );

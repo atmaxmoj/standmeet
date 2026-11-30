@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useChatT } from '../i18n.js';
 import { cleanPath, type WikiPage, type WikiPages } from './model.js';
@@ -34,6 +34,23 @@ function newerThan(d: PageDraft, pages: WikiPages): WikiPage | null {
   return now !== undefined && now.id !== (d.base ?? '') ? now : null;
 }
 
+// useFocusAfterEditor —— the editor unmounts the control that had focus when it closes (save,
+// cancel, "see theirs"). Focus then goes back to EDIT on the page it shows, else to "write a page",
+// never to <body>. Only once focus was in the region while the editor was open (engaged), so an
+// editor that came and went on load (an address not loaded yet) does not pull focus.
+function useFocusAfterEditor(open: boolean) {
+  const editRef = useRef<HTMLButtonElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
+  const engaged = useRef(false);
+  useEffect(() => {
+    const dropped = document.activeElement === null || document.activeElement === document.body;
+    if (!open && engaged.current && dropped) (editRef.current ?? newRef.current)?.focus();
+    if (!open) engaged.current = false;
+  }, [open]);
+  const onFocus = (): void => { engaged.current = open; };
+  return { editRef, newRef, onFocus };
+}
+
 export function SiteWikiPage({ collection = 'wiki' }: SiteWikiPageProps): React.ReactElement {
   const t = useChatT('wiki');
   const wiki = useSiteWiki(collection);
@@ -44,14 +61,21 @@ export function SiteWikiPage({ collection = 'wiki' }: SiteWikiPageProps): React.
   // conflict —— a save held back: someone saved this page while the draft was being written.
   const [conflict, setConflict] = useState<Conflict | null>(null);
   useEffect(() => { setAsked(null); setConflict(null); }, [path]);
+  // saving —— a save is in flight: SAVE / KEEP MINE show aria-busy, and a second press is ignored.
+  // The ref is the guard (two presses in one frame both see the old state); the state draws it.
+  const inFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
 
   const save = async (d: PageDraft, force = false) => {
+    if (inFlight.current) return;
     const theirs = force ? null : newerThan(d, wiki.pages);
     if (theirs !== null) {
       setConflict({ draft: d, theirs });
       return;
     }
-    const got = await wiki.save(d);
+    inFlight.current = true;
+    setSaving(true);
+    const got = await wiki.save(d).finally(() => { inFlight.current = false; setSaving(false); });
     if (got === null) return;
     setAsked(null);
     setConflict(null);
@@ -61,50 +85,62 @@ export function SiteWikiPage({ collection = 'wiki' }: SiteWikiPageProps): React.
   const editing = editorFor(asked, path, wiki.pages);
   const page = wiki.pages.get(path);
   const newPage = () => { setConflict(null); setAsked({ draft: { path: '', title: '', body: '' }, isNew: true }); };
+  const focus = useFocusAfterEditor(editing !== null);
   const main = editing !== null
     ? (
       <Editor
         key={`${editing.draft.path}:${String(editing.isNew)}`} draft={editing.draft} isNew={editing.isNew}
-        onSave={(d) => { void save(d); }} onCancel={() => { setAsked(null); go(''); }}
+        saving={saving} onSave={(d) => { void save(d); }} onCancel={() => { setAsked(null); go(''); }}
+        focusFirst={asked !== null}
       />
     )
     : page !== undefined
       ? (
         <PageView
-          page={page} pages={wiki.pages}
+          page={page} pages={wiki.pages} editRef={focus.editRef}
           onEdit={() => { setAsked({ draft: { path: page.path, title: page.title, body: page.body, base: page.id }, isNew: false }); }}
         />
       )
       : <Start empty={wiki.pages.size === 0} />;
   return (
-    <div className="smw-main" data-testid="site-wiki">
+    <div className="smw-main" data-testid="site-wiki" onFocus={focus.onFocus}>
       <div className="smw-main-bar">
-        <button type="button" className="smw-action" data-testid="site-wiki-new" onClick={newPage}>{t('new')}</button>
+        <button type="button" ref={focus.newRef} className="smw-action" data-testid="site-wiki-new" onClick={newPage}>{t('new')}</button>
       </div>
-      {waiting !== '' && waiting === path && <p className="smw-notice" data-testid="site-wiki-pending">{t('pending')}</p>}
-      {conflict !== null && (
-        <ConflictNotice
-          conflict={conflict}
-          onKeepMine={() => { void save(conflict.draft, true); }}
-          onSeeTheirs={() => { setConflict(null); setAsked(null); }}
-        />
-      )}
-      {wiki.error !== null && <p className="smw-error">{wiki.error}</p>}
+      <div role="status">
+        {waiting !== '' && waiting === path && <p className="smw-notice" data-testid="site-wiki-pending">{t('pending')}</p>}
+      </div>
+      {/* Always mounted: the held-back save appears while focus stays on SAVE, so the region's new
+          text is what tells a screen reader why nothing was saved. */}
+      <div role="status">
+        {conflict !== null && (
+          <ConflictNotice
+            conflict={conflict} saving={saving}
+            onKeepMine={() => { void save(conflict.draft, true); }}
+            onSeeTheirs={() => { setConflict(null); setAsked(null); }}
+          />
+        )}
+      </div>
+      {/* One polite live region, always mounted: only its text changes, so the error is read. */}
+      <div role="status">{wiki.error !== null && <p className="smw-error">{wiki.error}</p>}</div>
       {editing !== null && editing.isNew && path !== '' && asked === null && <p className="smw-empty">{t('notYet')}</p>}
       {main}
     </div>
   );
 }
 
-function ConflictNotice({ conflict, onKeepMine, onSeeTheirs }: {
-  conflict: Conflict; onKeepMine: () => void; onSeeTheirs: () => void;
+function ConflictNotice({ conflict, saving, onKeepMine, onSeeTheirs }: {
+  conflict: Conflict; saving: boolean; onKeepMine: () => void; onSeeTheirs: () => void;
 }): React.ReactElement {
   const t = useChatT('wiki');
   return (
     <div className="smw-conflict" data-testid="site-wiki-conflict">
       <p>{t('conflict', { name: conflict.theirs.author || '—' })}</p>
       <div className="smw-editor-actions">
-        <button type="button" className="smw-action smw-action-primary" data-testid="site-wiki-keep-mine" onClick={onKeepMine}>
+        <button
+          type="button" className="smw-action smw-action-primary" data-testid="site-wiki-keep-mine"
+          aria-busy={saving} onClick={onKeepMine}
+        >
           {t('keepMine')}
         </button>
         <button type="button" className="smw-action" onClick={onSeeTheirs}>{t('seeTheirs')}</button>

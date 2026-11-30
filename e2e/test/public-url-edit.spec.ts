@@ -63,10 +63,14 @@ test.describe('owner edits public URL post-claim', () => {
       await gotoAdminSection(page, 'account');
       await openEditor(page);
       await page.getByTestId('public-url-input').fill('not-a-url');
-      // the hint shows "must start with http(s)"; the save button is disabled
+      // the hint shows "must start with http(s)"; save stays pressable, and a press the hint
+      // rejects saves nothing and puts focus back in the field
       await expect(page.getByTestId('public-url-hint'))
         .toContainText(/http/);
-      await expect(page.getByTestId('public-url-save-btn')).toBeDisabled();
+      await page.getByTestId('public-url-save-btn').click();
+      await expect(page.getByTestId('public-url-input')).toBeFocused();
+      await expect(page.getByTestId('public-url-editor'), 'nothing was saved').toBeVisible();
+      await expect(page.getByTestId('public-url-hint')).toContainText(/http/);
     });
 });
 

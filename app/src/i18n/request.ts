@@ -37,12 +37,27 @@ async function loadNamespace(locale: Locale, file: string): Promise<unknown> {
   return tree;
 }
 
-// loadCatalog — one locale's messages, assembled from its 13 namespace files.
+function isTree(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// withFallback — the locale's tree laid over en's. A key the locale has not caught up on reads in
+// English, never as its raw key path ("adminIntegrations.design.claude.scope.write"): the parity
+// check (infra/scripts/check-i18n-keys) still reports it, but the owner never sees a key path.
+function withFallback(base: unknown, over: unknown): unknown {
+  if (!isTree(base) || !isTree(over)) return over ?? base;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = withFallback(base[k], v);
+  return out;
+}
+
+// loadCatalog — one locale's messages, assembled from its 13 namespace files, over en's.
 async function loadCatalog(locale: Locale): Promise<Record<string, unknown>> {
   const entries = await Promise.all(
     Object.entries(NAMESPACES).map(async ([file, key]) => {
       const tree = await loadNamespace(locale, file);
-      return [key, tree] as const;
+      const base = locale === DEFAULT_LOCALE ? tree : await loadNamespace(DEFAULT_LOCALE, file);
+      return [key, withFallback(base, tree)] as const;
     }),
   );
   return Object.fromEntries(entries);

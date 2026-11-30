@@ -55,7 +55,10 @@ async function present(page: Page, code: string, slug: string): Promise<void> {
   await openReader(page, `/?code=${code}`);
   const input = page.getByTestId('visitor-name-input');
   const switching = page.getByTestId('visitor-code-switching');
-  await input.or(switching).first().waitFor({ state: 'visible', timeout: 20_000 });
+  // The switch can be so quick that the "switching" frame has already given way to the page: any of
+  // the three — the name picker, the switching frame, or the page itself — is the code being taken.
+  await expect.poll(async () => (await input.or(switching).first().isVisible()) || page.url().includes(`/p/${slug}`),
+    { timeout: 20_000, message: 'the code was taken' }).toBe(true);
   if (await input.isVisible()) {
     await input.fill(NAME);
     await page.getByTestId('visitor-name-submit').click();

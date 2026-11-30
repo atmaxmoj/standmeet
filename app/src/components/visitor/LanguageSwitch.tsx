@@ -26,6 +26,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 import type { LanguageOption } from '@/lib/api/public';
 
@@ -36,13 +37,14 @@ export function LanguageSwitch({
   current: string;
 }) {
   const pathname = usePathname();
+  const t = useTranslations('visitor.languageSwitch');
   // A note with only one language (the vast majority) → the whole
   // component doesn't render: a switcher with a single option is noise.
   return languages.length < 2 ? null : (
     <nav
       data-testid="language-switch"
-      aria-label="language"
-      className="flex items-baseline gap-2 mono text-[10px] tracking-[0.16em] uppercase"
+      aria-label={t('label')}
+      className="flex items-center gap-2 mono text-meta tracking-[0.16em] uppercase"
     >
       {languages.map((l) => (
         <LanguageLink
@@ -60,22 +62,34 @@ function LanguageLink({
   active: boolean;
   pathname: string;
 }) {
-  const cls = active
-    ? 'text-(--color-paper) bg-(--color-ink) px-1.5 py-0.5'
-    : 'text-(--color-muted) hover:text-(--color-ink) px-1.5 py-0.5';
   return (
     // No `data-testid` here: `Link` is a component, and a testid can only
     // land on a bare DOM element (a gate enforces this). Tests locate this
     // via `hrefLang` / accessible name — which is also how readers
     // recognize them.
+    // lang: the label is in its own language ("中文"), so it is read with that language's rules.
     <Link
       href={`${pathname}?lang=${option.code}`}
       hrefLang={option.code}
+      lang={option.code}
       scroll={false}
       aria-current={active ? 'true' : undefined}
-      className={cls}
+      className={LANG_LINK_CLS[String(active)]}
     >
       {option.label}
     </Link>
   );
 }
+
+// contentLang —— the `lang` attribute for a note's content: the language this version is written
+// in, so a screen reader reads an English note with English rules on a Chinese page (A9). An empty
+// language (a single-language note) declares nothing and inherits the page's.
+export function contentLang(lang: string | null | undefined): string | undefined {
+  return lang || undefined;
+}
+
+// LANG_LINK_CLS —— active vs other language. sm-hit: a 44px target under a coarse pointer (it was 24px).
+const LANG_LINK_CLS: Record<string, string> = {
+  true: 'sm-hit inline-flex items-center text-(--color-paper) bg-(--color-ink) px-2 py-1',
+  false: 'sm-hit inline-flex items-center text-(--color-muted) hover:text-(--color-ink) px-2 py-1',
+};

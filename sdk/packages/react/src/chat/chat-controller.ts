@@ -12,8 +12,11 @@ import { useIsQuotaExhausted, useVisitorSessionStore } from './session-store.js'
 import { useCurrentGhost } from './ghosts-store.js';
 
 export interface ChatRoomDerived {
-  mode: 'coded' | 'byoai';
+  // public —— no code and no own key: the owner's public model answers (the codeless ?q= chat).
+  mode: 'coded' | 'byoai' | 'public';
   codeLabel: string;
+  // code —— the code itself (NORA-001), which the visitor keeps to come back; the label is the owner's name for it.
+  code: string;
   visitor: string | null;
   provider: string;
 }
@@ -21,11 +24,17 @@ export interface ChatRoomDerived {
 export function useChatRoomDerived(): ChatRoomDerived {
   const session = useVisitorSessionStore((s) => s.session);
   return {
-    mode: session?.byoai ? 'byoai' : 'coded',
+    mode: roomMode(session?.byoai, session?.code),
     codeLabel: session?.label ?? 'invited',
+    code: session?.code ?? '',
     visitor: session?.visitor ?? null,
     provider: session?.byoaiProvider ?? 'claude',
   };
+}
+
+// roomMode —— own key wins; a code means coded; neither (no session, or a public one) means public.
+function roomMode(byoai: boolean | undefined, code: string | null | undefined): ChatRoomDerived['mode'] {
+  return byoai ? 'byoai' : code ? 'coded' : 'public';
 }
 
 // useChatController —— docContext: the document the visitor is reading (a microsite page, a wiki

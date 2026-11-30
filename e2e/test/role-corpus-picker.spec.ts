@@ -16,7 +16,7 @@ import type { Page, Playwright } from '@playwright/test';
 import { claim, login as loginAPI } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
-import { createRole } from '@/fixtures/roles';
+import { createRole, openRole } from '@/fixtures/roles';
 import { createCorpusEntry } from '@/fixtures/admin-mutations';
 
 const OWNER = {
@@ -91,12 +91,14 @@ async function marksReferabilityOnTree({ adminPage }: { adminPage: Page }): Prom
 // This asserts the correct sentence **positively appears**, not `.not.toContain` — the
 // latter would also pass before the element ever renders.
 async function helpExplainsTheFreezePoint({ adminPage }: { adminPage: Page }): Promise<void> {
-  await gotoAdminSection(adminPage, 'roles');
-  const help = adminPage.getByTestId('role-corpus-help').first();
+  await openRoles(adminPage);
+  const help =adminPage.getByTestId('role-corpus-help').first();
   await expect(help).toBeVisible({ timeout: 10_000 });
   const text = (await help.textContent()) ?? '';
-  expect(text, 'the help must name the moment a change lands: session issue')
-    .toMatch(/frozen when the session is issued/i);
+  expect(text, 'the help must name the moment a change lands: the next conversation (session issue)')
+    .toMatch(/applies from the next conversation/i);
+  expect(text, 'and that an already-open conversation keeps the old list')
+    .toMatch(/one already open keeps the old list/i);
   expect(text, 'and must not also claim the code freezes it — one sentence, one claim')
     .not.toMatch(/frozen when the code is issued/i);
 }
@@ -106,8 +108,8 @@ async function helpExplainsTheFreezePoint({ adminPage }: { adminPage: Page }): P
 // the right edge of the role card (owner-flagged live: "it's overflowing"). Assert its right edge
 // stays inside the card. RED before the fix: the input overflows by tens of px.
 async function dockTriggerFitsCard({ adminPage }: { adminPage: Page }): Promise<void> {
-  await gotoAdminSection(adminPage, 'roles');
-  const input = adminPage.getByTestId('role-dock-trigger-0').first();
+  await openRoles(adminPage);
+  const input =adminPage.getByTestId('role-dock-trigger-0').first();
   await expect(input).toBeVisible({ timeout: 10_000 });
   const overflow = await input.evaluate((el) => {
     const card = el.closest('article') ?? el.parentElement;
@@ -125,8 +127,8 @@ async function dockTriggerFitsCard({ adminPage }: { adminPage: Page }): Promise<
 // violation is unbuildable, not merely un-built. RED before the fix: the `<select>` carried
 // `<option value="corpus.retrieval">Search the corpus</option>`.
 async function dockPickerExcludesRetrieval({ adminPage }: { adminPage: Page }): Promise<void> {
-  await gotoAdminSection(adminPage, 'roles');
-  const select = adminPage.getByTestId('role-dock-cap-0').first();
+  await openRoles(adminPage);
+  const select =adminPage.getByTestId('role-dock-cap-0').first();
   await expect(select).toBeVisible({ timeout: 10_000 });
   // wait for blocks to populate the dropdown (a real visitor-action cap shows up)…
   await expect(select.locator('option[value="summarize_conversation"]'))
@@ -137,6 +139,7 @@ async function dockPickerExcludesRetrieval({ adminPage }: { adminPage: Page }): 
 
 async function openRoles(page: Page) {
   await gotoAdminSection(page, 'roles');
+  await openRole(page, ROLE);
   await expect(page.getByTestId(PICKER)).toBeVisible({ timeout: 10_000 });
 }
 

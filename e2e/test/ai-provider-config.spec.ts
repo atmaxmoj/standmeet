@@ -46,12 +46,18 @@ test.describe('owner configures AI provider + key from /admin/providers', () => 
     await expect(page.getByTestId('ai-provider-panel')).toHaveCount(0);
   });
 
+  // The "does it work" line comes from the real model-list call (stubbed per answer here), not a
+  // drawn sentence. These run first: the claim seeded a working key and model, which later cases change.
+  registerCheckTests();
+
   test('pick anthropic + paste key → key set; clear → mock + key gone',
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'providers');
 
       await page.getByTestId('ai-provider-anthropic').click();
       // switching provider fills the preset endpoint by default; the model must be typed by hand (no default).
+      // Model and address sit behind the "Which model it runs" disclosure (closed once a model is set).
+      await revealModelFields(page);
       await page.getByTestId('ai-provider-model').fill('claude-haiku-4-5-20251001');
       await page.getByTestId('ai-provider-key').fill('sk-ant-fake-test-key');
       await page.getByTestId('ai-provider-save').click();
@@ -65,6 +71,8 @@ test.describe('owner configures AI provider + key from /admin/providers', () => 
       await expect(page.getByTestId('ai-provider-model'))
         .toHaveValue('claude-haiku-4-5-20251001');
 
+      // Removing the key stops the page answering, so it asks a second time: remove → "remove".
+      await page.getByTestId('ai-provider-clear-ask').click();
       await page.getByTestId('ai-provider-clear').click();
       await expect(page.getByTestId('toast-success').filter({ hasText: 'AI provider cleared' }))
         .toBeVisible();
@@ -90,7 +98,8 @@ test.describe('owner configures AI provider + key from /admin/providers', () => 
   test('owner points at a self-hosted endpoint → the model list comes back (F-R-9)',
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'providers');
-      await page.getByTestId('ai-provider-custom').click();
+      await pickCustomProvider(page);
+      await revealModelFields(page);
       // the self-hosted stand-in in the dev stack. It's a docker service name → private address, the same class as an owner's home ollama.
       // don't write `/v1`: the backend appends `/v1/models` itself, and writing it makes `/v1/v1/models` → upstream 404.
       // that kind of red looks like "can't list", but really the address was written one segment too long.
@@ -148,13 +157,44 @@ test.describe('owner configures AI provider + key from /admin/providers', () => 
     }));
 });
 
+// registerCheckTests —— the "does it work" line comes from the real model-list call (stubbed per
+// answer here), not a drawn sentence. Called first in the describe: the claim seeded a working key
+// and model, which the later cases change.
+function registerCheckTests(): void {
+  for (const c of [
+    { name: 'a provider that gives no list is not claimed to work', status: 400, code: 'no_model_list', says: null },
+    { name: 'a forbidden answer says the key is wrong', status: 403, code: 'models_forbidden', says: /key is wrong/i },
+    { name: 'an unreachable provider says it cannot be reached', status: 502, code: 'provider_unreachable', says: /can't reach the provider/i },
+  ]) {
+    test(`the check · ${c.name}`, async ({ adminPage: page }) => {
+      await page.route('**/api/admin/providers/models', (r) => r.fulfill({
+        status: c.status, json: { error: { code: c.code, message: c.code } },
+      }));
+      await gotoAdminSection(page, 'providers');
+      await page.getByTestId('ai-provider-save').click();
+      const check = page.locator('[data-check]');
+      await expect(check).not.toContainText(/it works/i);
+      if (c.says !== null) await expect(check).toContainText(c.says);
+    });
+  }
+  test('the check · a model list that comes back says it works', async ({ adminPage: page }) => {
+    await page.route('**/api/admin/providers/models', (r) => r.fulfill({ status: 200, json: { models: ['claude-haiku-4-5-20251001'] } }));
+    const asked = page.waitForRequest((r) => r.url().includes('/providers/models'), { timeout: 15_000 });
+    await gotoAdminSection(page, 'providers');
+    await page.getByTestId('ai-provider-save').click();
+    await asked;
+    await expect(page.locator('[data-check]')).toContainText(/it works/i);
+  });
+}
+
 // storedKeyStillLists —— store once, reopen this screen, then click LOAD MODELS.
 // The word "reload" is the entire difference between this and the one above, and it's exactly where the product originally broke (F-R-11).
 async function storedKeyStillLists(page: Page): Promise<void> {
   await gotoAdminSection(page, 'providers');
-  await page.getByTestId('ai-provider-custom').click();
+  await pickCustomProvider(page);
+  await revealModelFields(page);
   await page.getByTestId('ai-provider-endpoint').fill('http://llm-gateway:9300');
-  // model is a required field for saving (SAVE is greyed while it's empty) —— type one first; what this
+  // model is a required field for saving (a save with it empty is refused in words) —— type one first; what this
   // checks is the LOAD MODELS **after saving**, not the save itself.
   await page.getByTestId('ai-provider-model').fill('mock-selfhost-large');
   await page.getByTestId('ai-provider-key').fill('sk-selfhost-does-not-check-keys');
@@ -162,10 +202,13 @@ async function storedKeyStillLists(page: Page): Promise<void> {
 
   await gotoAdminSection(page, 'dashboard');
   await gotoAdminSection(page, 'providers');
+  // A stored key reads through the field's own placeholder ("already set · type to replace").
+  const key = page.getByTestId('ai-provider-key');
   await expect(
-    page.getByText('key set · leave blank to keep'),
-    'precondition: the key really is stored and the field really is empty',
-  ).toBeVisible({ timeout: 10_000 });
+    key, 'precondition: the key really is stored and the field really is empty',
+  ).toHaveAttribute('placeholder', /already set/, { timeout: 10_000 });
+  await expect(key).toHaveValue('');
+  await revealModelFields(page);
   await page.getByTestId('ai-provider-load-models').click();
 
   await expect(
@@ -179,7 +222,8 @@ async function expectModelsSentence(
   page: Page, want: { key: string; says: RegExp; neverSays: RegExp },
 ): Promise<void> {
   await gotoAdminSection(page, 'providers');
-  await page.getByTestId('ai-provider-custom').click();
+  await pickCustomProvider(page);
+  await revealModelFields(page);
   await page.getByTestId('ai-provider-endpoint').fill('http://llm-gateway:9300');
   await page.getByTestId('ai-provider-key').fill(want.key);
   await page.getByTestId('ai-provider-load-models').click();
@@ -188,5 +232,24 @@ async function expectModelsSentence(
   await expect(said, 'it has to say something').toBeVisible({ timeout: 15_000 });
   await expect(said, 'the sentence has to name what actually happened').toContainText(want.says);
   await expect(said, 'no upstream body echoed at the owner').not.toContainText(want.neverSays);
+}
+
+// pickCustomProvider —— the page offers two AIs first (Anthropic, OpenAI); every other preset,
+// including the self-hosted "custom", sits behind "Something else — …". Open that the way a person
+// does (only when it is shut: it opens by itself when the saved choice is one of them), then pick.
+async function pickCustomProvider(page: Page): Promise<void> {
+  const custom = page.getByTestId('ai-provider-custom');
+  await expect(page.getByTestId('ai-provider-key'), 'the panel has rendered').toBeVisible();
+  if (!(await custom.isVisible())) await page.getByText(/^Something else/).click();
+  await custom.click();
+}
+
+// revealModelFields —— endpoint and model sit behind the "Which model it runs" disclosure, which
+// is shut once a model is set. Open it only when it is shut (clicking an open one would close it).
+async function revealModelFields(page: Page): Promise<void> {
+  await expect(page.getByTestId('ai-provider-key'), 'the panel has rendered').toBeVisible();
+  const model = page.getByTestId('ai-provider-model');
+  if (!(await model.isVisible())) await page.getByText('Which model it runs').click();
+  await expect(model).toBeVisible();
 }
 

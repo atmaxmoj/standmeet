@@ -70,6 +70,8 @@ test.describe('owner issues an access code in admin; visitor uses it', () => {
       await createCodeInUI(page, 'SHARE-001', 'Share test');
       await expectCodeRowVisible(page, 'SHARE-001');
 
+      // The row is the list; its code is the toggle that opens the full card underneath.
+      await page.getByTestId('code-row-SHARE-001').getByRole('button', { name: 'SHARE-001', exact: true }).click();
       const card = page.getByTestId('code-card-SHARE-001');
       await card.getByTestId('code-qr-open').click();
 

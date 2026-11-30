@@ -50,20 +50,33 @@ test.describe('codes · the card says what the code can actually read', () => {
 
   test('a public-scoped code is not described as reading nothing', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'codes');
-    const pub = adminPage.getByTestId('code-corpus-PUBCARD-1');
-    await expect(pub).toBeVisible({ timeout: 10_000 });
     // Run the positive control first: the invited card really does list globs -- otherwise
     // the "doesn't say nothing" assertion below could just mean this field never rendered.
     await expectInheritedGlobs(adminPage);
+    await openCard(adminPage, 'PUBCARD-1');
+    const pub = adminPage.getByTestId('code-corpus-PUBCARD-1');
+    await expect(pub).toBeVisible({ timeout: 10_000 });
     await expect(
       pub,
       'a code on the public role reads the published slice — the card must not call that nothing',
     ).not.toContainText('grants nothing');
-    await expect(pub, 'and it says what the scope actually is').toContainText(/published/i);
+    await expect(pub, 'and it says what the scope actually is').toContainText(/set to everyone/i);
   });
 });
 
+// openCard —— a code is a collapsed row; its code is the toggle that opens the card (one open at a
+// time), and what the code can read sits under the card's "more" disclosure.
+async function openCard(page: Page, code: string): Promise<void> {
+  const toggle = page.getByTestId(`code-row-${code}`).getByRole('button', { name: code, exact: true });
+  await expect(toggle).toBeVisible({ timeout: 10_000 });
+  await toggle.click();
+  const card = page.getByTestId(`code-card-${code}`);
+  await card.locator('summary', { hasText: /^more/ }).click();
+}
+
 async function expectInheritedGlobs(page: Page): Promise<void> {
+  await openCard(page, 'INVCARD-1');
   const inv = page.getByTestId('code-corpus-INVCARD-1');
-  await expect(inv, 'the invited code card renders its inherited list').toContainText('wiki://**');
+  // The whole-kind glob `wiki://**` reads as "all notes".
+  await expect(inv, 'the invited code card renders its inherited list').toContainText(/all notes|wiki:\/\/\*\*/);
 }

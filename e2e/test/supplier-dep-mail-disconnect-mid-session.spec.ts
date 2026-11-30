@@ -61,9 +61,11 @@ test.describe('supplier dep · mail disconnect between turns hides smtp-dependen
 
       // As soon as the block disappears, the gate's request-access block should
       // collapse too (the visible surface stays in sync).
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /I have a code · ask for one/ }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
-      await expect(page.getByRole('button', { name: /write a note/i })).toHaveCount(0);
+      // The gate itself rendered (the code door is there), and offers no way to ask for a code.
+      await expect(page.getByTestId('gate-code')).toBeVisible();
+      await expect(page.getByRole('button', { name: /ask for a code/i })).toHaveCount(0);
     });
 });
 

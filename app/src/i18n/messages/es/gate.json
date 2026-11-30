@@ -1,8 +1,13 @@
 {
+  "lock": {
+    "tooMany": "Too many tries from here. Finish the check below, then try again."
+  },
   "common": {
     "noCode": "¿sin código?",
     "yourName": "su nombre",
-    "checking": "verificando…"
+    "checking": "verificando…",
+    "finishCheck": "Finish the check below first, then press again.",
+    "checkFailed": "Couldn’t check that just now. Try again."
   },
   "seal": {
     "brand": "standmeet · {handle}",
@@ -33,8 +38,14 @@
   },
   "codePanel": {
     "enter": "ingrese",
+    "malformed": "That isn’t a code yet. A code looks like <sample>ACME-3K2</sample>.",
     "hint": "los códigos se ven como <sample>OAEN-3K2</sample> · el propietario los hornea en un código QR o enlace · la mayúscula no importa · pegue todo (con o sin guión) y presione intro.",
-    "nameHint": "su nombre permite que el propietario separe visitantes que comparten el mismo código."
+    "nameHint": "su nombre permite que el propietario separe visitantes que comparten el mismo código.",
+    "lockedTitle": "Too many wrong codes from this network.",
+    "lockedBody": "Code entry is paused here for a while, to stop guessing. If you have the right code, prove you’re a person below and try again — or open the link the code came with.",
+    "lockedNoCaptcha": "Code entry is paused here for a while, to stop guessing. Try again later, or open the link the code came with.",
+    "codePlaceholder": "ACME-3K2",
+    "namePlaceholder": "e.g. Sarah (Acme HR)"
   },
   "byoai": {
     "headline": "Traiga su propia IA",
@@ -50,24 +61,47 @@
     "keyShapeHint": "las claves para este proveedor generalmente comienzan con {prefix} — si la suya es diferente, adelante",
     "readyUsing": "listo · usando",
     "fillHint": "complete punto final, modelo + clave para desbloquear el chat público.",
-    "insecureOrigin": "esta página se sirve sobre http plano, así que su navegador no permitirá que ningún sitio almacene una clave aquí — traiga su propia IA necesita una dirección https. pida al propietario una o use un código de acceso en su lugar.",
+    "yourQuestion": "your question: “{q}”",
+    "insecureOrigin":"esta página se sirve sobre http plano, así que su navegador no permitirá que ningún sitio almacene una clave aquí — traiga su propia IA necesita una dirección https. pida al propietario una o use un código de acceso en su lugar.",
+    "keyFirst": "Paste your key first: the model list comes from your provider.",
     "warmingUp": "calentando…",
-    "submit": "iniciar chat público ↗"
+    "submit": "iniciar chat público",
+    "kicker": "your own key",
+    "forWho": "For people who already pay for an AI service and would rather not wait for a code.",
+    "advanced": "advanced · endpoint and model",
+    "modelPending": "model: chosen once your key is in",
+    "keyPlaceholder": "paste your key",
+    "required": "required",
+    "modelErrors": {
+      "fill": "Fill in the model under advanced.",
+      "endpoint": "Fill in the endpoint under advanced.",
+      "blocked": "That endpoint is not allowed. Check advanced.",
+      "unreachable": "Couldn’t reach the provider. Check advanced.",
+      "forbidden": "The provider refused this key.",
+      "busy": "The provider is busy. Try again in a minute.",
+      "none": "No model list. Fill in the model under advanced."
+    }
   },
   "request": {
     "headline": "Dígale a {handle} quién es",
     "lede": "Una nota breve. Si vale la pena hablar — a través de la IA o en persona — pueden enviarle un código. Leído a mano, no en cola.",
-    "openButton": "escribir una nota ↘",
+    "openButton": "escribir una nota",
     "orgLabel": "dónde trabaja",
     "emailLabel": "correo electrónico",
     "whyLabel": "por qué quieres hablar",
     "footerNote": "va directamente al propietario · leído a mano",
+    "charCount": "{count} of about 200 characters",
     "sending": "enviando…",
-    "send": "enviar ↵",
+    "send": "enviar",
     "sent": "enviado",
     "anonVisitor": "visitante",
     "sentBody": "Gracias, {name}. El propietario lee estas a mano — sin bot, sin cola. Si es un buen ajuste, se comunicarán con <accent>{email}</accent> usted mismo con un código y qué segmento de corpus abre.",
-    "sentTail": "No toda nota recibe respuesta. Si no escuchas dentro de una semana, esa es la respuesta."
+    "sentTail": "No toda nota recibe respuesta. Si no escuchas dentro de una semana, esa es la respuesta.",
+    "sentMark": "✓",
+    "sentRead": "meanwhile, read what is open",
+    "namePlaceholder": "first + last is fine",
+    "emailPlaceholder": "for the code",
+    "whyPlaceholder": "two or three sentences. specific."
   },
   "read": {
     "kicker": "¿sin código? · leer",

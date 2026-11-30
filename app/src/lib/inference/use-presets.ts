@@ -11,20 +11,28 @@
 import { useEffect, useState } from 'react';
 
 import { fetchAIProviderPresets, type AIProviderPresetView } from '@/lib/api/admin';
+import { useErrorText } from '@/lib/ui/error-text';
 import { useEffectErrorToast } from '@/lib/ui/toast';
 
 export function usePresets(): readonly AIProviderPresetView[] | null {
+  return usePresetsState().presets;
+}
+
+// usePresetsState —— the same read, plus whether it failed: a caller holding a place for the list
+// (the default form) settles to its "did not load" line instead of loading forever.
+export function usePresetsState(): { presets: readonly AIProviderPresetView[] | null; failed: boolean } {
   const [presets, setPresets] = useState<AIProviderPresetView[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const errText = useErrorText();
   useEffect(() => {
     fetchAIProviderPresets()
       .then((list) => setPresets(list))
       .catch((e: unknown) => {
-        setErr(e instanceof Error ? e.message : 'failed to load presets');
+        setErr(errText(e));
       });
-  }, []);
+  }, [errText]);
   useEffectErrorToast(err);
-  return presets;
+  return { presets, failed: err !== null };
 }
 
 // endpointForPreset —— the base URL to fill in when a preset is selected

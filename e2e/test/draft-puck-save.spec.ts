@@ -11,6 +11,7 @@
 //   - reopening the editor still shows that content (loaded from resume_content, no puck_data needed).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -62,7 +63,7 @@ test.describe('Puck résumé editor · Save persists resume_content (single sour
 // openComposer —— reach the full-page editor the way the owner does: drafts nav → the draft's
 // "open composer" button. (adminPage lands on /admin.)
 async function openComposer(page: Page, id: string): Promise<void> {
-  await page.getByTestId('admin-nav-drafts').click();
+  await (await revealAdminNavItem(page, 'drafts')).click();
   const open = page.getByTestId(`draft-open-${id}`);
   await expect(open).toBeVisible({ timeout: 30_000 });
   await open.click();

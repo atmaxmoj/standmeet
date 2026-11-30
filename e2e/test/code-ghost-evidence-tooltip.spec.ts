@@ -9,6 +9,7 @@
 // more than an echo of the one-word label).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Playwright } from '@playwright/test';
 
 import { claim, login as loginAPI } from '@/fixtures/admin';
@@ -27,9 +28,12 @@ test.describe('codes · ghost-evidence has a "?" help tooltip', () => {
 
   test('a "?" dot by the ghost-evidence control explains what it is', async ({ adminPage: page }) => {
     test.setTimeout(90_000);
-    await page.getByTestId('admin-nav-codes').click();
+    await (await revealAdminNavItem(page, 'codes')).click();
+    // A code is a collapsed row; its code opens the card, and the ghost control sits under "more".
+    await page.getByTestId(`code-row-${CODE.code}`).getByRole('button', { name: CODE.code, exact: true }).click();
     const card = page.getByTestId(`code-card-${CODE.code}`);
     await expect(card, 'the seeded code card renders').toBeVisible({ timeout: 30_000 });
+    await card.locator('summary', { hasText: /^more/ }).click();
 
     // The ghost-evidence control is here (proves we're looking at the right spot).
     await expect(card.getByTestId(`code-ghost-evidence-${CODE.code}`)).toBeVisible();

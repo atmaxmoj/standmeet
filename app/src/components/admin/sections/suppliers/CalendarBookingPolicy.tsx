@@ -29,12 +29,9 @@ export function PolicyEditor({ hook }: { hook: ReturnType<typeof useGCal> }) {
 function PolicyEditorBody({
   policy, hook,
 }: { policy: BookingPolicy; hook: ReturnType<typeof useGCal> }) {
-  const t = useTranslations('adminIntegrations.calendar');
+  // No heading of its own: the panel's "when people can book" already names these rules.
   return (
-    <div className="border-t border-(--color-rule)/60 pt-4 mt-2 space-y-3">
-      <h4 className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted)">
-        {t('policyHeading')}
-      </h4>
+    <div className="sg-panel sg-rule">
       <PolicyHoursRow policy={policy} hook={hook} />
       <PolicyLeadBufferRow policy={policy} hook={hook} />
       <PolicyTimezoneRow policy={policy} hook={hook} />
@@ -49,16 +46,18 @@ function PolicyHoursRow({
   const report = useReportError();
   const t = useTranslations('adminIntegrations.calendar');
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="sg-row">
       <PolicyInput
         label={t('hoursStart')}
         testid="gcal-hours-start"
+        kind="time"
         value={policy.working_hours_start}
         onBlur={(v) => { void hook.savePolicy({ working_hours_start: v }).catch(report); }}
       />
       <PolicyInput
         label={t('hoursEnd')}
         testid="gcal-hours-end"
+        kind="time"
         value={policy.working_hours_end}
         onBlur={(v) => { void hook.savePolicy({ working_hours_end: v }).catch(report); }}
       />
@@ -72,16 +71,18 @@ function PolicyLeadBufferRow({
   const report = useReportError();
   const t = useTranslations('adminIntegrations.calendar');
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="sg-row">
       <PolicyInput
         label={t('leadDays')}
         testid="gcal-lead-days"
+        kind="count"
         value={String(policy.min_lead_days)}
         onBlur={(v) => { void hook.savePolicy({ min_lead_days: positiveIntOr(v, 2) }).catch(report); }}
       />
       <PolicyInput
         label={t('bufferMin')}
         testid="gcal-buffer-min"
+        kind="count"
         value={String(policy.buffer_min)}
         onBlur={(v) => { void hook.savePolicy({ buffer_min: parseInt(v, 10) || 0 }).catch(report); }}
       />
@@ -116,9 +117,9 @@ function PolicyTimezoneRow({
   const report = useReportError();
   const t = useTranslations('adminIntegrations.calendar');
   return (
-    <div>
-      <label className="block">
-        <span className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
+    <div className="sg-row">
+      <label className="sg-5 flex flex-col gap-1">
+        <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
           {t('timezone')}
         </span>
         <SelectField
@@ -143,7 +144,7 @@ function TimezoneUnsetHint() {
   const t = useTranslations('adminIntegrations.calendar');
   return (
     <p
-      className="mono text-[10.5px] leading-[1.7] text-(--color-muted) mt-1.5"
+      className="sg-5 mono text-meta text-(--color-muted)"
       data-testid="gcal-timezone-unset"
     >
       {t('timezoneUnsetHint', { detected: detectedTimezone() })}
@@ -151,23 +152,31 @@ function TimezoneUnsetHint() {
   );
 }
 
+// KEYBOARD —— hours are a clock time (the native time field, HH:MM); lead days and buffer minutes are
+// whole numbers (the number pad).
+const KEYBOARD = {
+  time: { type: 'time', inputMode: undefined },
+  count: { type: 'text', inputMode: 'numeric' },
+} satisfies Record<string, { type: string; inputMode: 'numeric' | undefined }>;
+
 function PolicyInput({
-  label, testid, value, placeholder, onBlur,
+  label, testid, value, placeholder, onBlur, kind,
 }: {
   label: string;
   testid: string;
   value: string;
   placeholder?: string;
   onBlur: (v: string) => void;
+  kind: keyof typeof KEYBOARD;
 }) {
   const [local, setLocal] = useState(value);
   return (
-    <label className="block">
-      <span className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
+    <label className="sg-5 flex flex-col gap-1">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {label}
       </span>
       <input
-        type="text"
+        {...KEYBOARD[kind]}
         data-testid={testid}
         value={local}
         onChange={(e) => setLocal(e.target.value)}
@@ -185,11 +194,12 @@ function PolicyWeekdaysRow({
   const report = useReportError();
   const t = useTranslations('adminIntegrations.calendar');
   return (
-    <div>
-      <span className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) block mb-2">
+    <div className="sg-row">
+      <span className="sg-label">
         {t('weekdays')}
       </span>
-      <div className="flex flex-wrap gap-1.5" data-testid="gcal-weekdays-picker">
+      {/* Seven days, one track each, after the label's two. */}
+      <div className="sg-8 grid grid-cols-subgrid gap-y-2 sm-weekdays" data-testid="gcal-weekdays-picker">
         {ALL_WEEKDAYS.map((d) => (
           <WeekdayToggle
             key={d}
@@ -209,15 +219,17 @@ function PolicyWeekdaysRow({
 function WeekdayToggle({
   day, selected, onToggle,
 }: { day: WeekdayT; selected: boolean; onToggle: () => void }) {
+  // Selected is not colour alone: it is also bold and underlined, and aria-pressed names it.
   const cls = selected
-    ? 'border-(--color-accent) text-(--color-accent)'
+    ? 'border-(--color-accent) text-(--color-accent) font-bold underline underline-offset-4'
     : 'border-(--color-rule) text-(--color-muted) hover:border-(--color-ink)';
   return (
     <button
       type="button"
       data-testid={`gcal-weekday-${day}`}
+      aria-pressed={selected}
       onClick={onToggle}
-      className={`mono text-[11px] tracking-[0.10em] uppercase px-2 py-1 border ${cls} rounded-sm bg-transparent`}
+      className={`sm-hit justify-self-start mono text-meta tracking-[0.10em] uppercase px-2 py-1 border ${cls} rounded-sm bg-transparent`}
     >
       {day}
     </button>

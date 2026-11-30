@@ -69,7 +69,7 @@ test.describe('transcript · every answer follows its own question', () => {
   test(`${TURNS} turns read question → answer, in the order asked`, async ({ adminPage }) => {
     test.setTimeout(120_000);
     await gotoAdminSection(adminPage, 'conversations');
-    await adminPage.getByText(VISITOR, { exact: true }).click();
+    await adminPage.getByRole('button', { name: `read it: ${VISITOR}` }).click();
     const modal = adminPage.getByTestId('transcript-body');
     await expect(modal, 'the last turn is in the transcript').toContainText(`answer-${nn(TURNS)}`, {
       timeout: 15_000,

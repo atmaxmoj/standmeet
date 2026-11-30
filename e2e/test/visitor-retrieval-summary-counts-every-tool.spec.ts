@@ -104,8 +104,11 @@ test.describe('检索回执数得全', () => {
     // like they pass for the right reason.
     await expect(summary).not.toHaveText('');
 
-    await expect(summary).toContainText(`searched ${EXPECTED_SEARCHES}`);
-    await expect(summary).toContainText(`read ${EXPECTED_READS}`);
+    // The line speaks plain words now: only entries opened (corpus_read / corpus_peek) are counted
+    // ("read N of the notes"). The search-family calls still fold into the line (it is there at all),
+    // but no longer show a number.
+    expect(EXPECTED_SEARCHES).toBeGreaterThan(0);
+    await expect(summary).toContainText(`read ${EXPECTED_READS} of the notes`);
 
     await ctx.close();
   });

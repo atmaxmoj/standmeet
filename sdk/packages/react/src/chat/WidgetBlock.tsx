@@ -13,9 +13,11 @@
 
 import { useEffect, useState } from 'react';
 
+import { useChatT } from '../i18n.js';
 import { parseWidgetDescriptor } from './widget-descriptor.js';
 
 export function WidgetBlock({ source }: { source: string }): React.ReactElement | null {
+  const t = useChatT('transcript');
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
@@ -28,7 +30,7 @@ export function WidgetBlock({ source }: { source: string }): React.ReactElement 
         height={desc.height}
         sandbox={desc.sandbox}
         className="smc-widget-frame"
-        title="standmeet widget"
+        title={t('widget')}
       />
     )
     : null;

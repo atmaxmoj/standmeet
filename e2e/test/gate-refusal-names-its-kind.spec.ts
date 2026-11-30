@@ -73,7 +73,7 @@ test.describe('gate · every refusal names its own kind (F-D-6)', () => {
       + 'one means retype it, the other means ask for a new one',
     ).not.toBe(unknown);
     // And it must actually say "revoked" -- not just be a different phrasing of the same meaning.
-    expect(revoked, 'the revoked case must name revocation').toMatch(/revok|withdraw|no longer/i);
+    expect(revoked, 'the revoked case must name revocation').toMatch(/revok|withdraw|no longer|turned (this code )?off/i);
   });
 
   test('a full code is still reported as full, not as a bad code', async ({ page }) => {

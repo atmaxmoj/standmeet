@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { createPagedStore, usePaged, type PagedStore } from '@/lib/state/create-paged-store';
 
 const ParentRowSchema = z.object({
-  id: z.string(), title: z.string(), path: z.string().nullish(),
+  id: z.string(), title: z.string(), path: z.string().nullish(), parent_id: z.string().nullish(),
 });
 type ParentRow = z.infer<typeof ParentRowSchema>;
 
@@ -51,10 +51,25 @@ export function currentParent(id: string, label: string): ParentOption | undefin
   return id === '' ? undefined : { id, label };
 }
 
+// parentOptions —— the entry being edited and its descendants are left out: putting it under one of
+// them would make a loop (the save is refused).
+// ponytail: descendants are found through the loaded page only; one whose chain passes through an
+// unloaded entry still shows, and the save's refusal is said under the field.
 function parentOptions(rows: readonly ParentRow[], opts: ParentPickerOpts): ParentOption[] {
+  const parentOf = new Map(rows.map((r) => [r.id, r.parent_id ?? '']));
   const listed = rows
-    .filter((r) => r.id !== opts.exclude)
+    .filter((r) => opts.exclude === undefined || !underOrSelf(r.id, opts.exclude, parentOf))
     .map((r) => ({ id: r.id, label: opts.labelBy === 'title' ? r.title : (r.path || r.title) }));
   const current = opts.current;
   return current && !listed.some((o) => o.id === current.id) ? [current, ...listed] : listed;
+}
+
+// underOrSelf —— id is `root` or sits below it (walks parent links; `seen` stops a bad cycle).
+export function underOrSelf(id: string, root: string, parentOf: ReadonlyMap<string, string>): boolean {
+  const seen = new Set<string>();
+  for (let at = id; at !== '' && !seen.has(at); at = parentOf.get(at) ?? '') {
+    if (at === root) return true;
+    seen.add(at);
+  }
+  return false;
 }

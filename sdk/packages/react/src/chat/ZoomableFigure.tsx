@@ -6,13 +6,12 @@
 // animated from the figure's own box (FLIP — first, last, invert, play), and it shrinks back into it
 // on close. Motion is skipped for a visitor who asks the system for reduced motion.
 //
-// The SVG is the same string the figure shows; the overlay is portalled to <body> so no transformed
-// or clipped ancestor (the rail's scroll box, the dock panel) can hold it inside itself.
+// The SVG is the same string the figure shows; the overlay is a modal <dialog> in the top layer, so
+// no transformed or clipped ancestor (the rail's scroll box, the dock panel) can hold it inside itself.
 
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { useChatT } from '../i18n.js';
 
@@ -24,10 +23,14 @@ export function ZoomableFigure({ svg, className, testid }: {
 }): React.ReactElement {
   const t = useChatT('transcript');
   const bodyRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  // On close, focus returns to the button that opened the large view (the overlay held it).
+  const onClosed = useCallback(() => { setOpen(false); zoomRef.current?.focus(); }, []);
   return (
     <div className={`smc-figure ${className}`} data-figure-kind={className} data-testid={testid}>
       <button
+        ref={zoomRef}
         type="button" className="smc-figure-zoom" data-testid="figure-zoom"
         aria-label={t('enlargeDiagram')} title={t('enlargeDiagram')}
         onClick={() => setOpen(true)}
@@ -35,52 +38,49 @@ export function ZoomableFigure({ svg, className, testid }: {
         <span aria-hidden="true">⤢</span>
       </button>
       <div ref={bodyRef} className="smc-figure-body" dangerouslySetInnerHTML={{ __html: svg }} />
-      {open && <ZoomOverlay svg={svg} kind={className} from={bodyRef} onClosed={() => setOpen(false)} />}
+      {open && <ZoomOverlay svg={svg} kind={className} from={bodyRef} onClosed={onClosed} />}
     </div>
   );
 }
 
+// ZoomOverlay —— a native modal <dialog> (MWG W2): showModal() puts it in the top layer (no
+// transformed or clipped ancestor can hold it), makes the page inert, keeps focus inside and
+// handles Esc. Esc (`cancel`) and a click off the diagram both play the shrink before closing.
 function ZoomOverlay({ svg, kind, from, onClosed }: {
   svg: string; kind: string; from: React.RefObject<HTMLDivElement | null>; onClosed: () => void;
-}): React.ReactPortal {
+}): React.ReactElement {
   const t = useChatT('transcript');
-  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
 
-  // Open: play from the figure's box to the stage's own place.
+  // Open: showModal moves focus onto the dialog's first control (close), then the stage plays
+  // from the figure's box to its own place.
   useLayoutEffect(() => {
-    void play(backdropRef.current, stageRef.current, from.current, 'open');
+    const d = dialogRef.current;
+    if (d !== null && !d.open) d.showModal();
+    void play(dialogRef.current, stageRef.current, from.current, 'open');
   }, [from]);
 
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
-    void play(backdropRef.current, stageRef.current, from.current, 'close').then(onClosed);
+    void play(dialogRef.current, stageRef.current, from.current, 'close').then(onClosed);
   }, [from, onClosed]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); };
-  }, [close]);
-
-  return createPortal(
-    <div
-      ref={backdropRef} className="smc-zoom" data-testid="figure-zoom-overlay"
-      role="dialog" aria-modal="true" aria-label={t('enlargeDiagram')}
-      onClick={close}
+  return (
+    <dialog
+      ref={dialogRef} className="smc-zoom" data-testid="figure-zoom-overlay"
+      aria-label={t('enlargeDiagram')}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      onClick={(e) => { (e.target === e.currentTarget) && close(); }}
     >
-      <button type="button" className="smc-zoom-close" aria-label={t('closeDiagram')} onClick={close}>
-        <span aria-hidden="true">×</span>
-      </button>
+      <button type="button" className="smc-zoom-close smc-g-close" aria-label={t('closeDiagram')} onClick={close} />
       <div
         ref={stageRef} className="smc-zoom-stage" data-figure-kind={kind}
-        onClick={(e) => { e.stopPropagation(); }}
         dangerouslySetInnerHTML={{ __html: svg }}
       />
-    </div>,
-    document.body,
+    </dialog>
   );
 }
 

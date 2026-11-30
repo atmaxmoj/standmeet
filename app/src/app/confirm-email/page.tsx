@@ -13,6 +13,9 @@ import { Suspense } from 'react';
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { ConfirmEmailPanel } from '@/components/auth/ConfirmEmailPanel';
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.confirmEmail');
 
 export default function ConfirmEmailPage() {
   return (

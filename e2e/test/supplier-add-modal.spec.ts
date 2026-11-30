@@ -26,37 +26,39 @@ test.describe('admin /suppliers · add modal + dynamic config form', () => {
     await initOwner(playwright);
   });
 
-  test('"+ add supplier" → modal → catalog → category tab → connect',
+  // The modal has no category tabs (nor storage entries) any more: it lists the built-in services as
+  // tiles; picking one closes the modal and opens that card's connect form on the page, whose
+  // fields render from the service's own declaration.
+  test('"+ add a service" → modal lists the services → pick one → its derived form opens',
     async ({ adminPage }) => {
       await openSuppliers(adminPage);
       await adminPage.getByTestId('supplier-add-open').click();
-      // The catalog defaults to the comms category; the first entry is email
-      await expect(adminPage.getByTestId('supplier-card-email')).toBeVisible();
-      // Switch to the storage category
-      await adminPage.getByRole('button', { name: /storage & backup/i }).click();
-      await expect(adminPage.getByTestId('supplier-card-s3')).toBeVisible();
-      // Open the s3 config form
-      await adminPage.getByTestId('supplier-card-s3').click();
-      // fields render dynamically: endpoint / bucket / access_key (secret) / secret_key (secret)
-      await adminPage.getByTestId('supplier-field-endpoint').fill('s3.amazonaws.com');
-      await adminPage.getByTestId('supplier-field-bucket').fill('my-backup');
-      await adminPage.getByTestId('supplier-field-access_key').fill('AKIA-fake');
-      await adminPage.getByTestId('supplier-field-secret_key').fill('secret-fake');
-      await adminPage.getByTestId('supplier-config-save').click();
+      await expect(adminPage.getByTestId('supplier-card-smtp')).toBeVisible();
+      await expect(adminPage.getByTestId('supplier-card-google-calendar')).toBeVisible();
+      await adminPage.getByTestId('supplier-card-smtp').click();
       // The modal closes
-      await expect(adminPage.getByTestId('supplier-add-open')).toBeVisible({ timeout: 3_000 });
+      await expect(adminPage.getByTestId('supplier-modal-close')).toHaveCount(0);
+      // The picked card's form is open: fields render dynamically (host / port / username / password …)
+      const card = adminPage.getByTestId('supplier-row-smtp');
+      await expect(card.getByTestId('supplier-field-host')).toBeVisible({ timeout: 5_000 });
+      await card.getByTestId('supplier-field-host').fill('smtp.example.com');
+      await expect(card.getByTestId('supplier-field-host')).toHaveValue('smtp.example.com');
+      await expect(card.getByTestId('supplier-field-password')).toHaveAttribute('type', 'password');
     });
 
-  test('calendar card → assemble view is OpenAPI-only (CalDAV is a block, connected from its card)',
+  test('"not in the list?" → assemble view is OpenAPI-only (CalDAV is a block, connected from its card)',
     async ({ adminPage }) => {
       await openSuppliers(adminPage);
       await adminPage.getByTestId('supplier-add-open').click();
-      // The calendar assemble view is the bring-your-own-OpenAPI path. CalDAV is no longer a
-      // protocol form assembled here — it became a shipped block, connected from its own catalog
-      // card (below), so the assemble view no longer hand-rolls a CalDAV credentials form.
-      await adminPage.getByTestId('supplier-card-calendar').click();
-      await expect(adminPage.getByTestId('supplier-spec-input')).toBeVisible();
-      await expect(adminPage.getByTestId('supplier-field-url'), 'no built-in CalDAV form here')
+      // The assemble view is the bring-your-own-OpenAPI path, behind one disclosure at the foot of
+      // the modal (there is no per-seam "calendar" tile any more). CalDAV is no longer a protocol
+      // form assembled here — it is a shipped block, connected from its own catalog card (below),
+      // so the assemble view does not hand-roll a CalDAV credentials form.
+      await adminPage.getByText(/not in the list\?/i).click();
+      const modal = adminPage.getByRole('dialog');
+      await expect(modal.getByTestId('supplier-spec-input')).toBeVisible();
+      // Scoped to the modal: the CalDAV card on the page behind it owns a supplier-field-url.
+      await expect(modal.getByTestId('supplier-field-url'), 'no built-in CalDAV form here')
         .toHaveCount(0);
     });
 
@@ -70,7 +72,9 @@ test.describe('admin /suppliers · add modal + dynamic config form', () => {
       await expect(card).toBeVisible();
       // Named by its provider title, not the seam — so it's distinct from the Google calendar card
       // (both fill the "calendar" seam; both reading "calendar" would be indistinguishable).
-      await expect(card.getByTestId('supplier-card-name')).toHaveText('CalDAV');
+      await expect(card.getByTestId('supplier-card-name')).toHaveText('Calendar on your own server (CalDAV)');
+      // Every card starts closed: its form sits behind the card's "connect" toggle.
+      await card.getByTestId('supplier-connect-toggle').click();
       await expect(card.getByTestId('supplier-field-url')).toBeVisible();
       await expect(card.getByTestId('supplier-field-username')).toBeVisible();
       await expect(card.getByTestId('supplier-field-password'))

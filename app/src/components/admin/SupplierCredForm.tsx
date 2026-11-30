@@ -6,14 +6,16 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { schemeLabel } from '@/components/admin/sections/suppliers/SupplierCard';
 import { SecretInput } from '@/components/atoms/SecretInput';
 import { SelectField } from '@/components/atoms/SelectField';
 import type { AuthField, AuthForms, AuthScheme } from '@/lib/admin/use-supplier-ingest';
 import { credFieldLabel } from '@/lib/admin/cred-field-label';
+import { idInputFor } from '@/lib/ui/identifier-input';
 
 // onScheme / values —— the two things the assembly step needs. scheme is the parameter that
 // **creates** the supplier (written into the manifest); values are the credentials stored
@@ -41,7 +43,7 @@ export function SupplierCredForm({ auth, onScheme, values, scopes }: {
 function CredNote({ note }: { note: string }) {
   return note === ''
     ? null
-    : <p data-testid="supplier-status" className="mono text-[12px] text-(--color-accent)">{note}</p>;
+    : <p data-testid="supplier-status" className="mono text-meta text-(--color-muted)">{note}</p>;
 }
 
 function SchemePicker({ forms, onScheme, values, scopes }: {
@@ -83,9 +85,10 @@ function SchemeSelectMaybe({
   forms, value, onChange,
 }: { forms: AuthScheme[]; value: string; onChange: (s: string) => void }) {
   const t = useTranslations('adminShell.supplierCred');
+  const ts = useTranslations('adminIntegrations.supplierCard.scheme');
   return forms.length <= 1 ? null : (
     <label className="block mb-3">
-      <span className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
         {t('authentication')}
       </span>
       <SelectField
@@ -94,7 +97,7 @@ function SchemeSelectMaybe({
         onChange={(e) => onChange(e.target.value)}
         mono
       >
-        {forms.map((f) => <option key={f.scheme} value={f.scheme}>{f.scheme}</option>)}
+        {forms.map((f) => <option key={f.scheme} value={f.scheme}>{schemeLabel(ts, f.scheme)}</option>)}
       </SelectField>
     </label>
   );
@@ -124,7 +127,7 @@ function ApiKeyHint({ form }: { form: AuthScheme }) {
 function ApiKeyHintBody({ form }: { form: AuthScheme }) {
   const t = useTranslations('adminShell.supplierCred');
   return (
-    <p className="reading-tight text-[12px] text-(--color-muted)">
+    <p className="font-serif text-small text-(--color-muted)">
       {t.rich('apiKeyHint', { where: form.in ?? '', name: form.param_name ?? '', code: codeTag })}
     </p>
   );
@@ -138,7 +141,7 @@ function DiscoveryHint({ form }: { form: AuthScheme }) {
 function DiscoveryHintBody({ url }: { url: string }) {
   const t = useTranslations('adminShell.supplierCred');
   return (
-    <p className="reading-tight text-[12px] text-(--color-muted)">
+    <p className="font-serif text-small text-(--color-muted)">
       {t.rich('discoveryHint', { url, code: codeTag })}
     </p>
   );
@@ -164,7 +167,7 @@ function NeedsDanceNote() {
   return (
     <p
       data-testid="supplier-needs-dance"
-      className="reading-tight text-[12px] text-(--color-muted)"
+      className="font-serif text-small text-(--color-muted)"
     >
       {t('needsDance')}
     </p>
@@ -202,12 +205,12 @@ function ScopeField(
   all.forEach((s) => scopes.add(s));
   return (
     <div>
-      <span className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
         {t('scopes')}
       </span>
-      <div data-testid={`supplier-field-${field.key}`} className="flex flex-wrap gap-1.5">
+      <div data-testid={`supplier-field-${field.key}`} className="flex flex-wrap gap-2">
         {all.map((s) => (
-          <label key={s} className="mono text-[11px] flex items-center gap-1">
+          <label key={s} className="sm-hit mono text-meta flex items-center gap-1">
             <input
               type="checkbox" defaultChecked data-testid={`supplier-scope-${s}`}
               onChange={(e) => { toggleScope(scopes, s, e.target.checked); }}
@@ -223,13 +226,17 @@ function ScopeField(
 function PlainField({ field, values }: { field: AuthField; values?: Record<string, string> }) {
   const t = useTranslations('adminIntegrations');
   const readonly = field.type === 'readonly';
+  const id = useId();
+  // The label names the field by id and does not wrap it: wrapped, it also held the eye button,
+  // and the name read "client secret show".
   return (
-    <label className="block">
-      <span className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
+    <div className="block">
+      <label htmlFor={id} className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) block mb-1">
         {credFieldLabel(t, field.key)}
-      </span>
+      </label>
       {field.type === 'password' ? (
         <SecretInput
+          id={id}
           testid={`supplier-field-${field.key}`}
           defaultValue=""
           onChange={(v) => { values && (values[field.key] = v); }}
@@ -237,14 +244,15 @@ function PlainField({ field, values }: { field: AuthField; values?: Record<strin
         />
       ) : (
         <input
-          type="text"
+          id={id}
+          {...idInputFor(field.key)}
           data-testid={`supplier-field-${field.key}`}
           readOnly={readonly}
           defaultValue={readonly ? '/api/admin/suppliers/{id}/callback' : ''}
           onChange={(e) => { values && (values[field.key] = e.target.value); }}
-          className="w-full bg-transparent border-b border-(--color-rule) focus:border-(--color-ink) py-1.5 mono text-[12px]"
+          className="w-full bg-transparent border-b border-(--color-muted) focus:border-(--color-ink) py-2 mono text-meta"
         />
       )}
-    </label>
+    </div>
   );
 }

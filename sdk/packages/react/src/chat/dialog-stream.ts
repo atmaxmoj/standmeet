@@ -7,7 +7,8 @@
 
 import { SESSION_GONE_CODE, type AgentEvent } from '@standmeet/agent-core';
 
-import { throbberLabel } from './throbber-label.js';
+import type { MessageKey } from '../i18n.js';
+import { throbberLabel, throbberParts, type ThrobberParts } from './throbber-label.js';
 import { pickCorpusReadShape, citableCorpusRead } from './corpus-read-wire.js';
 import type { CitedGenre } from './href.js';
 import { useBlockStore } from './block-store.js';
@@ -32,6 +33,9 @@ export type Citation = {
   // lets the UI expand the original text on click, saving an extra backend
   // fetch (+ a second ACL evaluation).
   body: string;
+  // locked —— this visitor cannot open the source's page. The stream carries no such fact yet, so
+  // nothing sets it and every citation renders as an open one; the transcript has the face ready.
+  locked?: boolean;
 };
 
 // Answer —— everything the assistant produced this turn: prose paragraphs +
@@ -51,6 +55,10 @@ export type Answer = {
   // if the author wrote it that way on purpose (F-A-32). Empty = the turn
   // ended normally.
   notice?: string;
+  // noticeKey —— the product's own line for a turn that stopped short (a wall, an unbacked claim),
+  // as a catalog key the transcript says in the visitor's language. `notice` stays for the server's
+  // own sentence when a turn ends in an error.
+  noticeKey?: NoticeKey;
   // errorCode —— the server's machine code when this turn ended in an error ('rate_limited', …).
   // The transcript speaks a known code in the visitor's language instead of the server's English
   // sentence; the agent surface reads it to offer a way forward (bring your own key).
@@ -76,11 +84,12 @@ export type ToolCallView = {
 };
 
 // ToolThrobberView —— a per-tool progress row: name feeds the
-// `tool-throbber-<name>` testid, label is the already-assembled
-// human-readable copy (throbber-label.ts).
+// `tool-throbber-<name>` testid; parts is the copy as catalog key + values, rendered in the page's
+// language; label is the same line in English (the public useChatSession field) (throbber-label.ts).
 export type ToolThrobberView = {
   name: string;
   label: string;
+  parts: ThrobberParts;
 };
 
 export type Dialog = {
@@ -187,6 +196,7 @@ export function handleAgentEvent(ev: AgentEvent, accum: DialogAccumulator): void
     accum.currentTool = {
       name: ev.name,
       label: throbberLabel(ev.name, ev.args, ev.progressLabel, accum.toolSeq),
+      parts: throbberParts(ev.name, ev.args, ev.progressLabel, accum.toolSeq),
     };
     accum.toolSeq += 1;
     accum.retrying = false;
@@ -378,14 +388,19 @@ function withAnswer(d: Dialog, accum: DialogAccumulator, stillPending: boolean):
 // The backend-side counterpart is `normalizedStop` (proxy_wire.go): it
 // passes through the product's own judgment verbatim, and normalizes what
 // comes from upstream. Both sides add the two halves of the same thing.
-const STOP_NOTICE: Readonly<Record<string, string>> = {
+//
+// The values are SDK catalog keys (i18n.tsx `notice.*`): the visitor reads the line in the page's
+// language, in plain words (round 15 D2: "turn full · output budget" was English jargon).
+export type NoticeKey = Extract<MessageKey, `notice.${string}`>;
+
+const STOP_NOTICE: Readonly<Record<string, NoticeKey>> = {
   // The model ran out of output budget, **the body is there, just
   // unfinished** — same category as "this session is done", a quota ran
   // out.
-  max_tokens: 'turn full · output budget',
+  max_tokens: 'notice.maxTokens',
   // Kept calling tools until it hit the wall, the body is there (F-A-35's
   // first sighting was its empty-answer variant).
-  tool_use: 'turn full · spent on lookups',
+  tool_use: 'notice.toolUse',
   // **Not a single character came back, and there's nothing to recover**
   // (decided by the backend's `doneStop`, F-A-35).
   //
@@ -394,7 +409,7 @@ const STOP_NOTICE: Readonly<Record<string, string>> = {
   // one says "there's nothing", and the only useful next step is to
   // narrow the question. This case used to share "ask for the rest" with
   // the other two — promising a rest that doesn't exist.
-  no_answer: 'no answer this turn · try a narrower question',
+  no_answer: 'notice.noAnswer',
   // **Ran out of time**, and even the deadline-side rescue didn't make it
   // in time (F-A-44). What it looks like in the real environment: it read
   // 64 notes, and six minutes later the visitor sees *"The connection
@@ -406,7 +421,7 @@ const STOP_NOTICE: Readonly<Record<string, string>> = {
   // at all", this one is "found a lot, didn't get to put it together in
   // time" — and the `SEARCHED n · READ m` line on screen is still there,
   // so the visitor can see how much it actually did.
-  deadline: 'out of time · it read a lot and couldn’t finish · ask about one piece of it',
+  deadline: 'notice.deadline',
 };
 
 // UNBACKED_CLAIM_NOTICE —— the answer above claims it did something for
@@ -417,16 +432,15 @@ const STOP_NOTICE: Readonly<Record<string, string>> = {
 // product spells it out next to them: **don't plan your time around it**.
 // Decided on the backend (the done frame's stop_reason=claim_unbacked),
 // this side only has to say it in plain language.
-const UNBACKED_CLAIM_NOTICE =
-  'nothing was actually done for this one — the reply above says otherwise, '
-  + 'but no action went through. Please ask again, and don’t rely on it until it confirms.';
+const UNBACKED_CLAIM_NOTICE: NoticeKey = 'notice.claimUnbacked';
 
 function answerFor(accum: DialogAccumulator): Answer {
   if (accum.errorMsg === '') {
+    const noticeKey = noticeFor(accum);
     return {
       paras: splitParas(accum.body), citations: accum.citations,
       toolCalls: [...accum.toolCalls],
-      ...(noticeFor(accum) === '' ? {} : { notice: noticeFor(accum) }),
+      ...(noticeKey === undefined ? {} : { noticeKey }),
     };
   }
   const code = accum.errorCode === '' ? {} : { errorCode: accum.errorCode };
@@ -443,9 +457,9 @@ function answerFor(accum: DialogAccumulator): Answer {
 // to the answer. **An unbacked claim outranks truncation**: a passage
 // that didn't finish makes someone ask again; a promise that never
 // happened makes someone show up to a meeting for nothing.
-function noticeFor(accum: DialogAccumulator): string {
+function noticeFor(accum: DialogAccumulator): NoticeKey | undefined {
   if (accum.claimUnbacked) return UNBACKED_CLAIM_NOTICE;
-  return STOP_NOTICE[accum.stopReason] ?? '';
+  return STOP_NOTICE[accum.stopReason];
 }
 
 export function markFailed(prev: Dialog[], id: string, msg: string, code = ''): Dialog[] {

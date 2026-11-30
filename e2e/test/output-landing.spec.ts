@@ -48,9 +48,9 @@ test.describe('public /output/<slug> SEO landing', () => {
       await openReader(page, `/output/${SLUG}`);
       await expect(page.getByTestId('output-landing')).toBeVisible();
       await expectBodyAndTitle(page);
-      // #39: the document page goes back to the writing index, no longer "← home" to /.
-      await expect(page.getByRole('link', { name: '← writing' }))
-        .toHaveAttribute('href', '/writings');
+      // An output is not an essay: /writings lists essays, so the one back link goes home.
+      await expect(page.getByRole('main').getByRole('link', { name: 'home', exact: true }))
+        .toHaveAttribute('href', '/');
       const sitemap = await fetchSitemap(page);
       expect(sitemap).toContain(`/output/${SLUG}`);
     });

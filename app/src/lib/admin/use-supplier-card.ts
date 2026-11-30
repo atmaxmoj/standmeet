@@ -60,8 +60,8 @@ export interface SupplierCardHook {
   connected: boolean;
   /** The backend says this supplier already has credentials stored. The value itself never comes back — the card says "present" on that basis, rather than showing empty boxes. */
   hasCredentials: boolean;
-  /** This instance can no longer read these credentials (F-C-41). Empty string = normal. Non-empty = the sentence telling the owner to reconnect. */
-  unreadable: string;
+  /** This instance can no longer read these credentials (F-C-41): the card tells the owner to reconnect. */
+  unreadable: boolean;
   /**
    * This card **already knows what kind of connection it is**
    * (`/credential-form` has returned).
@@ -79,7 +79,14 @@ export interface SupplierCardHook {
    */
   ready: boolean;
   connecting: boolean;
-  error: string;
+  /** The card's failure, as a message key (adminIntegrations.supplierErrors.<key>); '' = none. */
+  error: SupplierErrorKey | '';
+  /**
+   * The service's own reason for a failed connection test ("Discord did not accept this token"),
+   * shown under the translated line. The failure's cause belongs on the card (setup lives in the
+   * UI); it is the service's words, quoted, not the product's copy. '' when there is none.
+   */
+  errorDetail: string;
   /**
    * Asks the backend for this card's status again (F-C-45).
    *
@@ -103,6 +110,36 @@ export interface SupplierCardHook {
 
 const SESSION_KEY = 'sm_connecting';
 
+// SupplierErrorKey —— every failure this card can show, as a message key (P-i18n: the hook never
+// builds English). The backend's connect-test sentence is English, so it maps to a key here: the
+// one sentence with a next step the owner can take (no credentials yet) by its words, the rest to
+// the generic test failure.
+export type SupplierErrorKey =
+  | 'formLoad' | 'danceFailed' | 'saveFailed' | 'disconnectFailed' | 'connectFailed'
+  | 'testFailed' | 'noCredentials';
+
+const CONNECT_REASON: Partial<Record<string, SupplierErrorKey>> = {
+  "fill in this supplier's credentials above, then connect": 'noCredentials',
+};
+
+function connectErrorKey(reason: string | null | undefined): SupplierErrorKey {
+  return CONNECT_REASON[reason ?? ''] ?? 'testFailed';
+}
+
+// useCardError —— the card's failure key plus a service reason. Every failure but a connection
+// test's has no reason, so setting a new key clears the old detail.
+function useCardError() {
+  const [state, setState] = useState<{ error: SupplierErrorKey | ''; errorDetail: string }>({ error: '', errorDetail: '' });
+  const setError = useCallback((error: SupplierErrorKey | '', errorDetail = '') => setState({ error, errorDetail }), []);
+  return { ...state, setError };
+}
+
+// connectDetail —— the service's reason to quote under a failed test; none for a mapped sentence.
+function connectDetail(connected: boolean, reason: string | null | undefined): string {
+  const r = reason ?? '';
+  return connected || CONNECT_REASON[r] !== undefined ? '' : r;
+}
+
 // useSupplierStatus —— the "status" group for a card: connected or not /
 // credentials stored or not / whether this instance can still decrypt it.
 //
@@ -122,14 +159,14 @@ function useSupplierStatus(id: string) {
   // must be the one to state the fact that something is "present".
   const [hasCredentials, setHasCredentials] = useState(false);
   // unreadable —— this instance can no longer decrypt this ciphertext (the instance key was rotated / the ciphertext was tampered with). F-C-41.
-  const [unreadable, setUnreadable] = useState('');
+  const [unreadable, setUnreadable] = useState(false);
 
   const loadStatus = useCallback(() => {
     void adminAPI.get(`/suppliers/${id}/status`, StatusSchema)
       .then((s) => {
         setConnected(s.connected);
         setHasCredentials(s.has_credentials === true);
-        setUnreadable(s.unreadable === true ? (s.reason ?? '') : '');
+        setUnreadable(s.unreadable === true);
         // Connected → clears the "connecting" flag, so a future connect_error elsewhere doesn't mistakenly land on this card.
         s.connected && clearConnecting(id);
       })
@@ -153,7 +190,7 @@ export function useSupplierCard(id: string): SupplierCardHook {
   const status = useSupplierStatus(id);
   const { connected, hasCredentials, unreadable, setConnected, loadStatus } = status;
   const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState('');
+  const { error, errorDetail, setError } = useCardError();
   // values / chosen —— what the owner is currently **editing**, living only
   // on this screen. They aren't server state: what's typed in isn't sent until the moment Connect is pressed (F-C-46).
   const values = useRef<Record<string, string>>({});
@@ -178,8 +215,8 @@ export function useSupplierCard(id: string): SupplierCardHook {
         setFormLoaded(true);
       })
       // A failed form fetch must not be silent: otherwise the card is blank, and the owner can't fill in credentials or know why.
-      .catch(() => setError('Couldn’t load this supplier’s setup form. Reload and retry.'));
-  }, [id]);
+      .catch(() => setError('formLoad'));
+  }, [id, setError]);
 
   useEffect(() => { loadStatus(); loadForm(); }, [loadStatus, loadForm]);
 
@@ -189,10 +226,10 @@ export function useSupplierCard(id: string): SupplierCardHook {
   useEffect(() => {
     const failed = new URLSearchParams(window.location.search).get('connect_error') === '1';
     if (failed && window.sessionStorage.getItem(SESSION_KEY) === id) {
-      setError('The connection didn’t complete. Check your credentials and try again.');
+      setError('danceFailed');
       clearConnecting(id);
     }
-  }, [id]);
+  }, [id, setError]);
 
   // saveCreds —— saves what's being edited on this screen. **It is the
   // submit point, and keystrokes are not** (F-C-46).
@@ -226,8 +263,8 @@ export function useSupplierCard(id: string): SupplierCardHook {
     // start, so this save error clears naturally the next time Connect is clicked.
     return adminAPI.postVoid(`/suppliers/${id}/credentials`, {
       ...values.current, scopes: [...chosen.current],
-    }).catch(() => setError('Couldn’t save credentials — check your connection and retry.'));
-  }, [id]);
+    }).catch(() => setError('saveFailed'));
+  }, [id, setError]);
 
   const connect = useCallback(() => {
     // With the form not back yet, there's no "which branch" to pick — the
@@ -248,18 +285,18 @@ export function useSupplierCard(id: string): SupplierCardHook {
       ? () => startDance(id, { setConnecting, setError })
       : () => runNonDanceConnect(id, { setConnecting, setConnected, setError });
     void saveCreds().then(go);
-  }, [id, authType, formLoaded, setConnected, saveCreds]);
+  }, [id, authType, formLoaded, setConnected, saveCreds, setError]);
 
   const disconnect = useCallback(() => {
     void adminAPI.postVoid(`/suppliers/${id}/disconnect`, {})
       .then(() => { setConnected(false); setError(''); })
       // A failed disconnect must not be silent: otherwise the owner thinks it's disconnected, but the card is still connected — state doesn't match reality.
-      .catch(() => setError('Couldn’t disconnect — check your connection and retry.'));
-  }, [id, setConnected]);
+      .catch(() => setError('disconnectFailed'));
+  }, [id, setConnected, setError]);
 
   return {
     authType, fields, scopes, granted, missingScopes, schemes, connected, hasCredentials,
-    unreadable, ready: formLoaded, connecting, error, reloadStatus: loadStatus,
+    unreadable, ready: formLoaded, connecting, error, errorDetail, reloadStatus: loadStatus,
     // Only recorded on this screen, never sent out — the submit point is Connect (F-C-46).
     setField: (k, v) => { values.current[k] = v; },
     setScope: (s, on) => { on ? chosen.current.add(s) : chosen.current.delete(s); },
@@ -294,7 +331,7 @@ function clearConnecting(id: string): void {
 // this doesn't flip it again: it needs to happen before "wait for the
 // credential save to land", or the click would have a gap with no feedback.)
 function startDance(
-  id: string, set: { setConnecting: (b: boolean) => void; setError: (s: string) => void },
+  id: string, set: { setConnecting: (b: boolean) => void; setError: (s: SupplierErrorKey | '') => void },
 ): void {
   window.sessionStorage.setItem(SESSION_KEY, id);
   void adminAPI.post(`/suppliers/${id}/connect`, {}, ConnectSchema)
@@ -302,26 +339,26 @@ function startDance(
       const url = r.auth_url ?? '';
       url === '' ? set.setConnecting(false) : (window.location.href = url);
     })
-    .catch(() => { set.setConnecting(false); set.setError('The connection could not be completed.'); });
+    .catch(() => { set.setConnecting(false); set.setError('connectFailed'); });
 }
 
 // runNonDanceConnect —— non-oauth2 (bearer/apikey): credentials have already
 // landed (connect() waited for it) → starts the connection directly, no
 // redirect, flips state in place. When connected:false the backend always
-// gives a reason (connection test failed / credentials not yet saved); it's displayed as-is.
+// gives a reason (connection test failed / credentials not yet saved); connectErrorKey names it.
 function runNonDanceConnect(
   id: string,
   set: {
     setConnecting: (b: boolean) => void;
     setConnected: (b: boolean) => void;
-    setError: (s: string) => void;
+    setError: (s: SupplierErrorKey | '', detail?: string) => void;
   },
 ): void {
   void adminAPI.post(`/suppliers/${id}/connect`, {}, ConnectSchema)
     .then((r) => {
       set.setConnecting(false);
       set.setConnected(r.connected);
-      set.setError(r.connected ? '' : (r.error ?? 'The connection test failed.'));
+      set.setError(r.connected ? '' : connectErrorKey(r.error), connectDetail(r.connected, r.error));
     })
-    .catch(() => { set.setConnecting(false); set.setError('The connection could not be completed.'); });
+    .catch(() => { set.setConnecting(false); set.setError('connectFailed'); });
 }

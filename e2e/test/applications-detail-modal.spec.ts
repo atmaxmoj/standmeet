@@ -26,10 +26,12 @@ test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } })
 test.describe('admin /applications · empty state when no commits yet', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('owner opens /applications → "No applications sent yet."',
+  test('owner opens /applications → "Nothing sent yet."',
     async ({ adminPage }) => {
       await openApplications(adminPage);
-      await expect(adminPage.getByText(/No applications sent yet/i))
+      // The page says it twice (a pointer to drafts at the top, the list's own empty line); the list's
+      // line is the one whose whole text is this sentence.
+      await expect(adminPage.getByText('Nothing sent yet.', { exact: true }))
         .toBeVisible({ timeout: 5_000 });
     });
 });

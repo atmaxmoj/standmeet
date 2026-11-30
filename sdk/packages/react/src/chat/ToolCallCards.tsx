@@ -79,13 +79,12 @@ function otherCards(
 // doesn't stack with the number of retrievals (UX-10). The actual content
 // that was read lives in the citations footer; this line only reports the
 // transparency figure of "how many searches/reads."
+// Plain words, not tool names: "looking through the notes" until one is read, then "read 2 of the notes".
 function RetrievalSummary({ counts }: { counts: RetrievalCounts }) {
   const t = useChatT('tools');
   return (
     <div className="smc-tools-summary" data-testid="retrieval-summary">
-      <span className="smc-tools-kicker">{t('searched', { count: counts.searches })}</span>
-      <span aria-hidden>·</span>
-      <span className="smc-tools-kicker">{t('read', { count: counts.reads })}</span>
+      <span className="smc-tools-kicker">{t(counts.reads === 0 ? 'looking' : 'read', { count: counts.reads })}</span>
     </div>
   );
 }
@@ -164,7 +163,7 @@ function nonSandboxCard(ctx: CardCtx) {
 function GenericDumpCard({ call }: { call: ToolCallView }) {
   return (
     <details className="smc-tools-card" data-testid={`tool-card-${call.name}`}>
-      <summary className="smc-tools-kicker">{call.name}</summary>
+      <summary className="smc-tools-kicker smc-tools-toggle"><span className="smc-g-more">{call.name}</span></summary>
       <pre className="smc-tools-dump">{jsonPretty(call.result)}</pre>
     </details>
   );

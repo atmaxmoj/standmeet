@@ -53,9 +53,9 @@ function EmptyReason({ gated }: { gated: boolean }) {
 function GatedHint() {
   const t = useTranslations('visitor.wikiTreeView');
   return (
-    <div data-testid="wiki-tree-gated-hint" className="mono text-[12px] text-(--color-muted)">
-      <Link href="/gate" className="hover:text-(--color-accent) transition-colors">
-        {t('gatedHint')} {'→'}
+    <div data-testid="wiki-tree-gated-hint" className="mono text-meta text-(--color-muted)">
+      <Link href="/gate" className="sm-hit inline-flex items-center hover:text-(--color-ink) hover:underline underline-offset-4 transition-colors">
+        <span className="sm-g-next">{t('gatedHint')}</span>
       </Link>
     </div>
   );
@@ -66,7 +66,7 @@ function GatedHint() {
 function NothingYet() {
   const t = useTranslations('visitor.wikiTreeView');
   return (
-    <div data-testid="wiki-index-empty" className="mono text-[12px] text-(--color-faint)">
+    <div data-testid="wiki-index-empty" className="mono text-meta text-(--color-faint)">
       {t('indexEmpty')}
     </div>
   );

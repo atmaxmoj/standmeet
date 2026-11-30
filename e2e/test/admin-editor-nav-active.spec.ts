@@ -28,7 +28,13 @@ test.describe('admin · the microsite editor highlights microsites, not dashboar
     const activeLink = page.locator('a[aria-current="page"]');
     await expect(activeLink.getByTestId('admin-nav-microsites'), 'microsites is the lit nav item')
       .toBeVisible();
-    await expect(activeLink.getByTestId('admin-nav-dashboard'), 'dashboard is NOT lit on the editor')
-      .toHaveCount(0);
+    // The mark is on one entry only, and that entry leads to the microsites — not to "today",
+    // whose head carries the mark when the owner is on the dashboard (the old bug lit that one).
+    await expect(activeLink, 'exactly one sidebar entry is lit on the editor').toHaveCount(1);
+    await expect(activeLink, 'the lit entry leads to the microsites').toHaveAttribute('href', /\/admin\/microsites$/);
+    await expect(
+      page.getByTestId('admin-nav-group-today').locator('..'),
+      'the "today" head is there and is not the lit entry',
+    ).toHaveAttribute('href', /\/admin\/dashboard$/);
   });
 });

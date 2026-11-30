@@ -61,9 +61,9 @@ async function promoteThenNavigate({ adminPage: page }: { adminPage: Page }): Pr
   await expect(page.getByText(WIKI_TITLE).first()).toBeVisible({ timeout: 10_000 });
 
   const row = page.locator('[data-testid^="wiki-row-"]', { hasText: WIKI_TITLE });
-  await row.getByRole('button', { name: /promote → output/i }).click();
-  await row.locator('[data-testid$="-title"]').first().fill(OUTPUT_TITLE);
-  await row.getByRole('button', { name: /^promote$/i }).click();
+  await row.getByRole('button', { name: /turn it into an output/i }).click();
+  await row.locator('[data-testid^="wiki-promote-form-"][data-testid$="-title"]').fill(OUTPUT_TITLE);
+  await row.getByRole('button', { name: /^make it$/i }).click();
   await gotoAdminSection(page, 'output'); // don't wait for the POST: this is exactly where the race lives
 
   // Asserts **the good outcome** (the list genuinely resolves), not "no error was reported": the

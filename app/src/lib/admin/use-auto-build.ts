@@ -20,10 +20,10 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  shipFilesLive, stageFiles, type BuildView, type DraftFiles,
+  shipFilesLive, stageFiles, type BuildView, type DraftFiles, type FreshSlugs,
 } from '@/lib/admin/use-microsites';
 
 // ponytail: fixed 800ms idle debounce. If owners find it too eager/laggy, make it adaptive to the
@@ -44,18 +44,41 @@ export interface AutoBuild {
 // pending, the last build; with no usable build, build now).
 export async function shipSettled(
   slug: string, files: DraftFiles, last: BuildView | null,
-  settle: AutoBuild['settle'], onTick: (b: BuildView) => void,
+  settle: AutoBuild['settle'], onTick: (b: BuildView) => void, fresh?: FreshSlugs,
 ): Promise<void> {
   const settled = await settle();
-  await shipFilesLive(slug, files, settled ?? last, onTick);
+  await shipFilesLive(slug, files, settled ?? last, onTick, fresh);
 }
 
+// usePublishing —— Publish runs in this tab (settle → build → promote). A tab closed mid-way left
+// the page unpublished, and nothing said so. While a publish is pending, the tab asks before it
+// closes, and `publishing` keeps a "keep this tab open" line on screen. A publish the server
+// finishes on its own needs a backend change.
+export function usePublishing(): { publishing: boolean; track: (p: Promise<unknown>) => Promise<unknown> } {
+  const [publishing, setPublishing] = useState(false);
+  useEffect(() => {
+    if (!publishing) return undefined;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [publishing]);
+  const track = useCallback((p: Promise<unknown>) => {
+    setPublishing(true);
+    return p.finally(() => setPublishing(false));
+  }, []);
+  return { publishing, track };
+}
+
+// fresh —— a new page's created-slugs set (FreshSlugs); undefined for an existing page.
+// onFail —— a build that threw (a refused slug, a failed request). The editor offers it to the slug
+// field, which shows a slug_taken / home_reserved reason; it used to be swallowed whole.
 export function useAutoBuild(
   slug: string, files: DraftFiles, onTick: (b: BuildView | null) => void,
+  fresh?: FreshSlugs, onFail?: (e: unknown) => unknown,
 ): AutoBuild {
   // latest inputs, read at fire time (not capture time) so a coalesced rebuild uses current files.
-  const latest = useRef({ slug, files, onTick });
-  latest.current = { slug, files, onTick };
+  const latest = useRef({ slug, files, onTick, fresh, onFail });
+  latest.current = { slug, files, onTick, fresh, onFail };
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflight = useRef<Promise<BuildView | null> | null>(null);
@@ -67,11 +90,12 @@ export function useAutoBuild(
     let last: BuildView | null = null;
     do {
       dirty.current = false;
-      const { slug: s, files: f, onTick: tick } = latest.current;
+      const { slug: s, files: f, onTick: tick, fresh, onFail } = latest.current;
       if (s.trim() === '') return null; // no slug yet → nothing to build (matches the disabled buttons)
       tick(null);
-      // build failures surface through onTick's status line; a thrown request is "no build"
-      last = await stageFiles(s.trim(), f, tick).catch(() => null);
+      // build failures surface through onTick's status line; a thrown request is "no build", and
+      // goes to onFail (a refused slug is said under the slug field).
+      last = await stageFiles(s.trim(), f, tick, fresh).catch((e: unknown) => { onFail?.(e); return null; });
     } while (dirty.current);
     return last;
   }, []);

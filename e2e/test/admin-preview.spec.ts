@@ -66,7 +66,7 @@ test.describe('admin preview', () => {
       await adminPage.getByTestId('code-picker').getByRole('button', { name: 'Preview Test' }).click();
       const frame = adminPage.getByTestId('preview-frame');
       await expect(frame, '这是访客那句欢迎语,不是 admin 另写的一句')
-        .toContainText('curated corpus', { timeout: 5_000 });
+        .toContainText(/I answer from what .+ has written, in their words\. You came in with the code PREV-001/, { timeout: 5_000 });
       await expect(frame, '访客文案里不该出现内部 id')
         .not.toContainText(/[0-9a-f]{8}…/);
     });
@@ -74,13 +74,28 @@ test.describe('admin preview', () => {
   test('BYOAI card → click → public scope banner',
     async ({ adminPage }) => {
       await openPreview(adminPage);
-      const byoaiCard = adminPage.getByTestId('code-picker').getByRole('button', { name: /BYOAI/i });
-      if (await byoaiCard.isVisible({ timeout: 2_000 }).catch(() => false)) {
-        await byoaiCard.click();
-        await expect(adminPage.getByTestId('preview-frame'))
-          .toContainText(/public/i, { timeout: 5_000 });
-      }
+      await adminPage.getByTestId('code-picker').getByRole('button', { name: /Their own key/i }).click();
+      await expect(adminPage.getByTestId('preview-frame'))
+        .toContainText(/only what everyone can read/i, { timeout: 5_000 });
     });
+
+  // The no-code face reads the instance's public_chat (stubbed per state), like Today's reach line.
+  test('the no-code view follows public_chat: open, spent, closed', async ({ adminPage: page }) => {
+    let chat = 'true';
+    await page.route('**/api/v1/instance', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json() as object), public_chat: chat } });
+    });
+    await openPreview(page);
+    await page.getByRole('button', { name: /^No code/ }).click();
+    await expect(page.getByTestId('preview-frame'), 'chat is open').toContainText('can ask now');
+    for (const [value, words] of [['spent', 'free questions are used up'], ['false', 'only with their own key']]) {
+      chat = value as string;
+      await page.reload(); // the instance is read again on load
+      await page.getByRole('button', { name: /^No code/ }).click();
+      await expect(page.getByTestId('preview-frame')).toContainText(words as string);
+    }
+  });
 });
 
 async function initOwner(playwright: Playwright): Promise<void> {

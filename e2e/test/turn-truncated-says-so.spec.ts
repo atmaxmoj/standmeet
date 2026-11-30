@@ -79,15 +79,19 @@ test.describe('F-A-34 · a turn cut short by the output budget says so', () => {
       // I made up myself with no design behind it, and it also over-promised an "ask for
       // the rest" (there's no rest at all when `answer_chars=0`).
       const said = (await notice.innerText()).toLowerCase();
-      expect(said, '到头了要跟隔壁的 session full 说同一种话，而不是自造一句')
-        .toMatch(/turn full/);
+      // Round 15 D2 put the notice in plain words (SDK catalog `notice.maxTokens`: "The answer
+      // was cut short here — it reached its length limit."), replacing the `turn full · output
+      // budget` jargon. The first assertion says the answer stopped early.
+      expect(said, '要说出这条回答在这里被截断了').toMatch(/cut short/);
       expect(said, '不许许诺一个不存在的「剩下的部分」').not.toMatch(/rest/);
-      // **Each kind of wall states its own reason** (UX-84): asserting `turn full` alone
+      // **Each kind of wall states its own reason** (UX-84): asserting `cut short` alone
       // would still pass green even if it were hardcoded as a single constant string,
       // and that is exactly the shape of this defect. This asserts that **it names which
-      // wall was hit** -- this turn specifically hit the output budget.
+      // wall was hit** -- this turn specifically hit the length limit (the tool-use wall
+      // says "looking things up", the empty-answer wall says "No answer this turn").
       expect(said, '要说出撞的是哪一种墙，而不是所有情形共用一句')
-        .toMatch(/output budget/);
+        .toMatch(/length limit/);
+      expect(said, '也不是「这一轮一直在查资料」那堵墙').not.toMatch(/looking things up/);
 
       // 2) The inverse: a turn that finished normally must **not** carry this notice --
       // a notice on every turn is the same as no notice at all.

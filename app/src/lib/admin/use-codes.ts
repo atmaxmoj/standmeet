@@ -13,6 +13,7 @@ import {
   createPagedStore, usePaged, type PageParams, type PagedState, type PagedStore,
 } from '@/lib/state/create-paged-store';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
+import { useStamp } from '@/lib/ui/use-stamp';
 import type { ResourceStatus } from '@/lib/state/status';
 
 // PathPermission —— the access unit of the retrieval-redesign. first-match-wins
@@ -254,15 +255,16 @@ function toCreateBody(input: CreateCodeInput): Record<string, unknown> {
   };
 }
 
-// codeModalLabels —— the modal's header copy / kicker / whether it's an
-// edit. The switch-by-existing branching is moved to lib as if/else, keeping the component's cyclo ≤ 3.
+// codeModalLabels —— the modal's header: whether it's an edit, its kicker as a message key
+// (adminAccess.codeUi.form, the component words it), and an edit's title (the code's own label).
+// The switch-by-existing branching is moved to lib as if/else, keeping the component's cyclo ≤ 3.
 export function codeModalLabels(
   existing: CodeView | null,
-): { editing: boolean; kicker: string; title: string } {
+): { editing: boolean; kicker: 'kickerEdit' | 'kickerNew'; title: string } {
   if (existing) {
-    return { editing: true, kicker: 'edit code', title: existing.label };
+    return { editing: true, kicker: 'kickerEdit', title: existing.label };
   }
-  return { editing: false, kicker: 'new code', title: 'gate a slice of your wiki' };
+  return { editing: false, kicker: 'kickerNew', title: '' };
 }
 
 // dispatchSave —— the "save" logic: editing decides whether this goes
@@ -286,13 +288,19 @@ export async function dispatchSave(
 }
 
 // expiryLabel —— which expiry sentence a code card shows: the page's clock (bound to an ephemeral
-// page), a date, or never.
+// page), a date, or never. `day` words the date (useExpiryLabel: the page's locale, read in UTC —
+// the expiry is a calendar day stored as `${day}T23:59:59Z`, so a reader east of UTC must not see
+// the next day; the code editor shows the same day).
 export function expiryLabel(
-  iso: string | undefined, followsPage: boolean,
+  iso: string | undefined, followsPage: boolean, day: (iso: string) => string,
 ): { key: 'followsPage' | 'expires' | 'noExpiry'; date: string } {
   if (followsPage) return { key: 'followsPage', date: '' };
   if (iso === undefined || iso === '') return { key: 'noExpiry', date: '' };
-  return { key: 'expires', date: iso.slice(0, 10) };
+  return { key: 'expires', date: day(iso) };
+}
+
+export function useExpiryLabel(iso: string | undefined, followsPage: boolean): ReturnType<typeof expiryLabel> {
+  return expiryLabel(iso, followsPage, useStamp().utcDay);
 }
 
 // expiryChange —— the edit's expiry, sent only when the day differs from the stored one.

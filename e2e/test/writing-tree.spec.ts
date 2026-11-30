@@ -139,7 +139,7 @@ async function articleBreadcrumb({ page }: { page: Page }): Promise<void> {
   await openReader(page, '/writings/sub-post');
   const crumb = page.getByTestId('writing-breadcrumb');
   await expect(crumb).toBeVisible({ timeout: 5_000 });
-  await expect(crumb.getByRole('link', { name: 'Essays' })).toBeVisible();
+  await expect(crumb.getByRole('link', { name: 'Essays', exact: true })).toBeVisible();
   await expect(page.getByTestId('writing-tree')).toBeVisible();
 }
 
@@ -167,7 +167,10 @@ async function treeStaysPut({ page }: { page: Page }): Promise<void> {
   await page.mouse.wheel(0, 1200);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
   const after = await page.getByTestId('writing-tree').boundingBox();
-  expect(after?.y, 'the tree stays put while the article scrolls').toBe(tree.y);
+  // The page's top bar scrolls away with the article; the tree does not: it pins right under the
+  // session strip (not carried off, not left at its starting offset below the bar).
+  expect(after?.y, 'the tree stays put while the article scrolls').toBe(STRIP);
+  expect(tree.y, 'it started below the top bar').toBeGreaterThan(STRIP);
 }
 
 // STRIP -- the session strip's height; the tree column starts below it.

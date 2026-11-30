@@ -10,6 +10,8 @@
 
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
+import { revealAdminNavItem } from '@/fixtures/navigate';
+
 const MOCK = process.env['MOCK_BASE_URL'] ?? 'http://localhost:9000';
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
 
@@ -40,10 +42,16 @@ export async function activateSupplier(
 /** openSupplierCard —— click into the suppliers section from the sidebar and
  *  locate a supplier's card (without page.goto). */
 export async function openSupplierCard(page: Page, id: string): Promise<Locator> {
-  await page.getByTestId('admin-nav-suppliers').click();
+  await (await revealAdminNavItem(page, 'suppliers')).click();
   await page.waitForURL('**/admin/suppliers**');
   const card = page.getByTestId(`supplier-row-${id}`);
   await expect(card).toBeVisible();
+  // The card's form is a closed disclosure until opened (a card with an error opens itself, so
+  // only a closed one is clicked — a second click would close it).
+  const form = card.locator('details').first();
+  await (await form.evaluate((d) => (d as HTMLDetailsElement).open)
+    ? Promise.resolve()
+    : card.getByTestId('supplier-connect-toggle').click());
   return card;
 }
 
@@ -54,7 +62,10 @@ export async function openSupplierCard(page: Page, id: string): Promise<Locator>
  */
 export async function ensureDisconnected(card: Locator): Promise<void> {
   const btn = card.getByTestId('supplier-disconnect-button');
-  await (await btn.count() > 0 ? btn.click() : Promise.resolve());
+  // Disconnect asks once, in place (ConfirmDelete): the trigger, then its confirm.
+  await (await btn.count() > 0
+    ? btn.click().then(() => card.getByTestId('supplier-disconnect-button-confirm').click())
+    : Promise.resolve());
 }
 
 /** fillOAuth2Creds —— derived form: oauth2 → client_id + client_secret; token is

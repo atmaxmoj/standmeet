@@ -28,15 +28,18 @@ export function Posts({ heading, quietWhenEmpty = false }: PostsProps = {}): Rea
     <section data-testid="posts-widget" className="smp">
       {heading !== undefined && <div className="smp-heading">{heading}</div>}
       {items.map((p) => <PostItem key={p.id} post={p} />)}
-      {!loading && error && <p data-testid="posts-error" className="smp-note">{t('postsError')}</p>}
       {!loading && !error && items.length === 0 && (
         <p data-testid="posts-empty" className="smp-note">{t('postsEmpty')}</p>
       )}
+      {/* Never disabled while loading: aria-busy says so, a repeat press is ignored, focus stays. */}
       {hasMore && (
-        <button type="button" className="smp-more" onClick={loadMore} disabled={loading}>
+        <button type="button" className="smp-more" onClick={loading ? undefined : loadMore} aria-busy={loading || undefined}>
           {t('postsMore')}
         </button>
       )}
+      {/* One polite live region, always mounted: only its text changes, so a failed load is read. It
+          sits after "more", so an error appearing never moves the button. */}
+      <div role="status">{!loading && error && <p data-testid="posts-error" className="smp-note">{t('postsError')}</p>}</div>
     </section>
   );
 }
@@ -60,7 +63,8 @@ function PostItem({ post }: { post: Post }): React.ReactElement {
 
 // formatTime —— an absolute date + clock time in the reader's timezone (the browser's), worded in the
 // page's language. Items only exist after the client fetch, so this never runs in the prerender.
-function formatTime(iso: string): string {
+// The site wiki's version list uses it too.
+export function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat(resolveLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(d);

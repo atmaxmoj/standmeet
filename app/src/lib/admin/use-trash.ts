@@ -186,8 +186,3 @@ export function useAssetsTrash(): AssetsTrashHook {
     },
   };
 }
-
-// trashDate —— the day part of an RFC 3339 timestamp.
-export function trashDate(iso: string): string {
-  return iso.slice(0, 10);
-}

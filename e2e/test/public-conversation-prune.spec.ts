@@ -52,16 +52,20 @@ test.describe('conversations · scheduled cleanup of codeless conversations', ()
 
       // The owner sets the schedule in admin → conversations.
       await gotoAdminSection(page, 'conversations');
-      await page.getByTestId('conv-prune-cron').fill('@daily');
+      // "delete them after" on picks the daily schedule; the status line says it as N days.
+      await page.getByTestId('conv-prune-on').check();
       await page.getByTestId('conv-prune-days').fill('7');
       await page.getByTestId('conv-prune-save').click();
       await expect(page.getByTestId('conv-prune-status'), 'saved schedule is shown')
-        .toContainText('@daily', { timeout: 10_000 });
+        .toContainText('Deleted after 7 days', { timeout: 10_000 });
 
-      // The setting is real state, not form state: it reads back after a reload.
+      // The setting is real state, not form state: it reads back after a reload, including the
+      // schedule (behind "when it checks").
       await page.reload();
-      await expect(page.getByTestId('conv-prune-cron')).toHaveValue('@daily', { timeout: 15_000 });
+      await expect(page.getByTestId('conv-prune-on')).toBeChecked({ timeout: 15_000 });
       await expect(page.getByTestId('conv-prune-days')).toHaveValue('7');
+      await page.getByText('when it checks').click();
+      await expect(page.getByTestId('conv-prune-cron').getByRole('radio', { name: 'once a day' })).toBeChecked();
 
       // A daily schedule set just now isn't due until tomorrow; move the last run back so it is.
       execSQL(`UPDATE public_conversation_policy SET last_run_at = now() - interval '2 days'

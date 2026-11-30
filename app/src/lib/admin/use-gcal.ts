@@ -174,7 +174,31 @@ async function disconnect(): Promise<void> {
   await gcalStatusStore.getState().refresh();
 }
 
+// savePolicy —— optimistic and one at a time. The patch lands in the store first, so the control
+// shows its new state at once and the next press builds on it (two quick weekday presses used to
+// build both writes from the same stale props, and the second write dropped the first). Writes go
+// out in press order; the server state is pulled back only once the queue is empty, or at once on a
+// failure (that is the rollback; the caller's .catch(report) says why).
+let policyQueue: Promise<void> = Promise.resolve();
+let policyInFlight = 0;
+
 async function savePolicy(patch: Partial<BookingPolicy>): Promise<void> {
+  policyStore.getState().mutate((prev) => BookingPolicySchema.parse({ ...prev, ...patch }));
+  policyInFlight += 1;
+  const run = policyQueue.then(() => sendPolicy(patch));
+  policyQueue = run.catch(() => undefined);
+  try {
+    await run;
+  } catch (e) {
+    await policyStore.getState().refreshSilent();
+    throw e;
+  } finally {
+    policyInFlight -= 1;
+  }
+  if (policyInFlight === 0) await policyStore.getState().refreshSilent();
+}
+
+async function sendPolicy(patch: Partial<BookingPolicy>): Promise<void> {
   const { timezone, ...fields } = patch;
   if (timezone !== undefined) {
     await adminAPI.patchVoid('/account/timezone', { timezone });
@@ -182,5 +206,4 @@ async function savePolicy(patch: Partial<BookingPolicy>): Promise<void> {
   if (Object.keys(fields).length > 0) {
     await adminAPI.patchVoid(`/blocks/${BOOKER_BLOCK}/config`, { values: fields });
   }
-  await policyStore.getState().refresh();
 }

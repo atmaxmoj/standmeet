@@ -59,6 +59,8 @@ async function issueCodeForTesting(request: APIRequestContext): Promise<void> {
 }
 
 async function openPreviewModal(page: Page): Promise<void> {
+  // A code is a collapsed row; its code is the toggle that opens the card holding "preview".
+  await page.getByTestId(`code-row-${CODE}`).getByRole('button', { name: CODE, exact: true }).click();
   await page.getByTestId(`code-card-${CODE}`)
     .getByRole('button', { name: /preview/ }).click();
   await expect(page.getByText(/test this code/)).toBeVisible();
@@ -76,7 +78,10 @@ async function runSelfTest(page: Page, prompt: string): Promise<void> {
 
 async function assertTestConversationLogged(page: Page): Promise<void> {
   // Close the preview modal, otherwise it blocks the sidebar link.
-  await page.getByRole('button', { name: /close/ }).click();
+  // The question just typed is unsent input, so closing asks first; the owner answers discard.
+  await page.getByRole('dialog').getByRole('button', { name: 'close', exact: true }).click();
+  await page.getByRole('button', { name: 'discard what you typed' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await gotoAdminSection(page, 'conversations');
   await page.waitForURL('**/admin/conversations', { timeout: 5_000 });
   // This conversation's visitor_name = "(owner test)" and should show up in the list.

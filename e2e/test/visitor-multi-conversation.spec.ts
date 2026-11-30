@@ -39,7 +39,7 @@ const BUDGET_CODE = 'MULTIBUDGET-1'; // max_turns=2, verifies "quota is shared a
 test.describe('visitor multi-conversation model', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('floating dock is a SEPARATE conversation from the main chat',
+  test('the reader chat is a SEPARATE conversation from the main chat',
     async ({ page }) => {
       await enterCodeSession(page, SEP_CODE);
       await askMain(page, 'main page question');
@@ -94,14 +94,16 @@ test.describe('visitor multi-conversation model', () => {
       await expect(panel.getByTestId('chat-progress')).toHaveCount(0, { timeout: 15_000 });
       // Burning through turn 2 in the dock exhausts the member's budget (2) — used is a
       // member-level shared value, so it locks immediately.
-      await expect(panel.getByTestId('chat-input-field')).toBeDisabled();
+      // The composer locks read-only, never disabled (it stays focusable), and says why.
+      await expect(panel.getByTestId('chat-input-field')).toHaveAttribute('readonly', '');
+      await expect(panel.getByTestId('chat-input-field')).toHaveAttribute('placeholder', 'no questions left');
 
       // Back to the main page: once restore lands (the main conversation's 1 turn
       // reappears, and the same VisitorView sets used to 2), the main composer is also
       // locked by that same shared used value — consistent across surfaces.
       await openReader(page, '/');
       await expect(page.getByTestId('answer-body')).toHaveCount(1, { timeout: 15_000 });
-      await expect(page.getByTestId('chat-input-field')).toBeDisabled();
+      await expect(page.getByTestId('chat-input-field')).toHaveAttribute('readonly', '');
     });
 });
 
@@ -111,21 +113,20 @@ async function askMain(page: Page, text: string): Promise<void> {
   await input.press('Enter');
 }
 
-// openDock — opens the floating dock on a real doc page (/wiki/projects/lucerna, which
-// carries docContext). The dock routing to its own per-doc conversation only happens on a
-// real doc page; the /writings index page has no docContext, so its dock falls back to
-// the main conversation (that's expected — an index isn't an article).
+// openDock — the reader's own chat on a real doc page (/wiki/projects/lucerna, which carries
+// docContext). It used to be a floating pill that opened a panel; since b8bc17676 the reader
+// renders one SDK chat (`reader-chat`), always present, a bottom bar at this viewport. Its
+// thread is the page's own, so it is still a conversation separate from the main chat.
 async function openDock(page: Page): Promise<ReturnType<Page['getByTestId']>> {
   await openReader(page, '/wiki/projects/lucerna');
   await expect(page.getByTestId('wiki-landing')).toBeVisible({ timeout: 5_000 });
-  await page.getByTestId('floating-dock-pill').click();
-  const panel = page.getByTestId('floating-chat-panel');
-  await expect(panel).toBeVisible({ timeout: 3_000 });
+  const panel = page.getByTestId('reader-chat');
+  await expect(panel.getByTestId('chat-input-field')).toBeVisible({ timeout: 5_000 });
   return panel;
 }
 
 async function askDock(page: Page, text: string): Promise<void> {
-  const input = page.getByTestId('floating-chat-panel').getByTestId('chat-input-field');
+  const input = page.getByTestId('reader-chat').getByTestId('chat-input-field');
   await input.fill(text);
   await input.press('Enter');
 }

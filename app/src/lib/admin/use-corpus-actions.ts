@@ -19,6 +19,7 @@ import { patchRaw, refreshRaw } from '@/lib/admin/use-raw';
 import { subjectivityPage, SubjectivitySummarySchema } from '@/lib/admin/use-subjectivity';
 import { wikiPage, WikiSummarySchema } from '@/lib/admin/use-wiki';
 import { reloadIfLoaded } from '@/lib/state/create-paged-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export interface RawUpdateInput {
   body: string;
@@ -121,6 +122,9 @@ export type SEOWriteResult = z.infer<typeof SEOWriteResultSchema>;
 export interface CorpusActionsHook {
   pending: boolean;
   error: string | null;
+  // failure —— the last failure itself (null = none), so a form can say a refusal about one of its
+  // fields (a title already used here, a parent in the trash or inside this note) under that field.
+  failure: unknown;
   // raw
   updateRaw: (id: string, input: RawUpdateInput) => Promise<boolean>;
   deleteRaw: (id: string) => Promise<boolean>;
@@ -135,7 +139,7 @@ export interface CorpusActionsHook {
   updateSubjectivity: (id: string, input: CorpusEntryInput) => Promise<boolean>;
   fetchSubjectivityDetail: (id: string) => Promise<SubjectivityDetail | null>;
   // wiki
-  createWiki: (input: CorpusEntryInput) => Promise<boolean>;
+  createWiki: (input: CorpusEntryInput, published: boolean) => Promise<boolean>;
   updateWiki: (id: string, input: CorpusEntryInput) => Promise<boolean>;
   deleteWiki: (id: string) => Promise<boolean>;
   promoteWiki: (id: string, input: PromoteInput) => Promise<boolean>;
@@ -155,11 +159,14 @@ export interface CorpusActionsHook {
 
 export function useCorpusActions(): CorpusActionsHook {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The failure itself; said in the page's language on the way out (error-text).
+  const [failure, setError] = useState<unknown>(null);
+  const errText = useErrorText();
+  const error = failure === null ? null : errText(failure);
   const run = makeRun(setPending, setError);
   const runValue = makeRunValue(setPending, setError);
   return {
-    pending, error,
+    pending, error, failure,
     updateRaw: useCallback(
       (id, input) => run(() => doUpdateRaw(id, input)), [run]),
     deleteRaw: useCallback(
@@ -177,7 +184,7 @@ export function useCorpusActions(): CorpusActionsHook {
       (id: string) => fetchDetail(
         `/corpus/subjectivity/${id}`, SubjectivityDetailSchema, setError, setPending), []),
     createWiki: useCallback(
-      (input) => run(() => doCreateWiki(input)), [run]),
+      (input, published) => run(() => doCreateWiki(input, published)), [run]),
     updateWiki: useCallback(
       (id, input) => run(() => doUpdateWiki(id, input)), [run]),
     deleteWiki: useCallback(
@@ -205,7 +212,7 @@ export function useCorpusActions(): CorpusActionsHook {
 async function fetchDetail<T>(
   path: string,
   schema: z.ZodType<T>,
-  setError: (m: string | null) => void,
+  setError: (e: unknown) => void,
   setPending: (b: boolean) => void,
 ): Promise<T | null> {
   setPending(true);
@@ -213,7 +220,7 @@ async function fetchDetail<T>(
   try {
     return await adminAPI.get(path, schema);
   } catch (e) {
-    setError(e instanceof Error ? e.message : 'fetch failed');
+    setError(e);
     return null;
   } finally {
     setPending(false);
@@ -229,14 +236,14 @@ type Runner = (fn: () => Promise<void>) => Promise<boolean>;
 type ValueRunner = <T>(fn: () => Promise<T>) => Promise<T | null>;
 
 function makeRun(
-  setPending: (b: boolean) => void, setError: (m: string | null) => void,
+  setPending: (b: boolean) => void, setError: (e: unknown) => void,
 ): Runner {
   const runValue = makeRunValue(setPending, setError);
   return async (fn) => await runValue(fn) !== null;
 }
 
 function makeRunValue(
-  setPending: (b: boolean) => void, setError: (m: string | null) => void,
+  setPending: (b: boolean) => void, setError: (e: unknown) => void,
 ): ValueRunner {
   return async <T>(fn: () => Promise<T>): Promise<T | null> => {
     setPending(true);
@@ -246,7 +253,7 @@ function makeRunValue(
       onCorpusChanged(); // invalidates the tree + counts together, see corpus-changed.ts (F-L-16)
       return out;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'request failed');
+      setError(e);
       return null;
     } finally {
       setPending(false);
@@ -315,8 +322,11 @@ async function doUpdateSubjectivity(id: string, input: CorpusEntryInput): Promis
 
 // ─── wiki ───────────────────────────────────────────────────
 
-async function doCreateWiki(input: CorpusEntryInput): Promise<void> {
-  await adminAPI.postVoid('/corpus/wiki', input);
+// A note starts as "people with a code" (not published); "everyone" is stored right after the create,
+// with the same call the edit panel uses.
+async function doCreateWiki(input: CorpusEntryInput, published: boolean): Promise<void> {
+  const made = await adminAPI.post('/corpus/wiki', input, z.object({ id: z.string() }));
+  if (published) await adminAPI.patchVoid(`/corpus/wiki/${made.id}/seo`, { excerpt: '', published });
   await wikiPage.getState().reload();
 }
 

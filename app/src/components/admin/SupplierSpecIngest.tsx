@@ -5,16 +5,19 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
   useSupplierIngest, type AuthForms, type AuthScheme,
 } from '@/lib/admin/use-supplier-ingest';
 import {
-  isAssemblable, type AssembleInput, type AssembleState,
+  isAssemblable, type AssembleFn, type AssembleInput, type AssembleState,
 } from '@/lib/admin/use-supplier-upload';
+import { usePending } from '@/lib/ui/use-pending';
+import { FieldReason } from '@/components/admin/atoms/FieldReason';
 import { FilePicker } from '@/components/admin/atoms/FilePicker';
+import { useRequiredGate, type Required } from '@/components/admin/sections/focus-field';
 import { SupplierCredForm } from '@/components/admin/SupplierCredForm';
 import { SupplierCard } from '@/components/admin/sections/suppliers/SupplierCard';
 
@@ -33,7 +36,7 @@ import { SupplierCard } from '@/components/admin/sections/suppliers/SupplierCard
 // response: the two forms' field testids share the same namespace, and having both on screen at
 // once would eventually collide (see AssembleView).
 export function SupplierSpecIngest({ onAssemble, onCandidate, assemble }: {
-  onAssemble?: (input: AssembleInput) => void;
+  onAssemble?: AssembleFn;
   onCandidate?: (has: boolean) => void;
   assemble?: AssembleState;
 }) {
@@ -61,7 +64,7 @@ function AssembledCard({ id }: { id: string }) {
 }
 
 function IngestForm({ onAssemble, onCandidate, assembleError }: {
-  onAssemble?: (input: AssembleInput) => void;
+  onAssemble?: AssembleFn;
   onCandidate?: (has: boolean) => void;
   assembleError: string;
 }) {
@@ -76,6 +79,7 @@ function IngestForm({ onAssemble, onCandidate, assembleError }: {
   const [expose, setExpose] = useState(false);
   const [useless, setUseless] = useState(false);
   const hasCandidate = hook.candidate !== null;
+  const spec = useSpecGate(hook);
   useEffect(() => { onCandidate?.(hasCandidate); }, [hasCandidate, onCandidate]);
   // buildInput —— packages everything collected on the form into one assembly call's input.
   // authScheme: if the dropdown was never touched, use the first scheme from the derived form.
@@ -92,19 +96,21 @@ function IngestForm({ onAssemble, onCandidate, assembleError }: {
   // assemble —— what gets assembled must be **usable by someone** (the rule lives in
   // isAssemblable, which is assembly semantics, not this layer). If it isn't usable, reject on
   // the spot and say what's missing, rather than creating a dead object nobody can call.
+  // It returns the assembly's promise, so ASSEMBLE stays busy until it settles.
   const assemble = () => {
     const input = buildInput();
     setUseless(!isAssemblable(input));
-    isAssemblable(input) && onAssemble?.(input);
+    return isAssemblable(input) ? onAssemble?.(input) : undefined;
   };
   return (
     <div className="mb-6 border-b border-(--color-rule)/60 pb-6">
       <SpecHeading />
-      <SpecTextarea onText={hook.setText} onBlur={hook.submitSpec} />
+      <SpecTextarea onText={hook.setText} onBlur={() => { void hook.submitSpec(); }} error={hook.error} />
+      <SpecReason id={spec.reasonId} missing={spec.missing} />
       <BindingTextarea onText={(t) => { bindingRef.current = t; setUseless(false); }} />
       <BaseUrlRow onText={hook.setBaseUrl} />
-      <div className="flex gap-2 mt-2 items-center">
-        <SubmitButton onClick={hook.submitSpec} />
+      <div className="flex flex-wrap gap-2 mt-2 items-center">
+        <SubmitButton onClick={spec.press} />
         <FileInput onFile={hook.ingestFile} />
       </div>
       <SpecUrlRow onFetch={hook.fetchUrl} />
@@ -121,8 +127,7 @@ function IngestForm({ onAssemble, onCandidate, assembleError }: {
         checked={expose}
         onChange={(v) => { setExpose(v); setUseless(false); }}
       />
-      <UselessWarning show={useless} />
-      <AssembleFailure message={assembleError} />
+      <AssembleStatus useless={useless} failure={assembleError} />
       <AssembleRow show={hasCandidate && onAssemble !== undefined} onClick={assemble} />
     </div>
   );
@@ -139,45 +144,49 @@ function ExposeRow({ show, checked, onChange }: {
 }) {
   const t = useTranslations('adminShell.specIngest');
   return show ? (
-    <label className="mt-4 flex items-start gap-2 cursor-pointer">
+    <label className="sm-hit mt-4 flex items-center gap-2 cursor-pointer">
       <input
         type="checkbox"
         data-testid="supplier-expose-agent-tools"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5"
       />
-      <span className="reading-tight text-[12.5px] text-(--color-muted)">{t('exposeLabel')}</span>
+      <span className="font-serif text-small text-(--color-muted)">{t('exposeLabel')}</span>
     </label>
   ) : null;
 }
 
-// AssembleFailure —— the message when assembly genuinely fails (the backend rejected it),
-// **shown inside the modal**. A page-level toast isn't enough: the modal covers the whole page
-// and the owner can't see it — resulting in "I clicked assemble and nothing happened" (F-C-26).
-function AssembleFailure({ message }: { message: string }) {
-  return message === '' ? null : (
-    <p
-      data-testid="supplier-assemble-error"
-      className="mono text-[12px] text-(--color-accent) mt-3"
-    >
-      {message}
+// AssembleStatus —— one reserved line above ASSEMBLE for its two rejections, so the button never
+// moves. `useless`: no binding and expose unchecked — it names **what's missing**, not "operation
+// failed". `failure`: the backend rejected assembly, **shown inside the modal** (a page toast sits
+// under the modal: "I clicked assemble and nothing happened", F-C-26). The newer message wins and
+// leaves when its own source clears. The status region stays mounted; only its text changes.
+function AssembleStatus({ useless, failure }: { useless: boolean; failure: string }) {
+  const t = useTranslations('adminShell.specIngest');
+  const msg = useNewest(useless ? t('needsBindingOrExpose') : '', failure);
+  return (
+    <p role="status" className="sm-status-line mt-3 mb-0 mono text-meta">
+      {msg === null ? null : <span data-testid={msg.testid} className="block text-(--color-accent)">{msg.text}</span>}
     </p>
   );
 }
 
-// UselessWarning —— the rejection shown when there's no binding and expose isn't checked. It
-// names **what's missing**, not "operation failed".
-function UselessWarning({ show }: { show: boolean }) {
-  const t = useTranslations('adminShell.specIngest');
-  return show ? (
-    <p
-      data-testid="supplier-assemble-useless"
-      className="mono text-[12px] text-(--color-accent) mt-3"
-    >
-      {t('needsBindingOrExpose')}
-    </p>
-  ) : null;
+// SlotMsg / useNewest —— the RequestPanel pattern: whichever message arrived last shows. '' = none.
+type SlotMsg = { text: string; testid: string } | null;
+
+function useNewest(useless: string, failure: string): SlotMsg {
+  const [newest, setNewest] = useState<SlotMsg>(null);
+  useEffect(() => setNewest((cur) => slotMsg(useless, 'supplier-assemble-useless', cur)), [useless]);
+  useEffect(() => setNewest((cur) => slotMsg(failure, 'supplier-assemble-error', cur)), [failure]);
+  return newest;
+}
+
+function slotMsg(text: string, testid: string, cur: SlotMsg): SlotMsg {
+  return text !== '' ? { text, testid } : dropOwn(cur, testid);
+}
+
+function dropOwn(cur: SlotMsg, testid: string): SlotMsg {
+  return cur?.testid === testid ? null : cur;
 }
 
 // authForms —— the derived list of schemes (empty if none). Split out only to flatten the
@@ -197,14 +206,17 @@ function defaultScheme(auth: AuthForms | null): string {
 // AssembleRow —— the assembly action. **Only appears once there's a candidate**: showing a
 // clickable button before the spec has passed validation would make "click and nothing happens"
 // the product's behavior.
-function AssembleRow({ show, onClick }: { show: boolean; onClick: () => void }) {
+// Busy while the create runs: aria-busy + sm-pending, and a second press is ignored, so a double
+// press never creates two services.
+function AssembleRow({ show, onClick }: { show: boolean; onClick: () => unknown }) {
   const t = useTranslations('adminShell.specIngest');
+  const pending = usePending();
   return show ? (
     <div className="mt-4">
       <button
-        type="button" onClick={onClick}
+        type="button" {...pending.props(onClick)}
         data-testid="supplier-assemble-button"
-        className="sm-btn sm-btn-solid sm-btn-sm"
+        className="sm-btn sm-btn-solid sm-btn-sm sm-pending"
       >
         {t('assemble')}
       </button>
@@ -219,8 +231,8 @@ function AssembleRow({ show, onClick }: { show: boolean; onClick: () => void }) 
 function BaseUrlRow({ onText }: { onText: (t: string) => void }) {
   const t = useTranslations('adminShell.specIngest');
   return (
-    <label className="block mt-2">
-      <span className="mono text-[9.5px] tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
+    <label className="block mt-4">
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
         {t('baseUrlLabel')}
       </span>
       <input
@@ -240,24 +252,30 @@ function BaseUrlRow({ onText }: { onText: (t: string) => void }) {
 // "maps operations to a seam contract" was this field's **only** explanation — it vanished
 // the moment the owner started typing, the classic placeholder-as-label problem.
 // The label and explanation are now permanent; the placeholder is back to being just an example.
+// The explanation sits outside the <label> (inside it, it joined the field's accessible name); the
+// field points at it with aria-describedby (MWG forms).
 function BindingTextarea({ onText }: { onText: (t: string) => void }) {
   const t = useTranslations('adminShell.specIngest');
+  const hintId = useId();
   return (
-    <label className="block mt-2">
-      <span className="mono text-[9.5px] tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
-        {t('bindingLabel')}
-      </span>
-      <textarea
-        data-testid="supplier-binding-input"
-        onChange={(e) => onText(e.target.value)}
-        placeholder={'book:\n  operation: createBooking'}
-        rows={4}
-        className="w-full bg-transparent border border-(--color-rule) focus:border-(--color-ink) rounded-sm p-2 mono text-[12px]"
-      />
-      <span className="reading-tight text-[11.5px] text-(--color-muted) block mt-1">
+    <div className="mt-4">
+      <label className="block">
+        <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
+          {t('bindingLabel')}
+        </span>
+        <textarea
+          data-testid="supplier-binding-input"
+          onChange={(e) => onText(e.target.value)}
+          placeholder={'book:\n  operation: createBooking'}
+          rows={4}
+          aria-describedby={hintId}
+          className="w-full bg-transparent border border-(--color-muted) focus:border-(--color-ink) rounded-sm p-2 mono text-meta"
+        />
+      </label>
+      <p id={hintId} className="sm-field-hint">
         {t('bindingHint')}
-      </span>
-    </label>
+      </p>
+    </div>
   );
 }
 
@@ -280,36 +298,62 @@ function SpecHeading() {
   const t = useTranslations('adminShell.specIngest');
   return (
     <div className="mb-2">
-      <div className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted)">
+      <div id="supplier-spec-heading" className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('heading')}
       </div>
-      <p className="reading-tight text-[12.5px] text-(--color-muted) mt-1">
+      <p id="supplier-spec-blurb" className="font-serif text-small text-(--color-muted) mt-1">
         {t('blurb')}
       </p>
     </div>
   );
 }
 
-function SpecTextarea({ onText, onBlur }: { onText: (t: string) => void; onBlur: () => void }) {
+// SpecTextarea —— named by the heading above it, described by its blurb; while a spec error shows
+// (it can appear on blur), the field is aria-invalid and lists the error line too.
+function SpecTextarea({ onText, onBlur, error }: { onText: (t: string) => void; onBlur: () => void; error: string }) {
+  const failed = error !== '';
   return (
     <textarea
       data-testid="supplier-spec-input"
+      aria-labelledby="supplier-spec-heading"
+      aria-describedby={failed ? `supplier-spec-blurb ${SPEC_ERROR_ID}` : 'supplier-spec-blurb'}
+      aria-invalid={failed}
+      spellCheck={false}
       onChange={(e) => onText(e.target.value)}
       onBlur={onBlur}
       placeholder='{ "openapi": "3.0.0", "info": { … }, "servers": [ … ], "paths": { … } }'
       rows={6}
-      className="w-full bg-transparent border border-(--color-rule) focus:border-(--color-ink) rounded-sm p-2 mono text-[12px]"
+      className="w-full bg-transparent border border-(--color-muted) focus:border-(--color-ink) rounded-sm p-2 mono text-meta"
     />
   );
 }
 
-function SubmitButton({ onClick }: { onClick: () => void }) {
+// useSpecGate —— USE THIS SPEC with nothing pasted sends nothing: it says why under the field,
+// marks the field invalid and moves focus into it (R12 submit rule). Leaving the field empty (blur)
+// stays quiet; only the press asks for a spec.
+function useSpecGate(hook: ReturnType<typeof useSupplierIngest>) {
+  const reasonId = useId();
+  const { missing, gate } = useRequiredGate(reasonId);
+  const press = () => gate(
+    [{ key: 'specRequired', testid: 'supplier-spec-input', value: hook.specText() }],
+    hook.submitSpec,
+  );
+  return { reasonId, missing, press };
+}
+
+function SpecReason({ id, missing }: { id: string; missing: Required | null }) {
   const t = useTranslations('adminShell.specIngest');
+  return <FieldReason id={id} text={missing === null ? null : t(missing.key)} />;
+}
+
+function SubmitButton({ onClick }: { onClick: () => unknown }) {
+  const t = useTranslations('adminShell.specIngest');
+  const pending = usePending();
   return (
     <button
-      type="button" onClick={onClick}
+      type="button" {...pending.props(onClick)}
       data-testid="supplier-spec-submit"
-      className="sm-btn sm-btn-solid sm-btn-sm"
+      className="sm-btn sm-btn-solid sm-btn-sm sm-pending"
     >
       {t('useThisSpec')}
     </button>
@@ -331,17 +375,18 @@ function FileInput({ onFile }: { onFile: (f: File) => void }) {
   );
 }
 
-function SpecUrlRow({ onFetch }: { onFetch: (url: string) => void }) {
+function SpecUrlRow({ onFetch }: { onFetch: (url: string) => Promise<void> }) {
   const t = useTranslations('adminShell.specIngest');
   const [url, setUrl] = useState('');
+  const pending = usePending();
   return (
     <div className="flex gap-2 mt-3 items-end">
       <label className="block flex-1">
-        <span className="mono text-[9.5px] tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
+        <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint) block mb-1">
           {t('orFetchFromUrl')}
         </span>
         <input
-          type="text"
+          type="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           data-testid="supplier-spec-url-input"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -355,9 +400,9 @@ function SpecUrlRow({ onFetch }: { onFetch: (url: string) => void }) {
           same outline button; primary/secondary weight is reserved for the real primary action
           below them (ASSEMBLE). */}
       <button
-        type="button" onClick={() => onFetch(url)}
+        type="button" {...pending.props(() => onFetch(url))}
         data-testid="supplier-spec-fetch-button"
-        className="sm-btn sm-btn-outline sm-btn-sm"
+        className="sm-btn sm-btn-outline sm-btn-sm sm-pending"
       >
         {t('fetch')}
       </button>
@@ -365,13 +410,17 @@ function SpecUrlRow({ onFetch }: { onFetch: (url: string) => void }) {
   );
 }
 
+const SPEC_ERROR_ID = 'supplier-spec-error-line';
+
 function SpecError({ message }: { message: string }) {
-  return message === '' ? null : (
-    <p
-      data-testid="supplier-spec-error"
-      className="mono text-[12px] text-(--color-accent) mt-3"
-    >
-      {message}
+  return (
+    // sm-status-line: its line (and the gap above it) is reserved, so the controls after it never move.
+    <p id={SPEC_ERROR_ID} role="status" className="sm-status-line mt-3 mb-0 mono text-meta">
+      {message === '' ? null : (
+        <span data-testid="supplier-spec-error" className="block text-(--color-accent)">
+          {message}
+        </span>
+      )}
     </p>
   );
 }
@@ -381,12 +430,12 @@ function SpecCandidate({ title }: { title: string }) {
   return (
     <div
       data-testid="supplier-candidate"
-      className="mt-3 border border-(--color-accent)/50 rounded-sm p-3 bg-(--color-accent)/5"
+      className="mt-3 border border-(--color-rule) rounded-sm p-3 bg-(--color-surface)"
     >
-      <div className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted)">
+      <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('candidate')}
       </div>
-      <div className="text-[14px] mt-0.5">{title}</div>
+      <div className="text-small mt-1">{title}</div>
     </div>
   );
 }

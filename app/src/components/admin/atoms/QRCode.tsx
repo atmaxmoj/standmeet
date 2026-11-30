@@ -51,7 +51,7 @@ function QRRect({ cd, cell, offset }: { cd: QRCell; cell: number; offset: number
       y={offset + cd.r * cell}
       width={cell + CELL_BLEED}
       height={cell + CELL_BLEED}
-      fill={cd.finder ? 'var(--color-accent)' : 'var(--color-ink)'}
+      fill="var(--color-ink)"
     />
   );
 }

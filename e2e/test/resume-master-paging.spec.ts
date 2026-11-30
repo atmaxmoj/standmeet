@@ -32,7 +32,7 @@ test.describe('résumé masters · paging', () => {
       await openDrafts(page);
       // Counts come from the server's total, not the loaded page.
       await expect(page.getByTestId('masters-total')).toHaveText(String(N), { timeout: 15_000 });
-      await expect(page.getByTestId('section-header')).toContainText(`${N} pending`);
+      await expect(page.getByTestId('section-header')).toContainText(`${N} open`);
 
       // Masters: first page is 50, newest first; LoadMore brings the oldest.
       await expect(page.getByTestId('master-card')).toHaveCount(50, { timeout: 15_000 });

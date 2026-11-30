@@ -49,7 +49,7 @@ test.describe('/cue phone view', () => {
       .toContainText('How do you isolate untrusted code?');
     // The header resolves its i18n label (regression guard: a wrong namespace path renders the raw
     // key "adminNav…" uppercased instead of the words).
-    await expect(adminPage.getByTestId('cue-header')).toHaveText(/screen assistant/i);
+    await expect(adminPage.getByTestId('cue-header')).toHaveText(/interview help/i);
   });
 
   // The handoff: while /cue is on screen it heartbeats, and the desktop app's feed read
@@ -85,7 +85,7 @@ test.describe('/cue phone view', () => {
     await page.getByTestId('submit').click();
     await page.waitForURL((u) => new URL(u).pathname === '/cue', { timeout: 10_000 });
     await expect(page.getByTestId('cue-header'), 'the authed /cue renders, not the admin dashboard')
-      .toHaveText(/screen assistant/i);
+      .toHaveText(/interview help/i);
   });
 
   test('the PWA manifest opens straight to /cue', async ({ request }) => {

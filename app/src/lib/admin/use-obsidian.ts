@@ -20,6 +20,7 @@ function readCSRFCookie(): string {
 
 import { z } from 'zod';
 
+import { APIError } from '@/lib/api/api-error';
 import { safeJson } from '@/lib/api/typed-json';
 
 const ImportResultSchema = z.object({
@@ -67,26 +68,22 @@ export async function uploadVault(files: FileList): Promise<ImportResult> {
     method: 'POST', headers, body: fd, credentials: 'include',
   });
   if (!res.ok) {
-    throw new Error(await importErrorMessage(res));
+    throw await importError(res);
   }
   return safeJson(res, ImportResultSchema);
 }
 
-// importErrorMessage —— a human sentence, never `import failed: 400`. The owner is not debugging
-// HTTP: a raw status code tells them nothing about what to do (project rule: no exit codes / no
-// technical jargon at the UI). Prefer the backend envelope's own message, else say something true
-// and actionable about the size case, which is the one an owner can actually hit.
-async function importErrorMessage(res: Response): Promise<string> {
+// importError —— an APIError carrying the status, never English text: the caller's report() says
+// it in the page's language (lib/ui/error-text). The size case is the one an owner can actually
+// hit, and the multipart limit can arrive as a 400 whose words say "too large", so it is filed
+// as 413 (tooLarge: "try a smaller folder").
+async function importError(res: Response): Promise<APIError> {
   const detail = await res.json().then(
     (b: unknown) => readEnvelopeMessage(b),
     () => '',
   );
-  if (res.status === 413 || /too large/i.test(detail)) {
-    return 'That vault was too large to upload in one go. Try importing a smaller vault folder.';
-  }
-  return detail !== ''
-    ? `Couldn't import the vault: ${detail}`
-    : "Couldn't import the vault. Please try again.";
+  const status = /too large/i.test(detail) ? 413 : res.status;
+  return new APIError(status, '', detail);
 }
 
 // ErrorEnvelopeSchema —— the backend's apierr envelope shape, parsed (not asserted) so a body in

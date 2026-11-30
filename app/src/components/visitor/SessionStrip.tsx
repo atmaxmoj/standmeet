@@ -25,6 +25,7 @@ import {
 } from '@standmeet/sdk';
 import { validateVisitorSession } from '@/lib/visitor/validate-session';
 import { cssVars } from '@/lib/ui/css-vars';
+import { presetLabel } from '@/lib/inference/preset-label';
 
 // Slots —— a surface can slot **its own** header content into this
 // already-existing strip, instead of stacking a second full-width bar on
@@ -90,6 +91,7 @@ function stripCls(byoai: boolean, warn: boolean): string {
 }
 
 function StripLeft({ s, leading }: { s: VisitorSession; leading?: ReactNode }) {
+  const t = useTranslations('visitor.sessionStrip');
   return (
     <div className="sm-session-strip-left">
       {leading}
@@ -97,22 +99,24 @@ function StripLeft({ s, leading }: { s: VisitorSession; leading?: ReactNode }) {
       <StripModeLabel s={s} />
       <span className="sm-session-strip-sep">·</span>
       <span className="text-(--color-muted)">
-        {s.byoai ? 'public scope' : `code · ${s.code ?? ''}`}
+        {s.byoai ? t('publicScope') : t('codeShown', { code: s.code ?? '' })}
       </span>
       <StripVisitorBadge s={s} />
     </div>
   );
 }
 
+// StripModeLabel —— the code's label is the owner's private note about who got it, so the
+// visitor never sees it here; the visitor's own name follows in StripVisitorBadge.
 function StripModeLabel({ s }: { s: VisitorSession }) {
   const t = useTranslations('visitor.sessionStrip');
   return s.byoai ? (
     <span className="sm-session-strip-ai-mode">
-      {t('byoaiMode', { provider: s.byoaiProvider })}
+      {t('byoaiMode', { provider: presetLabel(s.byoaiProvider) })}
     </span>
   ) : (
     <span className="sm-session-strip-label">
-      {s.label ?? 'invited'}
+      {t('invited')}
     </span>
   );
 }
@@ -140,7 +144,7 @@ function StripVisitorName({ s }: { s: VisitorSession }) {
       type="button"
       className="sm-session-strip-meta sm-session-strip-switch"
       data-testid="session-strip-switch-name"
-      title="switch name — chat as someone else"
+      title={t('switchNameTitle')}
       onClick={() => { usePendingCodeStore.getState().setCode(s.code ?? ''); }}
     >
       {you}
@@ -156,9 +160,9 @@ function StripRight({ s, pct, warn, trailing }: {
     <div className="sm-session-strip-right">
       <StripQuotaSlot s={s} pct={pct} />
       <StripNamesSlot s={s} />
-      <span className="sm-session-strip-sep">·</span>
+      {/* No separator before "leave": with no gauge in front of it, it stood alone as a bare "·". */}
       <StripWarnAction visible={warn && !s.byoai} />
-      <Link href="/gate" className="sm-session-strip-link is-exit">
+      <Link href="/gate" className="sm-hit inline-flex items-center sm-session-strip-link is-exit">
         <span data-testid="session-strip-exit">{t('exit')}</span>
       </Link>
       {trailing}
@@ -202,10 +206,11 @@ function StripNamesSlot({ s }: { s: VisitorSession }) {
 }
 
 function StripWarnAction({ visible }: { visible: boolean }) {
-  const t = useTranslations('visitor.sessionStrip');
+  // The same words as every other way to /gate#request ("ask for a code"), one key.
+  const t = useTranslations('visitor.restrictedDoc');
   return visible ? (
-    <Link href="/gate#request" className="sm-session-strip-link is-request">
-      <span data-testid="session-strip-request-more">{t('requestMore')}</span>
+    <Link href="/gate#request" className="sm-hit inline-flex items-center sm-session-strip-link is-request">
+      <span data-testid="session-strip-request-more" className="sm-g-next">{t('askCode')}</span>
     </Link>
   ) : null;
 }
@@ -215,7 +220,7 @@ function StripGauge({ used, max, pct }: { used: number; max: number; pct: number
   return (
     <span
       className="sm-session-strip-gauge"
-      title="session quota"
+      title={t('quotaTitle')}
       data-testid="session-strip-gauge"
     >
       <span className="sm-session-strip-gauge-text">

@@ -1,10 +1,26 @@
 {
+  "editorToolbar": {
+    "bold": "bold",
+    "italic": "italic",
+    "strike": "strikethrough",
+    "code": "code",
+    "link": "link",
+    "linkLabel": "Link address",
+    "linkApply": "apply",
+    "linkBad": "Start the address with https://, http:// or mailto:."
+  },
+  "formCheck": {
+    "bodyRequired": "Write something first.",
+    "assetKind": "kind of file"
+  },
+  "tree": { "open": "open {name}", "close": "close {name}" },
   "view": {
     "tree": "樹",
     "grid": "網格",
     "groupLabel": "列表檢視"
   },
   "assets": {
+    "fileRefused": "That file was not accepted. It must be a PNG, JPEG, GIF, WebP or AVIF image, an MP4 or WebM video, or a PDF, and what is inside must match its type.",
     "reuseToggle": "從池中重用",
     "reuseHide": "隱藏池",
     "poolEmpty": "池中沒有其他素材",
@@ -54,13 +70,18 @@
     "body": "正文",
     "tagsLabel": "標籤（逗號分隔）",
     "noneRoot": "— 無（根） —",
-    "deleteX": "刪除 ×"
+    "deleteX": "刪除",
+    "needBoth": "Add a title and some words to save.",
+    "needTitle": "Add a title to save.",
+    "needBody": "Write some words to save."
   },
   "form": {
     "title": "標題",
     "parent": "父節點（可選）",
     "parentSearch": "按標題搜尋",
-    "entryHeading": "筆記本身（正文、檔案、標籤）"
+    "entryHeading": "筆記本身（正文、檔案、標籤）",
+    "moreAll": "more: cover line, colour, tags",
+    "moreTags": "more: tags"
   },
   "seoEditor": {
     "heading": "公開落地頁（url 由標題在樹中的位置推導）",
@@ -80,43 +101,44 @@
     "empty": "還沒有 wiki 條目。使用「+ 新增條目」，從 /admin/raw 提升，或呼叫 MCP <tool>promote_to_wiki</tool>。",
     "dotPublic": "● 公開",
     "dotPrivate": "● 私密",
-    "edit": "編輯 ↗",
-    "promoteToOutput": "提升 → 輸出 ↗",
-    "viewLive": "查看 ↗"
+    "edit": "編輯",
+    "promoteToOutput": "提升 → 輸出",
+    "viewLive": "查看"
   },
   "output": {
     "slugPath": "/output/'<'slug>",
     "intro": "輸出是由你的 wiki 條目組裝而成、面向公眾的成品——可下載的 PDF、獨立的網頁文章、投資人 deck。每個都有自己的 SEO 落地頁，位於 <code>{slugPath}</code>。三種可見性：<ink>公開</ink>（對任何人開放，列入 sitemap）、<amber>不公開列出</amber>（僅憑存取碼可見）、<violet>私密</violet>（僅特定存取碼範圍，從不被索引）。",
-    "newPdf": "+ pdf 引流磁石",
-    "newEssay": "+ 網頁文章",
+    "newOutput": "new output",
     "empty": "還沒有輸出條目。使用「+ 新增輸出」，從 /admin/wiki 提升，或呼叫 MCP <tool>promote_wiki_to_output</tool>。",
     "coverKicker": "輸出 · {visibility}",
     "views": "0 次瀏覽",
     "downloads": "0 次下載",
     "pathPrefix": "/output/",
     "edit": "編輯",
-    "previewLive": "預覽 ↗"
+    "previewLive": "預覽"
   },
   "raw": {
     "untitled": "(無標題)",
     "quickDump": "快速記錄",
     "dumpHint": "貼上一個想法 · 稍後提升",
     "dumpOrigin": "admin · 或 mcp",
+    "dumpSource": "source (optional)",
+    "dumpSourceMcp": "your AI",
     "dumping": "記錄中…",
-    "dump": "記錄 ↵",
+    "dump": "記錄",
     "unindexedHint": "raw 在提升前不會被索引",
     "empty": "還沒有 raw 條目。從 MCP 客户端推送一條（raw_dump 工具）。",
     "flaggedPrivateBadge": "· 標記為私密",
-    "promoteToWiki": "提升 → wiki ↗",
+    "promoteToWiki": "提升 → wiki",
     "edit": "編輯",
     "delete": "刪除",
     "flaggedPrivateField": "標記為私密（排除在公開聊天之外）"
   },
   "writings": {
-    "newWriting": "＋ 新增文章",
+    "newWriting": "+ 新增文章",
     "intro": "主理人精選的文章。使用下方的塊編輯器——輸入 `/` 調出塊選單，或透過 `writing_create` MCP 工具交給 Claude。無論哪種方式都儲存為規範的 markdown。",
     "composer": "編輯器 · {slug}",
-    "backToList": "← 返回列表",
+    "backToList": "返回列表",
     "empty": "還沒有文章。",
     "coverHue": "封面色調",
     "hueAmber": "琥珀",
@@ -124,16 +146,16 @@
     "hueAcid": "酸綠",
     "parent": "父級（閲讀器樹）",
     "currentParent": "當前父級",
-    "publishImmediately": "立即發佈",
+    "publishImmediately": "放到你的頁面上",
     "coverImage": "封面圖（可選）",
     "chooseCover": "選擇一張圖",
     "noImg": "無圖",
     "clear": "清除"
   },
   "obsidianBar": {
-    "export": "↓ 匯出到 Obsidian",
+    "export": "匯出到 Obsidian",
     "importing": "匯入中…",
-    "import": "↑ 從 Obsidian 匯入",
+    "import": "從 Obsidian 匯入",
     "working": "處理中…",
     "result": "{created} 新增 · {updated} 更新 · {deleted} 刪除 · {skipped} 跳過",
     "errors": "· {count, plural, one {# 個錯誤} other {# 個錯誤}}"
@@ -153,7 +175,9 @@
     "manualMode": "○ 手動模式",
     "importExport": "匯入 / 匯出",
     "help": "匯入會選取你的 Obsidian 庫資料夾（wiki / subjectivity / raw / writings），並按庫中路徑更新或插入對應的語料庫筆記。匯出會把你的語料庫下載為一個 markdown + frontmatter 的庫。",
-    "noSync": "沒有即時同步，沒有檔案監視——這兩個動作就是全部機制，不執行就什麼都不會發生。"
+    "noSync": "沒有即時同步，沒有檔案監視——這兩個動作就是全部機制，不執行就什麼都不會發生。",
+    "neverImported": "never imported",
+    "lastImport": "last import · {date} · {new} new · {updated} updated · {deleted} deleted · {skipped} unchanged"
   },
   "kicker": {
     "raw": "語料庫 · 收件箱",
@@ -172,7 +196,9 @@
     "drafts": "{n} 篇草稿"
   },
   "action": {
-    "create": "建立",
+    "createEssay": "create essay",
+    "createNote": "create note",
+    "createOutput": "create output",
     "promote": "提升",
     "saveEntry": "儲存條目"
   },
@@ -204,6 +230,7 @@
     "fieldSlug": "slug",
     "fieldTitle": "標題",
     "fieldExcerpt": "摘要",
+    "moreCoverListing": "封面和歸類",
     "fieldCoverHeadline": "封面標題",
     "fieldTags": "標籤",
     "coverPreviewAlt": "封面預覽",
@@ -234,6 +261,7 @@
     "placeholder": "在想甚麼？支援 Markdown。",
     "poolShow": "+ 從素材庫插圖",
     "poolHide": "收起素材庫",
+    "poolLabel": "image from your files",
     "submit": "發佈",
     "rolesLabel": "這些角色可見",
     "vis": { "private": "私密", "public": "公開", "roles": "指定角色" },
@@ -248,7 +276,8 @@
     "confirmDelete": "刪除這條動態？它會在回收站保留 90 天，期間可以恢復。",
     "posted": "已發佈",
     "deleted": "動態已刪除",
-    "trashGroup": "動態"
+    "trashGroup": "動態",
+    "pickCodes": "Pick which codes can read it."
   },
   "trash": {
     "kicker": "corpus · 已刪除",
@@ -272,5 +301,86 @@
   "savedLine": {
     "saved": "已儲存",
     "savedUnpinned": "已儲存——取消發佈也已將其從 {sections} 移除"
+  },
+  "reach": {
+    "heading": "who can read",
+    "me": "only me",
+    "codes": "people with a code",
+    "all": "everyone",
+    "codesLine": "持有邀請碼的人可以閱讀它。",
+    "keepOutHint": "想讓某一個邀請碼讀不到它，請在<link>邀請碼</link>頁面打開那個碼的卡片，使用「不讓這個碼讀取」。",
+    "allLine": "Anyone can ask about it, without a code, and read it on your page.",
+    "more": "more"
+  },
+  "notes": {
+    "subtitle": "Your AI answers from these. Each note says who can read it.",
+    "saved": "Saved <i>{title}</i>. Ask your page about it to see whether your AI uses it.",
+    "askAsVisitor": "see it as a visitor",
+    "done": "done",
+    "loading": "loading your notes…",
+    "opening": "opening the note…",
+    "all": "all {n}",
+    "allPlain": "all",
+    "tierCount": "{tier} {n}",
+    "colNote": "note",
+    "tags": "tags",
+    "footnote": "A note can reach further than the note above it: one that everyone can read stays readable under a note only people with a code can read. When that happens, the row says so.",
+    "further": "reaches further than the note above it",
+    "errorTitle": "Your notes didn't load.",
+    "errorBody": "Your notes are safe; the page couldn't reach them. Reload to try again.",
+    "emptyTitle": "No notes yet.",
+    "underIt": "{n} under it",
+    "written": "written {date}",
+    "delete": "delete"
+  },
+  "inbox": {
+    "subtitle": "What you jotted down and haven't sorted yet.",
+    "intro": "Only you can read what's here, and your AI doesn't use it. When something is ready, turn it into a note and choose who can read it. Leaving things here is fine.",
+    "emptyTitle": "Your inbox is empty.",
+    "promoteLead": "Give it a title. The note starts as <b>people with a code</b>; you can change who can read it in notes.",
+    "fromAI": "saved by your AI",
+    "fromObsidian": "from Obsidian · {path}",
+    "fromHere": "written here",
+    "alreadyNote": "already a note",
+    "seeNotes": "see notes",
+    "fromOther": "from {source}"
+  },
+  "states": {
+    "failedBody": "Nothing is lost; the page couldn't reach it. Reload to try again.",
+    "outputsFailed": "Your outputs didn't load.",
+    "thinkFailed": "These didn't load.",
+    "thinkEmpty": "Nothing here yet.",
+    "outputsEmpty": "No outputs yet.",
+    "thinkReach": "who can read: <b>only me</b> · your AI uses it to answer",
+    "obsidianNote": "A note that disappears from your Obsidian folder lands here on the next import, so nothing vanishes without a trace.",
+    "kind": {
+      "wiki": "note",
+      "raw": "inbox",
+      "output": "output",
+      "subjectivity": "how I think",
+      "writing": "essay",
+      "post": "post"
+    }
+  },
+  "essays": {
+    "intro": "Long writing for people to read. Each essay has two things of its own: is it finished, and who can read it.",
+    "empty": "No essays yet. Write the first one, or ask Claude to write one for you.",
+    "finished": "state",
+    "whoCanRead": "who can read",
+    "state": {
+      "draft": "draft",
+      "onPage": "on your page"
+    },
+    "tier": {
+      "onlyMe": "only me",
+      "code": "people with a code",
+      "everyone": "everyone"
+    },
+    "draftWhy": "Nobody else can read a draft, not even with a code.",
+    "afterPublish": "When it goes on your page: {tier}.",
+    "everyoneWhy": "Anyone who finds your page can read all of it.",
+    "teaserLabel": "Without a code, they read:",
+    "noTeaser": "You have not written what they read instead. They see the title and a line saying it needs a code.",
+    "accessNote": "Who can read it stays {tier} when you save. Saving changes only what you changed."
   }
 }

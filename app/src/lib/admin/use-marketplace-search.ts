@@ -10,7 +10,9 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { z } from 'zod';
 
 import type { MarketSkillView, SkillCategory } from '@/lib/admin/agent-skills-types';
+import { APIError } from '@/lib/api/api-error';
 import { safeJson } from '@/lib/api/typed-json';
+import { useErrorText } from '@/lib/ui/error-text';
 
 const PAGE_LIMIT = 12;
 
@@ -54,7 +56,8 @@ interface State {
 }
 
 export interface MarketplaceSearch extends State {
-  loadMore: () => void;
+  // loadMore returns the page's promise, so the LoadMore button stays busy until it lands.
+  loadMore: () => Promise<void>;
 }
 
 const INIT_STATE: State = { results: [], loading: true, error: null, hasMore: false };
@@ -67,24 +70,27 @@ export function useMarketplaceSearch(query: string, source: SourceParam): Market
   // box still shows what the owner typed — and nothing errors anywhere
   // (F-F-6). The supplier list already handles this (useLatestList); it was missed here.
   const seq = useRef(0);
+  // The failure in the page's language (error-text), never the server's English.
+  const errText = useErrorText();
   useEffect(() => {
-    void loadPage(query, source, 0, [], setState, seq);
-  }, [query, source]);
+    void loadPage(query, source, 0, [], setState, seq, errText);
+  }, [query, source, errText]);
   const loadMore = useCallback(() => {
-    if (state.loading || !state.hasMore) return;
-    void loadPage(query, source, state.results.length, state.results, setState, seq);
-  }, [query, source, state.loading, state.hasMore, state.results]);
+    if (state.loading || !state.hasMore) return Promise.resolve();
+    return loadPage(query, source, state.results.length, state.results, setState, seq, errText);
+  }, [query, source, state.loading, state.hasMore, state.results, errText]);
   return { ...state, loadMore };
 }
 
 async function loadPage(
   query: string, source: SourceParam, offset: number,
   prev: readonly MarketSkillView[], setState: (s: State) => void,
-  seq: MutableRefObject<number>,
+  seq: MutableRefObject<number>, errText: (e: unknown) => string,
 ): Promise<void> {
   const ticket = ++seq.current;
-  setState({ results: prev, loading: true, error: null, hasMore: false });
-  const next = await fetchState(query, source, offset, prev);
+  // A next page keeps hasMore while it loads, so its button stays on screen, busy.
+  setState({ results: prev, loading: true, error: null, hasMore: offset > 0 });
+  const next = await fetchState(query, source, offset, prev, errText);
   // A newer request already went out by the time this returns → this one is
   // stale news, drop it. **A failure gets dropped the same way**: an error
   // from a superseded request has nothing to say about the query currently on screen.
@@ -97,6 +103,7 @@ async function loadPage(
 // wins" rule above has exactly one decision point.
 async function fetchState(
   query: string, source: SourceParam, offset: number, prev: readonly MarketSkillView[],
+  errText: (e: unknown) => string,
 ): Promise<State> {
   try {
     const wire = await fetchMarket(query, source, offset);
@@ -106,12 +113,8 @@ async function fetchState(
       loading: false, error: null, hasMore: wire.length >= PAGE_LIMIT,
     };
   } catch (e) {
-    return { results: prev, loading: false, error: searchErrMsg(e), hasMore: false };
+    return { results: prev, loading: false, error: errText(e), hasMore: false };
   }
-}
-
-function searchErrMsg(e: unknown): string {
-  return e instanceof Error ? e.message : 'marketplace search failed';
 }
 
 async function fetchMarket(
@@ -123,7 +126,7 @@ async function fetchMarket(
   url.searchParams.set('limit', String(PAGE_LIMIT));
   url.searchParams.set('offset', String(offset));
   const res = await fetch(url.toString(), { credentials: 'include' });
-  if (!res.ok) throw new Error(`marketplace search: ${res.status}`);
+  if (!res.ok) throw new APIError(res.status, '', `marketplace search: ${res.status}`);
   return safeJson(res, MarketSkillsResponseSchema);
 }
 

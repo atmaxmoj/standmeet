@@ -2,6 +2,7 @@
 // fetch → backend validation → candidate / human-readable error). The logic
 // lives here (not presentation); SupplierSpecIngest.tsx only renders + wires up.
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { z } from 'zod';
 
@@ -53,8 +54,10 @@ export interface SupplierIngestHook {
   auth: AuthForms | null;
   setText: (t: string) => void;
   setBaseUrl: (u: string) => void;
-  submitSpec: () => void;
-  fetchUrl: (url: string) => void;
+  // submitSpec / fetchUrl return the validation's promise, so the pressed button stays busy until
+  // it settles (usePending).
+  submitSpec: () => Promise<void>;
+  fetchUrl: (url: string) => Promise<void>;
   ingestFile: (file: File) => void;
   specText: () => string;
   baseUrl: () => string;
@@ -64,14 +67,43 @@ export interface SupplierIngestHook {
   sourceUrl: () => string;
 }
 
+// IngestErrorKey —— a refused or failed check as a message key (adminShell.specIngestErrors.*).
+// The backend's verdict is an English sentence: the three fixed ones (fetch failed, address not
+// allowed, base URL not applied) map by their words; any other verdict says the spec was refused.
+type IngestErrorKey = 'fetch' | 'blocked' | 'baseUrl' | 'rejected' | 'checkFailed'
+  | 'tooLarge' | 'noServers' | 'version' | 'noOperations' | 'parse' | 'missingOpId' | 'duplicateOpId'
+  | 'externalRef';
+
+// VERDICT_PREFIX —— the backend's refusal sentences (blockadmin/svc_validate.go,
+// infra/openapi/ingest.go), matched by their fixed opening: some carry a number or an id after it.
+// Each names one thing to fix, so each gets its own sentence; an unknown one falls back to
+// `rejected`.
+const VERDICT_PREFIX: readonly (readonly [string, IngestErrorKey])[] = [
+  ['could not fetch the spec from that URL', 'fetch'],
+  ['that URL points at an internal/private address', 'blocked'],
+  ['could not apply that base URL to the spec', 'baseUrl'],
+  ['spec is too large', 'tooLarge'],
+  ['the spec defines no servers', 'noServers'],
+  ['only OpenAPI 3.0.x / 3.1.x is supported', 'version'],
+  ['the spec defines no operations', 'noOperations'],
+  ['could not parse the spec', 'parse'],
+  ['an operation is missing its operationId', 'missingOpId'],
+  ['duplicate operationId', 'duplicateOpId'],
+  ['the spec has an external $ref', 'externalRef'],
+];
+
+function verdictKey(reason: string): IngestErrorKey {
+  return VERDICT_PREFIX.find(([p]) => reason.startsWith(p))?.[1] ?? 'rejected';
+}
+
 function verdictToState(v: z.infer<typeof VerdictSchema>): IngestState {
   return v.ok && v.title !== undefined
     ? { error: '', candidate: { title: v.title }, auth: v.auth ?? null }
-    : { error: v.error ?? 'The spec could not be validated.', candidate: null, auth: null };
+    : { error: verdictKey(v.error ?? ''), candidate: null, auth: null };
 }
 
 interface IngestState {
-  error: string;
+  error: IngestErrorKey | '';
   candidate: IngestCandidate | null;
   auth: AuthForms | null;
 }
@@ -81,13 +113,12 @@ async function runValidate(
 ): Promise<IngestState> {
   return adminAPI.post('/suppliers/validate-spec', body, VerdictSchema)
     .then(verdictToState)
-    .catch(() => ({
-      error: 'Could not validate the spec. Please try again.', candidate: null, auth: null,
-    }));
+    .catch((): IngestState => ({ error: 'checkFailed', candidate: null, auth: null }));
 }
 
 export function useSupplierIngest(): SupplierIngestHook {
   const [state, setState] = useState<IngestState>({ error: '', candidate: null, auth: null });
+  const tErr = useTranslations('adminShell.specIngestErrors');
   const textRef = useRef('');
   // baseUrlRef —— the base URL the owner typed in by hand. **All three
   // ingest paths (paste / file upload / URL fetch) must carry it**: miss one
@@ -108,7 +139,9 @@ export function useSupplierIngest(): SupplierIngestHook {
 
   const submitSpec = useCallback(() => {
     const t = textRef.current;
-    t.trim() !== '' && void runValidate({ spec: t, base_url: baseUrlRef.current }).then(setState);
+    return t.trim() === ''
+      ? Promise.resolve()
+      : runValidate({ spec: t, base_url: baseUrlRef.current }).then(setState);
   }, []);
 
   const fetchUrl = useCallback((url: string) => {
@@ -116,7 +149,7 @@ export function useSupplierIngest(): SupplierIngestHook {
     // on this (F-C-25). textRef is cleared so it doesn't get mixed up with what was pasted last time.
     sourceUrlRef.current = url;
     textRef.current = '';
-    void runValidate({ url, base_url: baseUrlRef.current }).then(setState);
+    return runValidate({ url, base_url: baseUrlRef.current }).then(setState);
   }, []);
 
   const ingestFile = useCallback((file: File) => {
@@ -131,7 +164,7 @@ export function useSupplierIngest(): SupplierIngestHook {
   }, []);
 
   return {
-    error: state.error,
+    error: state.error === '' ? '' : tErr(state.error),
     candidate: state.candidate,
     auth: state.auth,
     setText,

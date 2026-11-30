@@ -1,4 +1,15 @@
 {
+  "resumeEditor": {
+    "components": { "header": "Header", "summary": "Summary", "experience": "Experience", "education": "Education", "skillSet": "SkillSet", "social": "Social", "custom": "Custom" },
+    "root": { "accent": "Accent colour (#RRGGBB)", "fontScale": "Font size", "compact": "compact", "normal": "normal", "large": "large", "xLarge": "x-large", "paperSize": "Paper", "letter": "US Letter", "a4": "A4", "coverLetter": "Cover letter" },
+    "header": { "name": "Name", "email": "Email", "phone": "Phone", "location": "Location", "site": "Site", "codePicker": "Access code (QR)" },
+    "summary": { "text": "Summary" },
+    "experience": { "title": "Role", "company": "Company", "location": "Location", "start": "Start (YYYY-MM)", "end": "End (blank = present)", "bullets": "Bullets", "bullet": "Bullet" },
+    "education": { "school": "School", "degree": "Degree", "start": "Start", "end": "End" },
+    "skillSet": { "category": "Category", "items": "Items", "skill": "Skill" },
+    "social": { "kind": "Kind (github / linkedin / …)", "label": "Label", "handle": "Handle / URL" },
+    "custom": { "label": "Heading", "value": "Body", "kind": "Kind", "section": "section", "divider": "divider" }
+  },
   "sources": {
     "intro": "D'où la boucle tire les annonces. Greenhouse / Lever / Ashby et une douzaine d'autres flux ATS et d'emplois à distance sont pris en charge. Enregistrez-en une avec le formulaire ci-dessous — la section annonces récupère alors depuis vos sources automatiquement (ou à la demande). Claude peut toujours piloter la même chose via MCP.",
     "emptyKicker": "aucune source enregistrée",
@@ -8,7 +19,7 @@
     "kindLabel": "type",
     "labelLabel": "libellé",
     "configLabel": "configuration (JSON)",
-    "register": "enregistrer →",
+    "register": "enregistrer",
     "registered": "Source enregistrée",
     "remove": "supprimer",
     "removed": "Source supprimée",
@@ -18,7 +29,21 @@
     "stateNever": "jamais récupéré",
     "stateFetched": "dernier · {date}",
     "stateFailed": "dernier essai · {date} · échec — {reason}",
-    "stateUnknownDate": "inconnu"
+    "stateUnknownDate": "inconnu",
+    "rejected": "That board's settings were not accepted. Check the marked field and try again.",
+    "missingField": "Fill in {field} to add this board.",
+    "configAdvanced": "advanced: the settings as JSON",
+    "configField": {
+      "company": "company (as in its jobs page address)",
+      "api_token": "API token",
+      "tenant": "company (as in its Workday address)",
+      "wd": "Workday server (e.g. wd5)",
+      "site": "careers site name",
+      "ats": "hiring system (e.g. greenhouse)",
+      "location": "location",
+      "sitemap": "sitemap address",
+      "feed_url": "feed address"
+    }
   },
   "screenAssistant": {
     "kicker": "emplois · assistant d'écran",
@@ -50,7 +75,7 @@
     "emptyHint": "Demandez à Claude de rédiger un CV à partir d'une annonce d'emploi sélectionnée (MCP <code>resume.draft</code>) — il apparaîtra ici.",
     "metaUpdated": "mis à jour {date}",
     "metaJob": "emploi · <ink>{job}</ink>",
-    "openComposer": "ouvrir le compositeur →",
+    "openComposer": "ouvrir le compositeur",
     "edit": "modifier",
     "regenerate": "régénérer",
     "discard": "rejeter",
@@ -62,6 +87,7 @@
     "newCompany": "entreprise",
     "newRole": "poste",
     "newCreate": "créer le brouillon",
+    "companyRequired": "Enter the company to create the draft.",
     "kicker": "emplois · brouillons de cv",
     "titlePending": "{count, plural, one {# en attente} other {# en attente}}",
     "committed": "Candidature validée — CV envoyé avec son code d'accès",
@@ -77,7 +103,8 @@
     "newFromDefault": "le modèle par défaut",
     "newFromHint": "Un brouillon est une copie du modèle : le modifier ne touche jamais le modèle.",
     "defaultBadge": "par défaut",
-    "created": "Brouillon créé"
+    "created": "Brouillon créé",
+    "listHeading": "drafts · one day each"
   },
   "masters": {
     "heading": "modèles · n’expirent jamais",
@@ -106,7 +133,7 @@
     "renamed": "Modèle renommé",
     "defaulted": "Modèle par défaut défini",
     "saved": "Modèle enregistré",
-    "saveAsMaster": "définir comme modèle ▾",
+    "saveAsMaster": "définir comme modèle",
     "saveAsMasterTitle": "Enregistrer ce brouillon comme modèle",
     "saveAsMasterBody": "Seul le contenu du CV est enregistré — pas d’offre, pas de code d’accès. Un modèle n’expire jamais.",
     "overwrite": "écraser le modèle « {name} »",
@@ -114,11 +141,15 @@
     "saveAsNew": "enregistrer comme nouveau modèle",
     "makeDefault": "le définir par défaut (les nouveaux brouillons en partent)",
     "saveConfirm": "enregistrer comme modèle",
+    "nameRequired": "Give the new master a name to save it.",
     "savedAsMaster": "Enregistré comme modèle",
     "badge": "modèle",
     "metaNever": "n’expire jamais",
     "metaNeverDefault": "n’expire jamais · par défaut",
-    "banner": "Ceci est un modèle, lié à aucune offre : pas d’envoi ni de code d’accès ici. Pour postuler, créez d’abord un brouillon à partir de lui."
+    "banner": "Ceci est un modèle, lié à aucune offre : pas d’envoi ni de code d’accès ici. Pour postuler, créez d’abord un brouillon à partir de lui.",
+    "trashed": "“{name}” moved to the trash",
+    "restore": "restore",
+    "restored": "“{name}” is back"
   },
   "applications": {
     "searchPlaceholder": "rechercher par entreprise ou poste…",
@@ -129,7 +160,7 @@
     "emptyHint": "Rédigez un CV à partir d'une annonce d'emploi sélectionnée, puis envoyez pour l'engager ici.",
     "contact": "contact",
     "notes": "notes",
-    "open": "ouvrir ›",
+    "open": "ouvrir",
     "metaCommitted": "engagée {date}",
     "metaSubmitted": "soumis {date}",
     "metaNotSubmitted": "soumission non enregistrée",
@@ -153,12 +184,9 @@
     "followupCold": "froide — sans réponse après deux relances"
   },
   "detail": {
-    "kicker": "candidature · {id}",
-    "close": "fermer ✕",
-    "timeline": "chronologie",
-    "contact": "contact",
-    "pingInChat": "pinger dans le chat ↗",
-    "privateNotes": "notes privées",
+    "changedTo": "to",
+    "kicker": "candidature · {id}",    "timeline": "chronologie",
+    "contact": "contact",    "privateNotes": "notes privées",
     "theirQuestions": "leurs questions",
     "gap": "absent de tes notes — écris-le",
     "notesReadOnly": "lecture seule pour l'instant — rien n'enregistre les notes pour l'instant, donc cette boîte perdrait tout ce que vous tapiez",
@@ -173,8 +201,14 @@
     "status": "statut",
     "footMeta": "engagée {committedAt} · {method}",
     "withdraw": "retirer",
+    "withdrawHint": "Withdraw this application. Its code is revoked, so the recruiter's link stops working.",
     "logUpdate": "enregistrer la mise à jour",
-    "closeAction": "fermer"
+    "closeAction": "fermer",
+    "sentHead": "what you sent",
+    "sentLine": "A résumé made for {company} · {role}. The exact copy that went out is kept with this application.",
+    "backHead": "what came back",
+    "followHead": "when to follow up",
+    "notesHead": "your notes"
   },
   "resume": {
     "summary": "résumé",
@@ -194,6 +228,28 @@
     "coverSigMeta": "continuer la conversation · {url}"
   },
   "qr": {
-    "fallback": "qr…"
+    "fallback": "qr…",
+    "codeSelectLabel": "access code"
+  },
+  "flow": {
+    "next": "next",
+    "sourcesNone": "Add your first job board with the form below.",
+    "sourcesSome": "Your boards are set. Today's jobs fill from them every day.",
+    "sourcesCta": "see today's jobs",
+    "listingsNone": "Press fetch now to pull today's jobs from your boards.",
+    "listingsSome": "Pick one worth applying to and start a draft for it.",
+    "listingsCta": "start a draft",
+    "draftsNone": "Press + new draft to start your first résumé for a job.",
+    "draftsSome": "Open a draft, check it, and send it from there.",
+    "applicationsNone": "Nothing sent yet. Send a draft and it lands here.",
+    "applicationsNoneCta": "go to drafts",
+    "applicationsDue": "{count, plural, one {# application needs a follow-up — it is marked below.} other {# applications need a follow-up — they are marked below.}}",
+    "applicationsSome": "When one becomes an interview, get interview help ready.",
+    "applicationsCta": "interview help",
+    "assistantNone": "Download the desktop app and start a session before your call.",
+    "assistantSome": "Cards stream here live while the call runs. Keep this page open on your phone."
+  },
+  "intro": {
+    "what": "Job search finds openings on the boards you choose, drafts a résumé for each one you pick, and keeps track of what you sent and what came back."
   }
 }

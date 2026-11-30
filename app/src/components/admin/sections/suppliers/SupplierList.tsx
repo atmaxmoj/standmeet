@@ -5,9 +5,9 @@
 
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
 import { SupplierCardBody } from '@/components/admin/sections/suppliers/SupplierCard';
 import {
@@ -23,22 +23,27 @@ export function SupplierList({ hook }: { hook: SupplierListHook }) {
   // up twice, as supplier-row-{id} (the card) and supplier-row-{seam} (this one),
   // colliding on testid.
   const uploaded = hook.suppliers.filter((c) => originOf(c) === 'uploaded');
-  // Show the hint even when the list is empty if loadError is set: empty vs. "failed to load"
-  // must stay distinguishable to the owner (§2, never collapse silently into empty).
-  return (!hook.loadError && uploaded.length === 0) ? null : (
-    <div className="mb-8 space-y-3">
-      <AdminSectionHead className="mb-3" aside={t('uploadedCount', { count: String(uploaded.length) })}>
-        {t('uploadedHeading')}
-      </AdminSectionHead>
+  // The load-error hint is mounted outside the panel from the first render, so a failure is
+  // announced even when the panel never mounts: empty vs. "failed to load" must stay
+  // distinguishable to the owner (§2, never collapse silently into empty).
+  return (
+    <>
       <LoadError show={hook.loadError} />
-      {uploaded.map((row) => (
-        <SupplierRowItem
-          key={row.id}
-          row={row}
-          onDelete={() => { void run(() => hook.remove(row.id), { success: t('removedToast') }); }}
-        />
-      ))}
-    </div>
+      {uploaded.length === 0 ? null : (
+        <div className="sg-panel mt-12">
+          <AdminSectionHead aside={t('uploadedCount', { count: String(uploaded.length) })}>
+            {t('uploadedHeading')}
+          </AdminSectionHead>
+          {uploaded.map((row) => (
+            <SupplierRowItem
+              key={row.id}
+              row={row}
+              onDelete={() => run(() => hook.remove(row.id), { key: `supplier-remove:${row.id}`, success: t('removedToast') })}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -46,11 +51,14 @@ export function SupplierList({ hook }: { hook: SupplierListHook }) {
 // differently from a load failure).
 function LoadError({ show }: { show: boolean }) {
   const t = useTranslations('adminIntegrations.supplierList');
-  return show ? (
-    <p data-testid="supplier-list-error" className="mono text-[11px] text-(--color-accent)">
-      {t('loadError')}
-    </p>
-  ) : null;
+  // Always mounted; only its content changes, so the failure is announced when it appears.
+  return (
+    <div role="status">
+      {show ? (
+        <p data-testid="supplier-list-error" className="mt-12 mono text-meta text-(--color-accent)">{t('loadError')}</p>
+      ) : null}
+    </div>
+  );
 }
 
 // SupplierRowItem — the family the owner uploaded themselves. **Shares the same body as the
@@ -62,19 +70,18 @@ function LoadError({ show }: { show: boolean }) {
 // place to render**: they used to each be drawn here too (`supplier-status` used to belong
 // to this row), and once the body was shared, CardHead owns them — otherwise a second string
 // would sit stacked on the same spot.
-function SupplierRowItem({ row, onDelete }: { row: SupplierRow; onDelete: () => void }) {
+function SupplierRowItem({ row, onDelete }: { row: SupplierRow; onDelete: () => Promise<void> }) {
   return (
     <li
-      data-testid={`supplier-row-${row.seam}`}
-      className="crosshair border border-(--color-rule) rounded-sm bg-(--color-surface)/30 p-4"
+      data-row="supplier"data-testid={`supplier-row-${row.seam}`}
+      className="sg-panel sg-rule list-none"
     >
-      <span className="ch-tl" /><span className="ch-br" />
-      <div className="flex items-center gap-2 mb-2">
-        <OriginBadge row={row} />
-        <span className="mono text-[10px] text-(--color-faint)">{row.kind}</span>
-        <span className="ml-auto"><DeleteControl onDelete={onDelete} /></span>
+      <div className="sg-row is-center">
+        <span className="sg-2 justify-self-start"><OriginBadge row={row} /></span>
+        <span className="sg-5 mono text-meta text-(--color-faint)">{row.kind}</span>
+        <span className="sg-3 sg-end"><DeleteControl seam={row.seam} onDelete={onDelete} /></span>
       </div>
-      <SupplierCardBody entry={row} />
+      <SupplierCardBody entry={row} collapsed />
     </li>
   );
 }
@@ -85,36 +92,18 @@ function OriginBadge({ row }: { row: SupplierRow }) {
   return (
     <span
       data-testid="supplier-origin-badge"
-      className="inline-flex items-center px-1.5 py-0.5 border border-(--color-rule) rounded-sm mono text-[10px] lowercase"
+      className="inline-flex items-center px-2 border border-(--color-rule) rounded-sm mono text-meta lowercase"
     >
       {originOf(row)}
     </span>
   );
 }
 
-// DeleteControl — ✕ → confirm (two-step for a destructive action). The ✕'s accessible name is
-// "✕" (doesn't match /delete|remove/, avoiding a strict-mode clash with the confirm button);
-// the confirm button's "Delete" copy is what matches the test's getByRole(name:/delete/).
-function DeleteControl({ onDelete }: { onDelete: () => void }) {
-  const [confirming, setConfirming] = useState(false);
+// DeleteControl — delete → "can't be undone" + delete again / keep (two-step for a destructive
+// action, with a way back). The first step's testid stays `supplier-delete-button`.
+function DeleteControl({ seam, onDelete }: { seam: string; onDelete: () => Promise<void> }) {
   const t = useTranslations('adminIntegrations.supplierList');
-  const tc = useTranslations('adminIntegrations.common');
-  return confirming ? (
-    <button
-      type="button" onClick={onDelete}
-      className="shrink-0 sm-btn sm-btn-solid sm-btn-sm"
-    >
-      {t('delete')}
-    </button>
-  ) : (
-    <button
-      type="button"
-      data-testid="supplier-delete-button"
-      aria-label={t('removeAria')}
-      onClick={() => setConfirming(true)}
-      className="shrink-0 mono text-[13px] text-(--color-muted) hover:text-(--color-accent) transition-colors"
-    >
-      {tc('close')}
-    </button>
+  return (
+    <ConfirmDelete label={t('delete')} name={seam} testId="supplier-delete-button" onConfirm={onDelete} />
   );
 }

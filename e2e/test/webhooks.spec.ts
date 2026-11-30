@@ -22,7 +22,7 @@ import { gotoAdminSection } from '@/fixtures/navigate';
 import { setupRetrievalOwner, type RetrievalOwner } from '@/fixtures/retrieval';
 import {
   accepted, createHook, hookDeliveries, planSink, received, resetSink, rotateHookSecret,
-  setHookEnabled, sinkURL, tryCreateHook, verifySignature, type SinkDelivery,
+  setHookEnabled, sinkURL, tryCreateHook, verifySignature, type CreatedHook, type SinkDelivery,
 } from '@/fixtures/webhooks';
 
 let O: RetrievalOwner;
@@ -72,6 +72,34 @@ async function signedInAdmin(adminPage: Page): Promise<void> {
   expect(d.headers['Webhook-Id'], 'webhook-id is the event id').toBe(d.body.id);
   expect(verifySignature(d, secret), 'signature verifies with the secret shown at creation').toBe(true);
   expect(Object.keys(d.body.data), 'thin: no body, no title').toEqual(expect.not.arrayContaining(['body', 'title']));
+}
+
+// eventListOrderIsStable —— the create form's event list: three loads give one order; groups run
+// alphabetically by the part before the first dot, each under a plain heading (never the raw
+// prefix for the ones named), and the types inside a group run alphabetically.
+async function eventListOrderIsStable(adminPage: Page): Promise<void> {
+  const read = async (): Promise<{ groups: string[]; types: string[] }> => {
+    await gotoAdminSection(adminPage, 'webhooks');
+    await adminPage.getByTestId('webhook-event-type').first().waitFor();
+    return adminPage.evaluate(() => ({
+      groups: [...document.querySelectorAll('[data-testid="webhook-event-group"]')]
+        .map((g) => `${(g as HTMLElement).dataset['group']}|${g.firstElementChild?.textContent}`),
+      types: [...document.querySelectorAll('[data-testid="webhook-event-type"]')]
+        .map((e) => (e as HTMLElement).dataset['type'] ?? ''),
+    }));
+  };
+  const first = await read();
+  expect(first.types.length, 'the list is not empty').toBeGreaterThan(5);
+  for (let i = 0; i < 2; i++) expect(await read(), `load ${i + 2} has the same order`).toEqual(first);
+  const prefixes = first.groups.map((g) => g.split('|')[0] as string);
+  expect(prefixes, 'groups run alphabetically').toEqual([...prefixes].sort());
+  expect(first.groups.every((g) => g.split('|')[0] !== g.split('|')[1]), 'each group has a plain heading').toBe(true);
+  for (const p of prefixes) {
+    const inGroup = first.types.filter((ty) => ty.split('.')[0] === p);
+    expect(inGroup, `${p} types run alphabetically`).toEqual([...inGroup].sort((a, b) => a.localeCompare(b)));
+  }
+  expect(first.types, 'types sit under their own group, group by group')
+    .toEqual(prefixes.flatMap((p) => first.types.filter((ty) => ty.split('.')[0] === p)));
 }
 
 async function publishedSliceOnly(): Promise<void> {
@@ -161,6 +189,31 @@ async function privateAddressRefused(): Promise<void> {
   expect(out.text).toMatch(/private|internal|not allowed/i);
 }
 
+// advancedMarksOnlyAFailingEndpoint —— the "advanced" overview marks webhooks "needs you" from the
+// real endpoint state: nothing failing, no mark; one refusing endpoint, marked, with the real sentence.
+// Must run before any other case here makes an endpoint fail.
+async function advancedMarksOnlyAFailingEndpoint(adminPage: Page): Promise<void> {
+  // The overview is the first item behind the settings group's "advanced" disclosure, which opens by
+  // itself while an advanced section (webhooks) is the open page.
+  await gotoAdminSection(adminPage, 'webhooks');
+  await adminPage.locator('[data-testid="admin-nav-advanced"]:not(details)').click();
+  await adminPage.waitForURL('**/admin/advanced');
+  await expect(adminPage.getByTestId('advanced-overview')).toBeVisible();
+  await expect(adminPage.getByTestId('advanced-webhooks'), 'no endpoint exists, so nothing needs you')
+    .not.toContainText(/needs you/i);
+  const { endpoint } = await callTool<CreatedHook>(O.request, O.apiToken, O.sid, 'webhooks.create',
+    { url: 'http://external-mock:9001/refused', event_types: [NOTE] });
+  await wiki('Refused target', 'x', true);
+  // The first attempt has failed (an error is recorded on the delivery): that is what starts the streak.
+  await expect.poll(async () => (await hookDeliveries(O, endpoint.id)).some((d) => (d.errors ?? []).length > 0),
+    { timeout: 30_000 }).toBe(true);
+  await adminPage.reload();
+  const row = adminPage.getByTestId('advanced-webhooks');
+  await expect(row).toContainText(/needs you/i);
+  await expect(row, 'the sentence is the real state, not a drawn "2 days"').not.toContainText(/2 days/);
+  await callTool(O.request, O.apiToken, O.sid, 'webhooks.delete', { id: endpoint.id });
+}
+
 test.use({ ownerCredentials: { email: 'hooks@example.com', password: 'correct-horse-battery-staple' } });
 test.describe('P2 · webhooks', () => {
   test.describe.configure({ mode: 'serial' });
@@ -170,8 +223,12 @@ test.describe('P2 · webhooks', () => {
   });
   test.afterAll(async () => { await O.request.dispose(); });
 
+  test('advanced marks webhooks "needs you" only while an endpoint is failing',
+    ({ adminPage }) => advancedMarksOnlyAFailingEndpoint(adminPage));
   test('an endpoint created in admin receives a signed corpus.note.changed for a published edit',
     ({ adminPage }) => signedInAdmin(adminPage));
+  test('the event list is grouped by area, sorted, and the same on every load',
+    ({ adminPage }) => eventListOrderIsStable(adminPage));
   test('scope: a standalone endpoint gets the published slice only (sentinel form)', publishedSliceOnly);
   test('raw never leaves the instance', rawNeverLeaves);
   test('500 twice, then success: the delivery log shows attempt 3 and the event arrives once', async () => {

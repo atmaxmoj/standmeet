@@ -1,7 +1,61 @@
 {
+  "noCodeDoor": {
+    "title": "people with no code",
+    "verdictOpen": "can ask",
+    "verdictSpent": "cannot ask today",
+    "verdictClosed": "cannot ask",
+    "controlOpen": "let only people with a code ask",
+    "controlSpent": "add to the allowance",
+    "controlClosed": "open it to everyone",
+    "whyOpen": "People with no code are answered by your AI. They read only what you set to everyone — {n, plural, one {# note} other {# notes}}.",
+    "whySpent": "The allowance for visitors without a code is used up, so they see “free questions are used up for today”.",
+    "whyClosed": "Your AI works, but people with no code are not given it yet, so the page asks them for a code or their own AI key.",
+    "askAsVisitor": "ask as a visitor",
+    "link": "the link",
+    "runsOut": "when the allowance runs out",
+    "runsOutText": "they see “free questions are used up for today”"
+  },
+  "convPolicy": {
+    "heading": "conversations without a code",
+    "keep": "keep them at all",
+    "keepAria": "keep conversations without a code at all",
+    "deleteAfter": "delete them after",
+    "daysAfter": "days without a new question",
+    "whenChecks": "when it checks",
+    "daysInvalid": "Enter at least 1 day.",
+    "notKept": "Not kept: conversations without a code are not saved at all.",
+    "kept": "Kept until you delete them.",
+    "deleted": "Deleted after {days} days without a new question.",
+    "codedKept": "Conversations with a code are always kept.",
+    "cronDaily": "once a day",
+    "cronWeekly": "once a week",
+    "cronCustom": "custom: {cron}"
+  },
+  "codeChange": {
+    "open": "change the code",
+    "openAria": "change the code: {code}",
+    "body": "Type the new code below. The old one stops working at once — on résumés, QR codes and links you already sent — and anyone using it now is signed out. Pages on other sites and past applications keep working. This can’t be undone.",
+    "now": "now: {code}",
+    "newLabel": "the new code",
+    "placeholder": "e.g. ACME-3K2",
+    "keep": "keep the old code"
+  },
+  "codeNames": {
+    "turnOff": "turn off",
+    "turnOffAria": "turn off: {code}",
+    "whatItOpens": "what it opens",
+    "revokeTitle": "Turn off {code}?",
+    "revokeBody": "Nobody can use {code} ({label}) after this, and it cannot be turned back on. What they already asked stays under who came. To let them in again, make a new code.",
+    "revokeConfirm": "turn it off",
+    "requestClose": "close",
+    "requestCloseAria": "close: {name}",
+    "requestCloseTitle": "Close {name}’s request?",
+    "readItAria": "read it: {visitor}",
+    "removeQuestion": "remove suggested question {num}"
+  },
   "common": {
+    "close": "close",
     "cancel": "cancelar",
-    "create": "crear",
     "delete": "eliminar",
     "systemPill": "[sistema]",
     "corpus": "corpus",
@@ -11,13 +65,23 @@
     "saveCorpus": "guardar corpus",
     "noneDash": "— ninguno —",
     "byHand": "o escribalos manualmente:",
-    "rawDenied": "raw://** siempre se deniega a los visitantes independientemente de esta lista"
+    "notSaved": "not saved",
+    "nameRequired": "Give it a name first.",
+    "bodyRequired": "Write the prompt itself first.",
+    "gasShort": "count against this AI's token limit",
+    "ghostShort": "only steer toward goals your notes back",
+    "rawDenied":"raw://** siempre se deniega a los visitantes independientemente de esta lista"
   },
   "codes": {
-    "new": "＋ código nuevo",
+    "noMatch": "No codes match “{query}”.",
+    "attachTerm": "attaching a group",
+    "purposeLabel": "a reminder for you",
+    "new": "+ código nuevo",
     "intro": "Cada código abre una parte de su wiki para un contacto conocido — un proceso de contratación, una presentación de inversor o una llamada de prensa. Varias personas pueden compartir un código; cuando alguien lo ingresa, la IA pregunta quién es y los asigna a la lista de miembros del código. Cada tarjeta tiene un código QR.",
     "empty": "Sin códigos aún.",
     "filterEmpty": "Ningún código coincide con este filtro.",
+    "moreLimits": "limits · questions per person, meetings, address",
+    "moreBehaviour": "how the AI behaves · tools, prompt, provider, suggested questions",
     "searchPlaceholder": "buscar código o etiqueta",
     "filter": { "active": "activos", "revoked": "revocados", "expired": "caducados", "all": "todos" },
     "kicker": "acceso · códigos",
@@ -26,10 +90,12 @@
       "revoked": "Código revocado",
       "created": "Código {code} creado",
       "quotasUpdated": "Cuotas actualizadas"
-    }
+    },
+    "moreChoices": "more choices · note, address, questions per person, meetings, tools, prompt, provider, suggested questions"
   },
   "codeCard": {
-    "preview": "vista previa ↗",
+    "more": "more · what it opens, its suggested questions, its tools, notes taken back",
+    "preview": "vista previa",
     "edit": "editar",
     "revoke": "revocar",
     "changeCode": "change code",
@@ -41,7 +107,7 @@
     "roleFrozen": "emitido con rol (congelado)",
     "quota": "cuota",
     "status": "estado · {status}",
-    "viewConversations": "ver conversaciones →",
+    "viewConversations": "ver conversaciones",
     "openShare": "abra el panel compartir — QR grande, enlace copiable, imprimible",
     "opensLabel": "abre",
     "opensChat": "el chat del visitante",
@@ -54,25 +120,87 @@
     "namesUncapped": "{used} nombres · ilimitado",
     "turnsCapped": "{n} turnos",
     "turnsUncapped": "turnos ilimitados",
-    "expires": "· caduca {date}",
+    "expires": "· until {date}",
     "noExpiry": "· sin caducidad",
-    "followsPage": "· caduca con su página",
+    "followsPage": "· until its page ends",
     "toast": {
       "ghostUpdated": "Regla ghost actualizada para {code}",
       "opensChat": "{code} ahora abre el chat del visitante",
       "opensPage": "{code} ahora abre /p/{slug}"
     }
   },
+  "codeUi": {
+    "state": { "working": "working", "soon": "ends soon", "full": "full", "ended": "ended", "off": "turned off", "all": "all" },
+    "action": { "working": "share", "soon": "give it more time", "full": "add places", "ended": "give it more time", "off": "new code for them" },
+    "head": { "code": "code", "forWhom": "for whom", "state": "state", "limits": "limits" },
+    "placesCapped": "{used} / {cap} people",
+    "placesSoFar": "{n, plural, one {# person} other {# people}} so far",
+    "usageOpen": "{n, plural, one {# person} other {# people}} · no limit",
+    "whyUntil": "until {date} · {places}",
+    "whyOpen": "no end date · {places}",
+    "whySoon": "until {date} · {places}",
+    "whyFull": "all {cap} places are taken — the next person can't get in",
+    "whyEnded": "its last day was {date}",
+    "whyOff": "you turned it off; nobody can use it",
+    "whatTheyAsked": "what they asked",
+    "count": "{active} working · {all} in all",
+    "withCodeTitle": "people with a code",
+    "withCodeBody": "A code is for one person or one group. Whoever holds it reads what you set to people with a code, and what you set to everyone.",
+    "emptyMake": "Make one for the next person you want to let in — it takes three answers.",
+    "builtInRole": "the notes for people with a code",
+    "howMany": "how many",
+    "turnsEach": "{n} questions each",
+    "turnsOpen": "no question limit",
+    "form": {
+      "title": "a code for someone",
+      "save": "save",
+      "create": "create code",
+      "forWhom": "for whom",
+      "forWhomPlaceholder": "e.g. Sam at Acme, or the September talk",
+      "howManyPeople": "how many people",
+      "peoplePlaceholder": "e.g. 1",
+      "noLimit": "blank = no limit",
+      "purposeHint": "nobody else sees it",
+      "purposePlaceholder": "e.g. staff eng interview screening",
+      "codeTheyType": "the code they type",
+      "codeHint": "blank = we make one, hard to guess",
+      "kickerNew": "new code",
+      "kickerEdit": "edit code",
+      "codePlaceholder": "e.g. ACME-3K2",
+      "ownAddress": "its own address",
+      "slugHint": "/c/… · blank = we make one",
+      "slugPlaceholder": "e.g. acme-recruiter",
+      "untilWhen": "until when",
+      "untilHint": "last day it works · blank = no end",
+      "questionsPerPerson": "questions per person",
+      "turnsPlaceholder": "e.g. 10",
+      "meetings": "meetings they can book",
+      "bookingsPlaceholder": "e.g. 3",
+      "bookingsHint": "blank = no limit · only if what it can use includes booking",
+      "suggested": "suggested questions",
+      "suggestedNum": "suggested question",
+      "questionPlaceholder": "a question the visitor might ask",
+      "readsTitle": "which notes this code can read",
+      "findNotes": "another set of notes",
+      "promptSubtitle": "added to the role's own instructions"
+    }
+  },
   "codeCorpus": {
     "loadError": "No se pudo cargar el alcance del corpus de este código. Recargue e intente de nuevo.",
     "grantsNothing": "(el rol no otorga nada)",
-    "publishedSlice": "(lo que haya publicado — este rol no mantiene su propia lista)",
+    "publishedSlice": "(whatever is set to everyone — this role keeps no list of its own)",
     "inherited": "corpus · heredado del rol",
     "takenBack": "reclamado en este código",
-    "helpSummary": "cómo funciona reclamar ▸",
+    "helpSummary": "cómo funciona reclamar",
     "help": "Los URI que este código reclama de lo que el rol otorgó, uno por línea. Solo puede restar, nunca agregar — nada de lo que escriba aquí abrirá lo que el rol no otorgó. Uso típico: el rol otorga subjectivity://** (cada opinión) y este código reclama subjectivity://cv (el CV queda fuera). Los cambios solo afectan sesiones emitidas a partir de ahora: el rol se congela cuando se emite la sesión, por lo que un visitante que ya chatea mantiene el alcance anterior — pero la siguiente sesión en el mismo código obtiene el nuevo.",
     "toast": {
       "narrowed": "Corpus reducido para {label}"
+    },
+    "whole": {
+      "wiki": "all notes",
+      "output": "all outputs",
+      "writing": "all essays",
+      "subjectivity": "all of how I think"
     }
   },
   "members": {
@@ -84,7 +212,6 @@
   "conversations": {
     "privateHits": "{count, plural, one {# sesión} other {# sesiones}} tocó temas privados",
     "filterChip": "filtro · código · {code}",
-    "clear": "limpiar ×",
     "thVisitor": "visitante",
     "thViaCode": "vía código",
     "thIp": "ip",
@@ -102,11 +229,15 @@
     "empty": "Sin mensajes en esta conversación.",
     "cited": "citado · {kind}",
     "ghostsTitle": "texto fantasma mostrado",
-    "download": "descargar ↓",
+    "download": "descargar",
     "groundingTitle": "notas de punto de vista que formaron estas respuestas · no mostrado al visitante",
     "grounded": "fundamentado",
     "kicker": "conversación",
-    "modalTitle": "transcripción · {id}"
+    "modalTitle": "transcripción · {id}",
+    "ghostSource": {
+      "initial": "to start",
+      "policy": "after an answer"
+    }
   },
   "conversationPrune": {
     "title": "conversaciones públicas",
@@ -131,6 +262,7 @@
   },
   "prompts": {
     "new": "+ aviso nuevo",
+    "create": "create prompt",
     "intro": "Biblioteca de personajes. Alcance del propietario, sin categorías. Cada uno es un fragmento de escritura — el agente se convierte en lo que le indique aquí. Usado por roles.",
     "empty": "Sin avisos aún — lo público normalmente se siembra en la solicitud del propietario.",
     "modalTitle": "aviso nuevo",
@@ -149,7 +281,7 @@
     }
   },
   "requests": {
-    "deliveryHint": "Sin canal de salida verificado — configure uno en Proveedores para que la aprobación de una solicitud pueda emitir un código y enviarlo. Hasta entonces solo puede marcar solicitudes respondidas/cerradas a mano.",
+    "deliveryHint": "No verified email service — set one up under services so approving a request can issue a code and send it. Until then you can only mark requests replied/closed by hand.",
     "intro": "Presentaciones desde la ruta 'sin código' de la compuerta. Marcar respondido una vez que haya emitido un código o respondido; cerrar para archivar. El propietario lee cada uno personalmente — ese es el punto.",
     "empty": "Sin {filter}solicitudes.",
     "issued": "emitido {code}",
@@ -159,8 +291,8 @@
       "failed": "falló el envío"
     },
     "decline": "rechazar",
-    "approve": "aprobar · emitir código + correo →",
     "connectMail": "conectar correo para emitir códigos",
+    "lead": "People with no code can ask you for one from your page. Each request is here until you send a code, reply, or close it.",
     "kicker": "acceso · bandeja del gate",
     "countTotal": "{n} en total",
     "countNew": "{n} nuevos",
@@ -171,6 +303,7 @@
   "roles": {
     "searchPlaceholder": "buscar roles",
     "new": "+ rol nuevo",
+    "create": "create role",
     "intro": "Un rol agrupa un aviso (carácter), una lista positiva de URI de corpus que el agente puede leer, un conjunto de habilidades y qué servidores MCP puede llamar. Los códigos no llevan permisos directamente — cada código <em>asume</em> un rol en el momento de la emisión y esa instantánea se congela para esa sesión. Edite un rol y solo futuras sesiones lo sienten.",
     "empty": "Sin roles aún — lo público normalmente se siembra en la solicitud del propietario.",
     "kicker": "acceso · personas",
@@ -181,7 +314,7 @@
       "skills": "habilidades",
       "mcp": "mcp",
       "codes": "códigos",
-      "published": "lo que has publicado",
+      "published": "what is set to everyone",
       "uris": "{n} URIs",
       "servers": "{n} servidores",
       "activeCodes": "{n} activos"
@@ -212,15 +345,17 @@
     },
     "namePlaceholder": "p. ej. recruiter-default",
     "descPlaceholder": "cuándo usar este rol",
-    "greetingPlaceholder": "se muestra en el selector de nombre del visitante — vacío usa un valor predeterminado"
+    "greetingPlaceholder": "se muestra en el selector de nombre del visitante — vacío usa un valor predeterminado",
+    "corpusByHand": "write the list by hand (for a pattern the tree has no row for)"
   },
   "roleGas": {
-    "help": "Mida este rol contra el tanque de su proveedor. Desactivado (predeterminado) significa que no se ejecuta ninguna verificación de uso; activado significa que un visitante se detiene una vez que el tanque del proveedor está vacío. Un proveedor sin combustible nunca se mide de ninguna manera."
+    "help": "Count this role's use against the token limit of the AI it runs on. Off (the default): nothing is counted. On: a visitor is stopped once that AI's limit is used up. An AI with no limit set is never counted either way."
   },
   "roleCorpus": {
     "help": "La lista positiva de URI de corpus que el agente puede leer, uno por línea. Coincidencia-cualquiera: golpear cualquier línea es suficiente para leer, por lo que el grano puede ser tan fino como desee — wiki://thinking/** otorga todo el subárbol, subjectivity://standpoint otorga solo esa nota. Una lista vacía = nada en absoluto. Los cambios solo afectan sesiones emitidas a partir de ahora: el rol se congela cuando se emite la sesión, por lo que un visitante que ya chatea mantiene el alcance anterior — pero la siguiente sesión en el mismo código obtiene el nuevo.",
     "citabilityNote": "Esto solo controla qué puede LEER el agente. Si una entrada que lee también se enumera como fuente citada bajo su respuesta es un conmutador separado por entrada — la casilla de verificación 'citado como fuente' en la propia tarjeta de esa entrada, bajo wiki / salidas. Entonces una entrada puede ser legible aquí pero nunca aparecer en las referencias.",
-    "publicIsPublished": "Lo que haya publicado — ninguna lista separada. Esta es la identidad que obtiene un visitante sin código (y con BYOAI) y lee una entrada solo si el conmutador publicado de esa entrada está activado. Active uno desde la tarjeta de entrada bajo wiki o salidas; no hay nada para editar aquí, por lo que los dos nunca pueden decir cosas diferentes."
+    "publicIsPublished": "It reads only the notes and outputs set to everyone. Change that in the note's “who can read”.",
+    "save": "save what it can read"
   },
   "roleTools": {
     "help": "Lo que este rol puede llamar: sus habilidades y los servidores MCP externos que registró en api · mcp. Nada se otorga de forma predeterminada — un servidor que agregó es alcanzable solo por los roles que lo marca aquí. Los cambios solo afectan sesiones emitidas a partir de ahora: el rol se congela cuando se emite la sesión, por lo que un visitante que ya chatea mantiene el alcance anterior — pero la siguiente sesión en el mismo código obtiene el nuevo.",
@@ -230,7 +365,10 @@
     "label": "muelle",
     "help": "Frase activadora — la línea que el sistema envía en nombre del visitante cuando se presiona este botón; la IA lo maneja como una pregunta del visitante. Por ejemplo 'resumir la conversación hasta ahora': presionar el botón es lo mismo que el visitante tipea esa línea.",
     "triggerPlaceholder": "frase activadora (p.ej. resumir esta conversación)",
-    "save": "guardar muelle · {name}"
+    "save": "guardar muelle · {name}",
+    "capLabel": "button {n}: what it does",
+    "triggerLabel": "button {n}: the line it sends",
+    "triggerNeeded": "Write the line this button sends, or set the button to “{none}”."
   },
   "roleGhost": {
     "label": "regla fantasma",
@@ -259,10 +397,13 @@
     "evidencePlaceholder": "uri de evidencia, separados por comas (por ejemplo, wiki://cibernética)",
     "add": "+ agregar punto de vista",
     "remove": "eliminar",
-    "save": "guardar puntos de vista · {name}"
+    "save": "guardar puntos de vista · {name}",
+    "idLabel": "waypoint name",
+    "descLabel": "what it is",
+    "evidenceLabel": "notes that back it"
   },
   "embeds": {
-    "new": "＋ embed nuevo",
+    "new": "+ embed nuevo",
     "intro": "Un embed coloca el chat de esta instancia en el sitio web de otra persona como una única etiqueta <standmeet-chat>. Cada embed expone un código de acceso — los visitantes en esa página chatan bajo el rol del código, sin necesidad de entrada de código. Debido a que el widget se ejecuta en sitios que no controla, fije los orígenes desde los que puede cargar.",
     "empty": "Sin embeds aún. Cree uno para dar a un sitio asociado un chat para incrustar.",
     "exposesCode": "expone",
@@ -272,7 +413,7 @@
     "copySnippet": "copiar",
     "copied": "copiado",
     "keyNote": "Credencial de widget emitida — el fragmento con su clave se mostró una vez en la creación. Elimine y recree para reemitir.",
-    "kidLabel": "kid {kid}",
+    "kidLabel": "key <id>{kid}</id>",
     "revealKicker": "widget listo",
     "revealTitle": "copie este fragmento ahora",
     "revealWarning": "Esto lleva la clave de firma del widget y se muestra solo una vez. Cópialo ahora — no se puede mostrar de nuevo. No contiene su código de acceso; el servidor lo resuelve. Si lo pierde, elimine este embed y cree uno nuevo.",
@@ -291,11 +432,14 @@
       "editTitle": "editar embed",
       "createKicker": "embed nuevo",
       "editKicker": "editar embed",
-      "labelField": "etiqueta · privado para usted",
+      "labelField": "etiqueta",
+      "labelHint": "privado para usted",
       "labelPlaceholder": "por ejemplo, página de carrera de Acme",
       "codeField": "código de acceso que expone este embed",
+      "codeHint": "decides what the chat may read",
       "codePlaceholder": "elegir código…",
-      "originsField": "orígenes permitidos · uno por línea · vacío = cualquiera",
+      "originsField": "orígenes permitidos",
+      "originsHint": "uno por línea · vacío = cualquiera",
       "originsPlaceholder": "https://acme.example\nhttps://careers.acme.example",
       "originsHelp": "Esquema + anfitrión, sin ruta posterior (https://acme.example). El widget se rechaza en cualquier origen no enumerado aquí.",
       "hookField": "URL del webhook de actualización · opcional",
@@ -315,6 +459,28 @@
     "kicker": "acceso · widgets",
     "thEmbed": "incrustación",
     "thOrigins": "orígenes",
-    "thCreated": "creado"
+    "thCreated": "creado",
+    "copyFailed": "copy failed · select the text and copy it"
+  },
+  "embedsView": {
+    "intro": "An embed puts your chat on another website; visitors there talk to it as if they held one of your codes.",
+    "empty": "No embeds yet. Make one to put your chat on a partner's site.",
+    "columns": {
+      "embed": "embed",
+      "code": "uses code",
+      "where": "may appear on",
+      "actions": ""
+    },
+    "sync": {
+      "live": "reads your notes live",
+      "copy": "keeps a copy, told when notes change"
+    },
+    "working": "working",
+    "codeGone": "its code is gone",
+    "codeGoneWhy": "Visitors on that site see nothing until it uses another code.",
+    "codeGoneCta": "pick another code",
+    "anywhere": "any website",
+    "anywhereWhy": "Anyone who copies the snippet can show your chat on their own site.",
+    "anywhereCta": "limit it"
   }
 }

@@ -24,21 +24,45 @@ import { useEffect, useState } from 'react';
 interface Layer<T> {
   epoch: number;
   nodes: T[] | null;
+  // failed —— this generation's fetch failed with no rows to keep: the level has settled, it will
+  // not load by waiting (the caller says so instead of "loading…" forever).
+  failed?: boolean;
 }
 
+export interface TreeLayerState<T> {
+  nodes: T[] | null;
+  failed: boolean;
+}
+
+//
+// **A refetch keeps the old rows on screen.** Only the first load returns null ("loading"). After
+// that the previous generation's rows stay rendered until the new ones land and replace them in
+// place, so React keeps the DOM by key: scroll, focus and open branches survive a mutation.
 export function useAdminTreeLayer<T>(
   load: (parentID: string) => Promise<T[]>,
   parentID: string, enabled: boolean, epoch: number,
 ): T[] | null {
+  return useAdminTreeLayerState(load, parentID, enabled, epoch).nodes;
+}
+
+// useAdminTreeLayerState —— the same, plus whether the first load failed. A failed refetch keeps
+// the rows already on screen; only a level with nothing to show reports `failed`.
+export function useAdminTreeLayerState<T>(
+  load: (parentID: string) => Promise<T[]>,
+  parentID: string, enabled: boolean, epoch: number,
+): TreeLayerState<T> {
   const [layer, setLayer] = useState<Layer<T>>({ epoch, nodes: null });
-  // What a different generation fetched doesn't count — this line is a
+  // What a different generation fetched is stale — this line is a
   // **derivation**, not a side effect that requires firing to hold.
-  const nodes = layer.epoch === epoch ? layer.nodes : null;
+  const fresh = layer.epoch === epoch && layer.nodes !== null;
   useEffect(() => {
-    if (!enabled || nodes !== null) return undefined;
+    if (!enabled || fresh) return undefined;
     let alive = true;
-    void load(parentID).then((ns) => { if (alive) setLayer({ epoch, nodes: ns }); });
+    void load(parentID).then(
+      (ns) => { if (alive) setLayer({ epoch, nodes: ns }); },
+      () => { if (alive) setLayer((prev) => ({ epoch, nodes: prev.nodes, failed: prev.nodes === null })); },
+    );
     return () => { alive = false; };
-  }, [load, parentID, enabled, nodes, epoch]);
-  return nodes;
+  }, [load, parentID, enabled, fresh, epoch]);
+  return { nodes: layer.nodes, failed: layer.epoch === epoch && layer.failed === true };
 }

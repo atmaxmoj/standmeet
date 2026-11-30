@@ -8,7 +8,9 @@ import { z } from 'zod';
 
 import { ACCESS_REQUEST_OPEN } from '@/lib/admin/access-request-status';
 import { growthStore } from '@/lib/admin/use-corpus-growth';
+import { APIError } from '@/lib/api/api-error';
 import { fetchListTotal } from '@/lib/api/list-total';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export interface DashboardStats {
   rawCount: number;
@@ -31,6 +33,32 @@ export interface DashboardStats {
   // indication at all** — the form sat empty, looking like "never configured
   // yet", so visitor after visitor got turned away without him knowing (F-A-24). This is the data source for that indicator.
   aiProviderUsable: boolean;
+  // notesCount —— notes a visitor's AI can be pointed at (the wiki genre); publicCount —— the ones a
+  // visitor with no code reads (published notes). Both from server counts. Essays are left out of
+  // publicCount: a published essay can still be private, and no count separates the two.
+  notesCount: number;
+  publicCount: number;
+  // publicChat —— what a visitor with no code gets, as the public pages themselves report it:
+  // 'true' (can ask), 'spent' (the free allowance is used up), anything else (cannot ask).
+  publicChat: string;
+}
+
+// Readiness —— the three things that must hold before a stranger can get an answer, each read off
+// the instance. Nothing is stored for it: a step is done because the thing it names exists.
+export interface Readiness {
+  ai: boolean;
+  written: boolean;
+  shared: boolean;
+}
+export function readiness(s: DashboardStats): Readiness {
+  return {
+    ai: s.aiProviderUsable,
+    written: s.notesCount > 0,
+    shared: s.publicChat === 'true' || s.codesLive > 0,
+  };
+}
+export function isReady(r: Readiness): boolean {
+  return r.ai && r.written && r.shared;
 }
 
 // State.stats —— **null = not fetched yet**, not "fetched, and it's all
@@ -71,12 +99,14 @@ const GrowthSchema = z.object({
 const CodeCountsSchema = z.object({ active: z.number() });
 // key_configured is the only credential for "can this entry actually be called" — a provider row with no key can't answer a visitor.
 const ProviderRowSchema = z.object({ id: z.string(), key_configured: z.boolean() });
+const PublicTierSchema = z.object({ public_chat: z.string().optional().default('') });
 
 export function useAdminDashboard(): State {
   const [state, setState] = useState<State>({
     stats: null, loading: true, error: null,
   });
-  useEffect(() => { void load(setState); }, []);
+  const errText = useErrorText();
+  useEffect(() => { void load(setState, errText); }, [errText]);
   return state;
 }
 
@@ -98,7 +128,7 @@ export function allActionItems(stats: DashboardStats): ActionItem[] {
     // to answer anyone: a visitor's very first message gets a 503.
     // This row exists to **break the silence** — in F-A-24 the only way the owner could notice was to go be a visitor themself.
     { key: 'ai', count: stats.aiProviderUsable ? 0 : 1,
-      labelKey: 'aiLabel', subKey: 'aiSub', href: '/admin/api-mcp' },
+      labelKey: 'aiLabel', subKey: 'aiSub', href: '/admin/providers' },
     { key: 'requests', count: stats.requestsNew,
       labelKey: 'requestsLabel', n: stats.requestsNew,
       subKey: 'requestsSub', href: '/admin/requests' },
@@ -113,15 +143,19 @@ export function allActionItems(stats: DashboardStats): ActionItem[] {
   ];
 }
 
-async function load(setState: (s: State) => void): Promise<void> {
+async function load(setState: (s: State) => void, errText: (e: unknown) => string): Promise<void> {
   try {
-    const [growth, codes, requestsNew, conversationsCount, drafts, providers] = await Promise.all([
+    const [growth, codes, requestsNew, conversationsCount, drafts, providers,
+      publicNotes, instance] = await Promise.all([
       fetchGrowth(),
       fetchList('/api/admin/codes/counts', CodeCountsSchema),
       fetchListTotal(`/api/admin/access-requests?status=${ACCESS_REQUEST_OPEN}`),
       fetchListTotal('/api/admin/conversations'),
       fetchListTotal('/api/admin/drafts'),
       fetchList('/api/admin/providers/', z.array(ProviderRowSchema)),
+      fetchListTotal('/api/admin/corpus/wiki?state=published'),
+      // The same report the public pages read, fetched from the browser (same origin).
+      fetchList('/api/v1/instance', PublicTierSchema),
     ]);
     setState({
       stats: {
@@ -134,11 +168,14 @@ async function load(setState: (s: State) => void): Promise<void> {
         pulse: growth.series.map((d) => d.count),
         pulseDays: growth.series.map((d) => d.day),
         aiProviderUsable: providers.some((p) => p.key_configured),
+        notesCount: growth.by_tier.wiki,
+        publicCount: publicNotes,
+        publicChat: instance.public_chat,
       },
       loading: false, error: null,
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'load dashboard failed';
+    const msg = errText(e);
     // Failure is also null: **"failed to fetch" and "fetched, and it's
     // empty" must never look the same** — that's exactly what the
     // `admin-load-failure-not-empty` family next to this file guards. The error is displayed separately.
@@ -164,6 +201,6 @@ async function fetchGrowth(): Promise<z.infer<typeof GrowthSchema>> {
 
 async function fetchList<T>(url: string, schema: z.ZodType<T>): Promise<T> {
   const res = await fetch(url, { credentials: 'include' });
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  if (!res.ok) throw new APIError(res.status, '', `${url}: ${res.status}`);
   return schema.parse(await res.json());
 }

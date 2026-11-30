@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
@@ -13,20 +13,23 @@ import { ListPane } from '@/components/admin/ListPane';
 import { useSandbox, type SandboxWorkspace } from '@/lib/admin/use-sandbox';
 import type { ResourceStatus } from '@/lib/state/status';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
+
+const SUB = 'col-span-full grid grid-cols-subgrid';
+// The table's two columns in whole page tracks: the workspace id, then its age ending on the last column.
+const COL_WS = 'col-span-4 sm:col-span-10 lg:col-span-8';
+const COL_AGE = 'col-span-2';
 
 export function SandboxPanel() {
   const t = useTranslations('adminShell.sandbox');
   const sandbox = useSandbox();
   const run = useAction();
   const onSweep = useCallback(
-    () => run(() => sandbox.sweep(), { success: t('sweepDone') }),
+    () => run(() => sandbox.sweep(), { key: 'sandbox-sweep', success: t('sweepDone') }),
     [run, sandbox, t],
   );
   return (
-    <div
-      className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50 lg:col-span-2"
-      data-testid="sandbox-panel"
-    >
+    <div className={`${SUB} mb-12`} data-testid="sandbox-panel">
       {/* Title uses AdminSectionHead (12px + vermillion bar) — the same skeleton as the
           six main sections under api·mcp. This card used to be a bare 10px mono div,
           same size as a field name, so scanning the page gave no cue "a new section
@@ -41,22 +44,34 @@ export function SandboxPanel() {
           hover events; the empty state below (`sandbox-empty`) already says "none right
           now, and when there will be". */}
       <AdminSectionHead
-        className="mb-3"
-        aside={
-          <button
-            className="sm-btn sm-btn-outline sm-btn-sm" type="button"
-            data-testid="sandbox-sweep" onClick={onSweep}
-            disabled={sandbox.workspaces.length === 0}
-            title={sandbox.workspaces.length === 0 ? t('sweepNothing') : undefined}
-          >
-            {t('sweepNow')}
-          </button>
-        }
+        className="col-span-full mb-4"
+        aside={<SweepAside empty={sandbox.workspaces.length === 0} onSweep={onSweep} />}
       >
         {t('title', { n: sandbox.workspaces.length })}
       </AdminSectionHead>
       <WorkspaceBody rows={sandbox.workspaces} status={sandbox.status} />
     </div>
+  );
+}
+
+// SweepAside —— the sweep button, and while there is nothing to sweep, the reason as visible text
+// beside it (a `title` shows only on mouse hover, and a disabled button may get no hover at all).
+function SweepAside({ empty, onSweep }: { empty: boolean; onSweep: () => Promise<void> }) {
+  const t = useTranslations('adminShell.sandbox');
+  const noteId = useId();
+  const pending = usePending();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-3">
+      {empty && <span id={noteId} className="mono text-meta text-(--color-muted)">{t('sweepNothing')}</span>}
+      <button
+        className="sm-pending sm-btn sm-btn-outline sm-btn-sm sm-hit" type="button"
+        data-testid="sandbox-sweep" {...pending.props(onSweep)}
+        disabled={empty}
+        aria-describedby={empty ? noteId : undefined}
+      >
+        {t('sweepNow')}
+      </button>
+    </span>
   );
 }
 
@@ -75,7 +90,7 @@ function WorkspaceBody({ rows, status }: {
       status={status}
       count={rows.length}
       empty={
-        <div className="sm-empty" data-testid="sandbox-empty">
+        <div className="sm-empty sm-adv-empty-flush col-span-full" data-testid="sandbox-empty">
           <div className="sm-empty-title">{t('empty')}</div>
           <p className="sm-empty-hint">{t('emptyHint')}</p>
         </div>
@@ -89,14 +104,15 @@ function WorkspaceBody({ rows, status }: {
 function WorkspaceTable({ rows }: { rows: readonly SandboxWorkspace[] }) {
   const t = useTranslations('adminShell.sandbox');
   return (
-    <table className="w-full mono text-[11px]" data-testid="sandbox-table">
-      <thead className="text-(--color-faint)">
-        <tr className="text-left">
-          <th className="py-1 font-normal">{t('colWorkspace')}</th>
-          <th className="py-1 font-normal text-right">{t('colAge')}</th>
+    <table className={`${SUB} mono text-meta`} data-testid="sandbox-table">
+      <caption className="sr-only">{t('title', { n: rows.length })}</caption>
+      <thead className={`${SUB} text-(--color-faint)`}>
+        <tr className={`${SUB} py-1`}>
+          <th scope="col" className={`${COL_WS} font-normal text-left`}>{t('colWorkspace')}</th>
+          <th scope="col" className={`${COL_AGE} font-normal text-right`}>{t('colAge')}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className={SUB}>
         {rows.map((w) => <WorkspaceRow key={w.id} ws={w} />)}
       </tbody>
     </table>
@@ -106,9 +122,9 @@ function WorkspaceTable({ rows }: { rows: readonly SandboxWorkspace[] }) {
 function WorkspaceRow({ ws }: { ws: SandboxWorkspace }) {
   const t = useTranslations('adminShell.sandbox');
   return (
-    <tr className="border-t border-(--color-rule)/40">
-      <td className="py-1 text-(--color-muted)">{ws.id}</td>
-      <td className="py-1 text-right text-(--color-muted) tabular-nums">{t('ageSecs', { n: ws.age_secs })}</td>
+    <tr className={`${SUB} py-1 border-t border-(--color-rule)/40`}>
+      <td className={`${COL_WS} min-w-0 break-all text-(--color-muted)`}>{ws.id}</td>
+      <td className={`${COL_AGE} text-right text-(--color-muted) tabular-nums`}>{t('ageSecs', { n: ws.age_secs })}</td>
     </tr>
   );
 }

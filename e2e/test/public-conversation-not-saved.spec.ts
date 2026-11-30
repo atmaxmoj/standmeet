@@ -66,8 +66,10 @@ test.describe('conversations · owner can stop saving public conversations', () 
 
       // The owner turns saving off in admin → conversations.
       await gotoAdminSection(adminPage, 'conversations');
+      // The switch waits for the form's one save; the status line then says what is stored.
       await adminPage.getByTestId('conv-policy-save-toggle').click();
-      await expect(adminPage.getByTestId('conv-prune-status')).toContainText('not saved', { timeout: 10_000 });
+      await adminPage.getByTestId('conv-prune-save').click();
+      await expect(adminPage.getByTestId('conv-prune-status')).toContainText('Not kept', { timeout: 10_000 });
 
       // A new public conversation: answered on screen, but not stored.
       await visitor.getByTestId('chat-clear').click();

@@ -11,6 +11,7 @@ import type { Playwright } from '@playwright/test';
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
+import { openRole } from '@/fixtures/roles';
 
 const OWNER = {
   email: 'gasui@example.com',
@@ -40,8 +41,10 @@ test.describe('gas · the owner can read the gauge and fill the tank', () => {
 
   test('filling it puts a reading on the gauge', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'providers');
-    await adminPage.getByTestId(`provider-gas-input-${CLAIM_LABEL}`).fill('250000');
-    await adminPage.getByTestId(`provider-gas-fill-${CLAIM_LABEL}`).click();
+    // "How much it may spend" carries the control in the open; the same row under "more AIs" is shut.
+    const row = adminPage.getByTestId('allowance');
+    await row.getByTestId(`provider-gas-input-${CLAIM_LABEL}`).fill('250000');
+    await row.getByTestId(`provider-gas-fill-${CLAIM_LABEL}`).click();
 
     // Full, and shown at a readable magnitude — the last digits change every answer.
     await expect(adminPage.getByTestId(`provider-gas-${CLAIM_LABEL}`))
@@ -58,7 +61,7 @@ test.describe('gas · the owner can read the gauge and fill the tank', () => {
 
   test('removing the gauge puts it back to unmetered', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'providers');
-    await adminPage.getByTestId(`provider-gas-unmeter-${CLAIM_LABEL}`).click();
+    await adminPage.getByTestId('allowance').getByTestId(`provider-gas-unmeter-${CLAIM_LABEL}`).click();
     await expect(adminPage.getByTestId(`provider-gas-${CLAIM_LABEL}`))
       .toHaveText('unmetered', { timeout: 5_000 });
   });
@@ -67,6 +70,8 @@ test.describe('gas · the owner can read the gauge and fill the tank', () => {
 test.describe('gas · the role card carries the gauge switch', () => {
   test('turning it on for a role persists', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'roles');
+    // A role is a closed row: its settings (the switch) mount only once the row is open.
+    await openRole(adminPage, 'public');
     const toggle = adminPage.getByTestId('role-gas-metered-public');
     await expect(toggle, 'off by default — that is today’s path').not.toBeChecked();
 
@@ -77,6 +82,7 @@ test.describe('gas · the role card carries the gauge switch', () => {
     await expect(toggle, 'the store took the new value').toBeChecked({ timeout: 5_000 });
 
     await adminPage.reload();
+    await openRole(adminPage, 'public');
     await expect(
       adminPage.getByTestId('role-gas-metered-public'),
       'a switch that forgets is a switch that lies',

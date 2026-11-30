@@ -168,7 +168,7 @@ async function ownerSwitchShared({ browser }: { browser: Browser }): Promise<voi
     await openReader(page, `/p/${BILINGUAL}`);
     await expect(page.getByTestId('page-text')).toHaveText('Welcome to my page.', { timeout: 30_000 });
     const sw = page.getByTestId('lang-switch');
-    await sw.locator('summary').click();
+    await sw.getByRole('button').first().click();
     await sw.getByTestId('lang-opt-zh').click();
     await expect(page.getByTestId('page-text'), 'the page re-renders in place').toHaveText('欢迎来到我的页面。');
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
@@ -194,7 +194,7 @@ async function ownerPageKeepsLanguage({ browser }: { browser: Browser }): Promis
 async function chooseInAppSwitch(page: Page, lang: string): Promise<void> {
   const sw = page.getByTestId('locale-switch').first();
   await expect(sw).toBeVisible({ timeout: 20_000 });
-  await sw.locator('summary').click();
+  await sw.getByRole('button').first().click();
   await sw.getByTestId(`locale-opt-${lang}`).click();
   await expect(page.locator('html')).toHaveAttribute('lang', lang, { timeout: 15_000 });
 }

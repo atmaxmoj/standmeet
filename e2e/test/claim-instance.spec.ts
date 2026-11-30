@@ -89,10 +89,14 @@ async function claimAfterDivergence(page: Page): Promise<void> {
 }
 
 async function fillIdentityStep(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: /Claim this/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /This is your page/ })).toBeVisible();
   await page.getByTestId('full').fill(OWNER.full);
+  // The address is the one the owner opened this on: shown, not asked.
+  await expect(page.getByTestId('public-url-shown')).toHaveText(OWNER.publicUrl);
+  // The short name is derived from the name; it sits behind a disclosure for an owner who wants
+  // their own (the claim below then answers on that handle).
+  await page.getByText(/a short name for your page/).click();
   await page.getByTestId('handle').fill(OWNER.handle);
-  await page.getByTestId('public-url').fill(OWNER.publicUrl);
   await page.getByTestId('next').click();
 }
 
@@ -132,5 +136,6 @@ async function fillVerifyStep(page: Page): Promise<void> {
 // sidebar (including the "page" link).
 async function expectLandedOnAdmin(page: Page): Promise<void> {
   await page.waitForURL('**/admin/dashboard', { timeout: 10_000 });
-  await expect(page.getByTestId('admin-nav-account')).toBeVisible();
+  // The "today" group head: the sidebar entry that shows whichever group is open.
+  await expect(page.getByTestId('admin-nav-group-today')).toBeVisible();
 }

@@ -14,11 +14,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { CorpusScopePicker } from '@/components/admin/sections/corpus/CorpusScopePicker';
 import { fetchCodeCorpus, saveCodeCorpus } from '@/lib/admin/use-code-corpus';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
+
+// The block takes columns 8–12 of the card, beside the group picker (3–7).
+const BLOCK = 'col-span-full lg:col-span-5 flex flex-col border-t border-(--color-rule) pt-3';
+const LABEL = 'mono text-meta tracking-[0.14em] uppercase text-(--color-faint)';
 
 // CorpusLoadFailed — say so when the fetch fails, **and don't render the editor**: with
 // granted unknown, that list would only mislead, and with denied unknown, saving would wipe
@@ -27,11 +32,11 @@ import { useAction } from '@/lib/ui/use-action';
 function CorpusLoadFailed({ codeLabel }: { codeLabel: string }) {
   const t = useTranslations('adminAccess');
   return (
-    <div className="mt-2 flex flex-col gap-1" data-testid={`code-corpus-error-${codeLabel}`}>
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint)">
+    <div className={`${BLOCK} gap-1`} data-testid={`code-corpus-error-${codeLabel}`}>
+      <span className={LABEL}>
         {t('common.corpus')}
       </span>
-      <p className="reading-tight text-[11px] text-(--color-accent)">
+      <p className="font-serif text-small text-(--color-accent)">
         {t('codeCorpus.loadError')}
       </p>
     </div>
@@ -110,7 +115,7 @@ function GrantedList({
 }: { granted: readonly string[]; publishedOnly: boolean }) {
   const t = useTranslations('adminAccess');
   return (
-    <ul className="mono text-[10.5px] text-(--color-muted) flex flex-wrap gap-x-3">
+    <ul className="mono text-meta text-(--color-muted) flex flex-col gap-1">
       {publishedOnly
         ? <li className="italic">{t('codeCorpus.publishedSlice')}</li>
         : <GrantedGlobs granted={granted} />}
@@ -128,9 +133,10 @@ function GrantedList({
 function TakenBackHelp() {
   const t = useTranslations('adminAccess');
   return (
-    <details className="reading-tight text-[11px] text-(--color-muted)">
-      <summary className="mono text-[10px] text-(--color-faint) cursor-pointer hover:text-(--color-ink)">
-        {t('codeCorpus.helpSummary')}
+    <details className="font-serif text-small text-(--color-muted)">
+      {/* The native triangle is hidden globally (globals.css); sm-g-more on the words draws ▸ / ▾ from [open]. */}
+      <summary className="sm-hit flex items-center mono text-meta text-(--color-faint) cursor-pointer hover:text-(--color-ink)">
+        <span className="sm-g-more">{t('codeCorpus.helpSummary')}</span>
       </summary>
       <p className="mt-1">{t('codeCorpus.help')}</p>
     </details>
@@ -141,27 +147,35 @@ function GrantedGlobs({ granted }: { granted: readonly string[] }) {
   const t = useTranslations('adminAccess');
   return granted.length === 0
     ? <li className="italic">{t('codeCorpus.grantsNothing')}</li>
-    : <>{granted.map((g) => <li key={g}>{g}</li>)}</>;
+    : <>{granted.map((g) => <li key={g}>{grantName(g, t)}</li>)}</>;
+}
+
+// A whole kind ("wiki://**") reads as its name ("all notes"); anything narrower keeps its address.
+function grantName(glob: string, t: ReturnType<typeof useTranslations>): string {
+  const key = `codeCorpus.whole.${glob.replace(/:\/\/\*\*$/, '')}`;
+  return t.has(key) ? t(key) : glob;
 }
 
 export function CodeCorpusConfig({ codeID, codeLabel }: { codeID: string; codeLabel: string }) {
   const t = useTranslations('adminAccess');
   const run = useAction();
   const { granted, publishedOnly, text, setText, loaded, error } = useCodeCorpusState(codeID);
+  const byHandID = useId();
   const onSave = useCallback(
     () => run(
       () => saveCodeCorpus(codeID, text.split('\n').map((s) => s.trim()).filter((s) => s !== '')),
-      { success: t('codeCorpus.toast.narrowed', { label: codeLabel }) },
+      { key: `code-corpus:${codeID}`, success: t('codeCorpus.toast.narrowed', { label: codeLabel }) },
     ),
     [codeID, codeLabel, run, text, t],
   );
-  return error ? <CorpusLoadFailed codeLabel={codeLabel} /> : loaded ? (
-    <div className="mt-2 flex flex-col gap-1.5" data-testid={`code-corpus-${codeLabel}`}>
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint)">
+  const pending = usePending();
+  return loaded && !error ? (
+    <div className={`${BLOCK} gap-2`} data-testid={`code-corpus-${codeLabel}`}>
+      <span className={LABEL}>
         {t('codeCorpus.inherited')}
       </span>
       <GrantedList granted={granted} publishedOnly={publishedOnly} />
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) mt-1">
+      <span className={`${LABEL} mt-2`}>
         {t('codeCorpus.takenBack')}
       </span>
       <TakenBackHelp />
@@ -172,9 +186,10 @@ export function CodeCorpusConfig({ codeID, codeLabel }: { codeID: string; codeLa
         onChange={(next) => setText(next.join('\n'))}
         testid={`code-corpus-picker-${codeLabel}`}
       />
-      <span className="mono text-[9.5px] text-(--color-faint) mt-1">{t('common.byHand')}</span>
+      <label htmlFor={byHandID} className="mono text-meta text-(--color-faint) mt-1">{t('common.byHand')}</label>
       <textarea
-        className="border border-(--color-rule) px-2.5 py-1.5 bg-(--color-paper) text-[12.5px] font-mono min-h-[54px]"
+        id={byHandID}
+        className="border border-(--color-muted) px-3 py-2 bg-(--color-paper) text-small font-mono min-h-12"
         value={text}
         placeholder={'subjectivity://cv'}
         onChange={(e) => setText(e.target.value)}
@@ -184,13 +199,23 @@ export function CodeCorpusConfig({ codeID, codeLabel }: { codeID: string; codeLa
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={onSave}
+          {...pending.props(onSave)}
           data-testid={`code-corpus-save-${codeLabel}`}
-          className="mono text-[10px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-2.5 py-1 hover:bg-(--color-accent)"
+          className="sm-hit sm-pending sm-btn sm-btn-solid sm-btn-sm"
         >
           {t('common.saveCorpus')}
         </button>
       </div>
     </div>
-  ) : null;
+  ) : <CorpusNotLoaded error={error} codeLabel={codeLabel} />;
+}
+
+// CorpusNotLoaded —— one role="status" cell, mounted from the first render on (in the block's own
+// columns), so a load failure is announced when it appears inside it.
+function CorpusNotLoaded({ error, codeLabel }: { error: boolean; codeLabel: string }) {
+  return (
+    <div role="status" className="col-span-full lg:col-span-5">
+      {error ? <CorpusLoadFailed codeLabel={codeLabel} /> : null}
+    </div>
+  );
 }

@@ -46,18 +46,24 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 test.describe('dashboard · the REQUESTS figure counts real pending requests (F-C-19)', () => {
-  test('the dashboard tile agrees with the sidebar badge', async ({ adminPage }) => {
+  test('the dashboard agrees with the sidebar count', async ({ adminPage }) => {
     await gotoAdminSection(adminPage, 'dashboard');
 
-    const badge = adminPage.getByTestId('badge-requests');
+    // On the dashboard the "who gets in" group is closed, so the sidebar carries its pending count
+    // on the group's own line (the sum of its sections' counts; requests is the only one counted).
+    const badge = adminPage.getByTestId('admin-nav-group-doors').locator('..');
     // Non-empty guard: prove first that a request really is pending, otherwise "both sides are 0" would make the consistency assertion below a false green.
-    await expect(badge, 'guard: one request really is pending').toHaveText('1', { timeout: 10_000 });
+    await expect(badge, 'guard: one request really is pending').toContainText('1', { timeout: 10_000 });
 
-    const tile = adminPage.getByTestId('kpi-requests');
+    // The dashboard's own statement of the same fact: a line under "waiting on you", with the way
+    // to the requests.
     await expect(
-      tile,
-      'the dashboard REQUESTS figure must match the pending requests the sidebar counts',
-    ).toContainText('1');
+      adminPage.getByTestId('needs-hand'),
+      'the dashboard must name the pending requests the sidebar counts',
+    ).toContainText('1 access request');
+    await expect(
+      adminPage.getByTestId('dashboard-jump-requests'), 'and offer the way to them',
+    ).toBeVisible();
   });
 });
 

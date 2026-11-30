@@ -150,9 +150,9 @@ function canApply(c: UpgradeCheck | null): boolean {
   return c !== null && c.available && c.can_apply;
 }
 
+// buttonKeyOf —— the button's words never change with its state: "check for updates" or
+// "upgrade to …". While it runs, aria-busy + sm-pending show it, and the line says what is happening.
 function buttonKeyOf(h: UpgradeHook): string {
-  if (h.phase === 'applying') { return 'upgradeApplying'; }
-  if (h.phase === 'checking') { return 'upgradeChecking'; }
   return canApply(h.check) ? 'upgradeTo' : 'checkForUpdates';
 }
 
@@ -162,6 +162,7 @@ interface Line { key: string; params: Record<string, string> }
 function lineOf(h: UpgradeHook): Line {
   if (h.outcome !== null) { return outcomeLine(h.outcome); }
   if (h.phase === 'applying') { return { key: 'upgradeWaiting', params: {} }; }
+  if (h.phase === 'checking') { return { key: 'upgradeChecking', params: {} }; }
   return checkLine(h.check);
 }
 

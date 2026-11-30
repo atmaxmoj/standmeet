@@ -5,51 +5,56 @@
 // subsequent sessions; a code can override it.
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
+import { RoleSaveBtn } from '@/components/admin/sections/roles/RoleSaveBtn';
 import { roleUpdatePayload, useRoles, type RoleView } from '@/lib/admin/use-roles';
-import { useAction } from '@/lib/ui/use-action';
+import { useActionState } from '@/lib/ui/use-action';
 
 export function RoleGhostConfig({ role }: { role: RoleView }) {
   const t = useTranslations('adminAccess');
   const roles = useRoles();
-  const run = useAction();
-  const [requireEvidence, setRequire] = useState<boolean>(role.require_ghost_evidence ?? false);
+  const [run, busy] = useActionState();
+  const helpId = useId();
+  const stored = role.require_ghost_evidence ?? false;
+  const [requireEvidence, setRequire] = useState<boolean>(stored);
   const onSave = useCallback(
     () => run(
       () => roles.updateRole(role.id, roleUpdatePayload(role, {
         require_ghost_evidence: requireEvidence,
       })),
-      { success: t('roles.toast.ghostUpdated', { name: role.name }) },
+      { key: `role-ghost:${role.id}`, success: t('roles.toast.ghostUpdated', { name: role.name }) },
     ),
     [role, roles, run, requireEvidence, t],
   );
   return (
-    <div className="mt-2 grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-2 items-start">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <span className="sm-adv-label">
         {t('roleGhost.label')}
       </span>
       <div className="flex flex-col gap-2 min-w-0">
-        <label className="flex items-start gap-2 cursor-pointer" data-testid="role-ghost-evidence">
+        {/* The box sits on the column line with a short label after it; the long text is help below. */}
+        <label className="sm-hit inline-flex items-center gap-2 cursor-pointer self-start" data-testid="role-ghost-evidence">
           <input
             type="checkbox"
-            className="mt-0.5 shrink-0"
+            className="shrink-0"
             checked={requireEvidence}
             onChange={(e) => setRequire(e.target.checked)}
+            aria-describedby={helpId}
             data-testid="role-ghost-evidence-toggle"
           />
-          <span className="reading-tight text-[11px] text-(--color-muted)">
-            {t('roleGhost.help')}
-          </span>
+          <span className="font-serif text-small text-(--color-ink)">{t('common.ghostShort')}</span>
         </label>
-        <button
-          type="button"
-          onClick={() => void onSave()}
-          data-testid="role-ghost-save"
-          className="self-start mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-        >
-          {t('roleGhost.save', { name: role.name })}
-        </button>
+        <p id={helpId} className="sm-adv-help">
+          {t('roleGhost.help')}
+        </p>
+        <RoleSaveBtn
+          label={t('roleGhost.save', { name: role.name })}
+          testid="role-ghost-save"
+          dirty={requireEvidence !== stored}
+          busy={busy}
+          onSave={onSave}
+        />
       </div>
     </div>
   );

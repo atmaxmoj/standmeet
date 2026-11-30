@@ -41,18 +41,22 @@ test.describe('AskAboutThis · follow-up bar on blog/[slug]', () => {
       expect(decodeURIComponent(href!)).toMatch(/eval is the product/i);
     });
 
-  test('custom question submit → action="/" GET fires → 无码 hand off 到 /gate(带 ?q=)',
+  test('custom question submit → action="/" GET fires → 无码访客在首页由 owner 的公开模型直接答',
     async ({ page }) => {
       await openReader(page, '/writings/eval-is-the-product');
       // type a custom question → submit the form (GET / with q=...)
       const input = page.locator('input[name="q"]');
-      await input.fill('how did you build the eval rubric?');
-      // the form is method=get action=/ → lands on /?q=; root's useConsumeQuestionFromURL
-      // consumes it, then a sessionless visitor is always handed off to /gate (485bf66),
-      // with the question carried along via ?q=.
+      const question = 'how did you build the eval rubric?';
+      await input.fill(question);
+      // the form is method=get action=/ → lands on /?q=. Since dc8df6b70 a codeless visitor is
+      // no longer handed off to /gate: the home page opens the chat in public mode and asks the
+      // question on the owner's public model (the gate is only the fallback when that model
+      // cannot serve). This instance's default provider serves, so the answer comes here.
       await input.press('Enter');
-      await expect(page).toHaveURL(/\/gate\?.*q=/, { timeout: 5_000 });
-      await expect(page.getByTestId('code-panel')).toBeVisible();
+      await expect(page).toHaveURL((u) => u.pathname === '/', { timeout: 5_000 });
+      const room = page.getByTestId('chatroom');
+      await expect(room).toContainText(question, { timeout: 10_000 });
+      await expect(room.getByTestId('answer-body')).toBeVisible({ timeout: 20_000 });
     });
 });
 

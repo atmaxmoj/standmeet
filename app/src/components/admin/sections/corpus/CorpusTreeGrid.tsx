@@ -7,7 +7,7 @@
 
 import type { ReactNode } from 'react';
 
-import { CorpusLazyTree } from '@/components/admin/sections/corpus/CorpusLazyTree';
+import { CorpusLazyTree, NONE_HIDDEN, type HiddenIDs } from '@/components/admin/sections/corpus/CorpusLazyTree';
 import { VirtualCardGrid } from '@/components/admin/sections/corpus/VirtualCardGrid';
 import type { GridMore } from '@/lib/admin/corpus-listing';
 import type { CorpusView } from '@/lib/admin/corpus-view';
@@ -25,18 +25,24 @@ interface Props<T extends RowRef> {
   // rows + more —— the grid's rows and how to get the next page (a section's paged list, or
   // search hits with nothing more to load).
   rows: readonly T[];
+  // hidden —— ids the section has taken off the list (a delete waiting for its undo). The grid gets
+  // `rows` already filtered; the tree fetches its own levels, so it filters by these ids itself.
+  hidden?: HiddenIDs;
   more: GridMore;
   testid: string;
   rowTestid: (row: T) => string;
   loadChildren: (parentID: string) => Promise<T[]>;
   renderCard: (row: T, meta: CardMeta) => ReactNode;
+  // treeHeads —— column heads drawn above the rows in the tree only (the card wall names each cell
+  // on its card).
+  treeHeads?: ReactNode;
 }
 
 export function CorpusTreeGrid<T extends RowRef>(props: Props<T>) {
   return props.view === 'tree' ? (
     <CorpusLazyTree
-      load={props.loadChildren} testid={props.testid}
-      rowTestid={props.rowTestid} renderCard={props.renderCard}
+      load={props.loadChildren} testid={props.testid} hidden={props.hidden ?? NONE_HIDDEN}
+      rowTestid={props.rowTestid} renderCard={props.renderCard} heads={props.treeHeads}
     />
   ) : (
     <VirtualCardGrid

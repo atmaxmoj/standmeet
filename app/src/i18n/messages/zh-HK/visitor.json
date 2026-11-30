@@ -18,12 +18,19 @@
     "entry": "條條目",
     "piece": "篇",
     "context": "上下文：“{title}”",
-    "ask": "提問 ↵"
+    "ask": "提問",
+    "starterTakeaway": "What's the practical takeaway from “{title}”?",
+    "starterShowsUp": "Where does this show up in {owner}'s current work?",
+    "starterChanged": "Has {owner} changed their mind on any of this?",
+    "starterRelates": "How does this relate to {owner}'s current work?",
+    "codeToAsk": "enter a code to ask",
+    "placeholder": "follow-up question about “{title}”…",
+    "inputLabel": "a follow-up question about “{title}”"
   },
   "chatRoom": {
     "brand": "standmeet",
     "live": "在線",
-    "fullPage": "整頁 →",
+    "fullPage": "整頁",
     "ready": "{handle} 的 ai · 就緒",
     "codedWelcome": "{greeting}。我是一個以 {handle} 精選語料庫為依據的 AI。你是透過 <accent>{codeLabel}</accent> 切片進來的。",
     "codedRedaction": "此存取碼範圍之外的私密話題會被屏蔽。{handle} 事後會閲讀對話記錄。",
@@ -33,27 +40,49 @@
     "byoaiScope": "工作、項目、公開觀點——儘管問。私密話題會返回「需要存取碼」的回應。",
     "footnote": "<muted>這是怎麼運作的</muted> · 回答來自 {handle} 的精選語料庫。私密話題返回屏蔽而非臆測。",
     "footnoteCoded": " {handle} 事後會閲讀對話記錄。",
-    "footnoteByoai": " 你的 api 密鑰永不離開瀏覽器。"
+    "footnoteByoai": " 你的 api 密鑰永不離開瀏覽器。",
+    "publicWelcome": "Hi. I answer from what {handle} has written, in their words. You're asking without a code, so I read only what everyone can read.",
+    "publicScope": "Work, projects, what's written in the open — ask away. If {handle} gave you a code, enter it for more.",
+    "footnotePublic": " no code: answers use only the public notes.",
+    "starterPublic1": "What are you working on right now?",
+    "starterPublic2": "What kind of work are you looking for?",
+    "bookTime": "book a time with {who}",
+    "bookAsk": "I'd like to book a time to talk with {who}.",
+    "codedKeep": "Keep the code <accent>{code}</accent> — it brings you back to this conversation, on any device.",
+    "codedGhostHintPhone": "Ask anything. The box shows a question to start — type it, or ask your own.",
+    "greeting": "Hi",
+    "greetingNamed": "Hi, {name}",
+    "starterCoded1": "Walk me through your background.",
+    "starterCoded2": "What did you actually own at your last role?",
+    "starterCoded3": "What’s a take you hold that most peers disagree with?",
+    "starterByoai1": "What are you working on right now?",
+    "starterByoai2": "How do you think about AI replacing engineers?"
   },
   "restrictedDoc": {
     "opening": "開啓中…",
-    "kindOutput": "輸出",
+    "kindOutput": "成稿",
     "kindEntry": "條目",
     "lockedTitle": "此{kind}需要存取碼",
     "lockedBody": "主理人已限制此條目。在門禁頁輸入存取碼以查看完整內容。",
     "outOfScopeTitle": "你的存取碼觸及不到這一條",
     "outOfScopeBody": "要麼它在你的存取碼覆蓋範圍之外，要麼這個地址上什麼都沒有——實例不會告訴你是哪種。在下方提問，AI 會從你能讀到的內容作答。",
-    "enterCode": "輸入存取碼 →",
-    "home": "← 首頁"
+    "enterCode": "輸入存取碼",
+    "home": "首頁",
+    "backWiki": "notes",
+    "askCode": "ask for a code"
   },
   "sessionStrip": {
     "byoaiMode": "byoai · {provider}",
     "you": "你 · {visitor}",
     "exit": "退出會話",
     "byoaiUnlimited": "訪客付費 · 無限制",
-    "names": "名字",
-    "requestMore": "申請更多 ↗",
-    "turns": "輪次"
+    "names": "人",
+    "turns": "輪次",
+    "publicScope": "public notes only",
+    "codeShown": "code · {code}",
+    "invited": "invited",
+    "switchNameTitle": "switch name — chat as someone else",
+    "quotaTitle": "questions this code has left"
   },
   "visitorNamePicker": {
     "whosReading": "誰在閲讀？",
@@ -61,8 +90,9 @@
     "prompt": "聊天開始前的最後一件事——主理人稍後會在你的對話記錄上看到它。選一個短名字；用暱稱也行。",
     "capacityDefault": "不止一個人可以使用這個存取碼。",
     "capacityNote": "一直用<strong>同一個名字</strong>，你的對話就以「你」為單位歸組；<strong>換個名字</strong>會被視作新的人，另起一段對話。要把存取碼給別人？讓他們掃碼並選自己的名字。不想給名字？<strong>跳過</strong>同樣會佔用該存取碼的一個名字，作為訪客——而之後再回來會以一個新訪客身份重新開始。",
-    "start": "開始 ↵",
+    "start": "開始",
     "skip": "跳過",
+    "ownerFallback": "The owner",
     "starting": "正在開始聊天",
     "kicker": "已獲准進入 · 存取碼 {code}",
     "kickerNoCode": "開始之前",
@@ -70,6 +100,7 @@
     "defaultGreetingAnon": "儘管問這個 AI——它用主理人的口吻回答，依據是真實的作品。",
     "capacity": "最多 {max} 人可以使用這個存取碼——已有 {count} 人加入。",
     "namePlaceholder": "你的名字",
+    "nameRequired": "Type a name to start, or skip and stay a guest.",
     "emailPlaceholder": "電郵地址（可選，用於接收會議邀請）",
     "closedKicker": "這個碼已經打不開了",
     "closed": {
@@ -78,13 +109,27 @@
       "invalid": "沒有這個碼，請向分享給你的人核對。"
     },
     "closedPublic": "你仍然可以以訪客身份和這個 AI 聊公開的內容。想要完整的對話，請向分享的人要一個新碼。",
-    "closedContinue": "以訪客身份繼續 ↵"
+    "closedPublicKey": "You can still read what is open to everyone, and ask about it with your own AI key. For more, ask for a code.",
+    "closedPublicCode": "You can still read what is open to everyone. To ask, you need a code.",
+    "closedContinue": "以訪客身份繼續",
+    "fullBody": "{handle} set how many people can use it. Ask for a code of your own, or read what is open to everyone meanwhile.",
+    "fullAsk": "ask for a code",
+    "fullRead": "read what's open",
+    "sharedSummary": "if you share this code",
+    "switching": "Opening code {code}",
+    "switchingBody": "This code has its own conversation. You keep your name.",
+    "closedAsk": "ask for a code"
   },
   "wikiTopBar": {
     "brand": "standmeet",
     "wiki": "wiki",
     "writing": "文章",
-    "chat": "聊天"
+    "chat": "聊天",
+    "gate": "code",
+    "darkMode": "dark mode",
+    "navLabel": "site",
+    "skip": "skip to content",
+    "language": "language"
   },
   "wikiTreeView": {
     "head": "wiki 樹",
@@ -96,5 +141,8 @@
     "kicker": "就此提問",
     "heading": "就這條條目提個問題。",
     "lede": "AI 以主理人的口吻作答，基於這套語料庫。自帶你的密鑰即可開始——它永不離開你的瀏覽器。"
+  },
+  "languageSwitch": {
+    "label": "language of this note"
   }
 }

@@ -8,12 +8,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { CorpusConstellation } from '@/components/admin/chrome/CorpusConstellation';
 import { LocaleSwitch } from '@/components/page/LocaleSwitch';
 import { ModalShell } from '@/components/admin/modals/ModalShell';
-import { Pill } from '@/components/admin/atoms/Pill';
 import { useAppVersion } from '@/lib/app-version';
 import { signOut } from '@/lib/admin/sign-out';
+import { usePending } from '@/lib/ui/use-pending';
 import { useInstanceLiveness } from '@/lib/state/instance-liveness';
 import { useTheme } from '@/lib/page/use-theme';
 
@@ -37,14 +36,16 @@ export function TopBar({ handle, email, navOpen, onToggleNav }: Props) {
   // shouldn't end the session.
   const [confirming, setConfirming] = useState(false);
   return (
-    <header className="flex items-center px-4 sm:px-6 lg:px-8 h-14 border-b border-(--color-rule) shrink-0 gap-3 sm:gap-4">
+    <header className="flex items-center px-4 sm:px-8 h-14 border-b border-(--color-rule) shrink-0 gap-3 sm:gap-4">
       <NavToggle open={navOpen} onToggle={onToggleNav} />
       <TopBarBrand handle={handle} />
       {/* The constellation is a **decorative** information layer. On narrow
           screens it competes with the brand block and the right-side group for
           the same 56px bar, and all three get squeezed. It's the one thing here
           that loses nothing if dropped, so it's the one that gets dropped. */}
-      <div className="hidden lg:contents"><CorpusConstellation /></div>
+      {/* The scrolling corpus ticker is gone: it was cut off at both ends and carried nothing a
+          newcomer acts on. The space stays empty so the right-hand controls keep their place. */}
+      <div className="flex-1" />
       <TopBarMeta email={email} buildTag={buildTag} onSignOut={() => setConfirming(true)} />
       {confirming ? <SignOutConfirm onCancel={() => setConfirming(false)} /> : null}
     </header>
@@ -55,24 +56,27 @@ export function TopBar({ handle, email, navOpen, onToggleNav }: Props) {
 // too, via ModalShell); the accent button actually signs out.
 function SignOutConfirm({ onCancel }: { onCancel: () => void }) {
   const t = useTranslations('adminShell.topBar');
+  const pending = usePending();
+  const foot = (
+    <>
+      <button
+        type="button" onClick={onCancel} data-testid="signout-cancel"
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
+      >
+        {t('signOutConfirmCancel')}
+      </button>
+      <button
+        type="button" {...pending.props(signOut)} data-testid="signout-confirm-btn"
+        className="sm-pending sm-hit sm-btn sm-btn-accent"
+      >
+        {t('signOut')}
+      </button>
+    </>
+  );
   return (
-    <ModalShell onClose={onCancel} title={t('signOutConfirmTitle')} maxWidth={420}>
-      <div className="px-7 py-6" data-testid="signout-confirm">
-        <p className="reading text-[15px] text-(--color-muted) mb-6">{t('signOutConfirmBody')}</p>
-        <div className="flex justify-end gap-3">
-          <button
-            type="button" onClick={onCancel} data-testid="signout-cancel"
-            className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
-          >
-            {t('signOutConfirmCancel')}
-          </button>
-          <button
-            type="button" onClick={() => void signOut()} data-testid="signout-confirm-btn"
-            className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-paper) bg-(--color-accent) px-3 py-1.5 hover:opacity-90 transition-opacity"
-          >
-            {t('signOut')}
-          </button>
-        </div>
+    <ModalShell onClose={onCancel} title={t('signOutConfirmTitle')} maxWidth={420} footer={foot}>
+      <div className="px-6 py-6" data-testid="signout-confirm">
+        <p className="font-serif text-body text-(--color-muted)">{t('signOutConfirmBody')}</p>
       </div>
     </ModalShell>
   );
@@ -81,6 +85,10 @@ function SignOutConfirm({ onCancel }: { onCancel: () => void }) {
 // NavToggle — the drawer toggle. Text, not an icon: this whole chrome speaks in
 // lowercase mono labels (`view public ↗` / `sign out`); a hamburger icon would
 // import a different vocabulary.
+//
+// Below lg it is not in the bar at all: `sm-nav-thumb` (grid-shell.css) fixes it at the bottom-left,
+// in the thumb's reach, above the home indicator. It stays in this component because the open state
+// lives here; `position: fixed` takes it out of the bar's flow.
 function NavToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const t = useTranslations('adminShell.topBar');
   return (
@@ -90,9 +98,12 @@ function NavToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) 
       data-testid="admin-nav-toggle"
       aria-expanded={open}
       aria-controls="admin-sidebar"
-      className="lg:hidden shrink-0 mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent) transition-colors"
+      // No sm-hit: the bar is 48px by its own rule (grid-shell.css). The later `.sm-hit` min-height
+      // used to win and render it 24px tall.
+      className="lg:hidden sm-nav-thumb inline-flex items-center shrink-0 mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink) transition-colors"
     >
-      {open ? t('navClose') : t('navOpen')}
+      {/* The name stays "sections"; aria-expanded carries open/closed, and sm-g-menu draws ▾ / ▴ from it. */}
+      <span className="sm-g-menu">{t('navOpen')}</span>
     </button>
   );
 }
@@ -111,8 +122,10 @@ function NavToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) 
 function TopBarBrand({ handle }: { handle: string }) {
   const t = useTranslations('adminShell.topBar');
   return (
-    <div className="flex items-baseline gap-3 mono text-[11px] tracking-[0.14em] uppercase min-w-0">
-      <span className="text-(--color-ink)">{t('brand')}</span>
+    <div className="flex items-baseline gap-3 mono text-meta tracking-[0.14em] uppercase min-w-0">
+      {/* On a phone the bar holds the menu, the live dot and three controls; the brand word is the
+          one thing the owner does not need to read there. */}
+      <span className="text-(--color-ink) max-sm:hidden">{t('brand')}</span>
       <span className="text-(--color-faint) hidden lg:inline">/</span>
       <span className="text-(--color-muted) hidden lg:inline">{t('admin')}</span>
       <span className="text-(--color-faint) hidden lg:inline">·</span>
@@ -127,21 +140,31 @@ function TopBarBrand({ handle }: { handle: string }) {
 // section failed to load, the header still said `● LIVE`.
 // Now it reads instance-liveness — derived from requests that already
 // happened, no extra polling.
+const LIVE_LABEL_BASE = 'text-(--color-faint) text-meta tracking-[0.14em]';
+const LIVE_LABEL: Record<string, { key: 'live' | 'notAnswering'; cls: string; dot: string }> = {
+  true: { key: 'live', cls: `${LIVE_LABEL_BASE} max-sm:hidden`, dot: 'max-sm:hidden' },
+  false: { key: 'notAnswering', cls: LIVE_LABEL_BASE, dot: '' },
+};
+
 function LiveDot() {
   const t = useTranslations('adminShell.topBar');
   const liveness = useInstanceLiveness();
   const live = liveness === 'live';
   return (
-    <span className="inline-flex items-center gap-1.5 ml-2">
+    // On a phone, while all is well, the dot alone said nothing a newcomer could read: it shows only
+    // when the instance stops answering (then with its words).
+    <span className={`inline-flex shrink-0 items-center gap-2 ml-2 ${LIVE_LABEL[String(live)]!.dot}`}>
       <span className={`inline-block w-1.5 h-1.5 rounded-full ${live
         ? 'bg-(--color-accent) live-dot'
         : 'bg-(--color-faint)'}`}
       />
       <span
         data-testid="shell-liveness"
-        className="text-(--color-faint) text-[9.5px] tracking-[0.18em]"
+        // On a phone the bar has no room for the word while all is well: the dot says it. When the
+        // instance stops answering the words come back, because that is the state to read.
+        className={LIVE_LABEL[String(live)]!.cls}
       >
-        {live ? t('live') : t('notAnswering')}
+        {t(LIVE_LABEL[String(live)]!.key)}
       </span>
     </span>
   );
@@ -151,18 +174,21 @@ function LiveDot() {
 // a bright-cream backend (owner: "我 admin 这边怎么没办法调白天黑夜的"). Shares useTheme with the
 // public TopBar (flips `.dark` on <html>, writes the same localStorage lock), and the whole app's
 // tokens already swap under `html.dark` — so this is a control, not a new theme. Text, not an icon, to
-// match this chrome's lowercase-mono vocabulary; the label is the mode it switches TO.
+// match this chrome's lowercase-mono vocabulary. It is a switch: the label names the mode ("dark
+// mode") and never changes; aria-pressed says whether it is on. (It used to show the TARGET state
+// with aria-label "toggle theme", so the visible word and the spoken name disagreed.)
 function ThemeToggle() {
+  const t = useTranslations('adminShell.topBar');
   const { dark, toggle } = useTheme();
   return (
     <button
       type="button"
       onClick={toggle}
       data-testid="admin-theme-toggle"
-      aria-label="toggle theme"
-      className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent) transition-colors"
+      aria-pressed={dark}
+      className="sm-hit sm-pressed-mark inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-ink) aria-pressed:text-(--color-ink) transition-colors"
     >
-      {dark ? 'light' : 'dark'}
+      {t('darkMode')}
     </button>
   );
 }
@@ -175,21 +201,22 @@ function TopBarMeta({
     <div className="flex items-baseline gap-4 shrink-0 ml-auto">
       {/* Version / view public / email yield to `sign out` on narrow screens;
           all three live in the drawer footer. */}
-      <span className="hidden lg:inline"><Pill tone="muted" testId="build-tag">{buildTag}</Pill></span>
+      {/* The version is a fact, not a control: plain muted text, no bordered pill. */}
+      <span data-testid="build-tag" className="hidden lg:inline mono text-meta text-(--color-muted)">{buildTag}</span>
       <Link
         href="/"
-        className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent) transition-colors hidden lg:inline"
+        className="sm-hit items-center mono text-meta tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-ink) hover:underline underline-offset-4 transition-colors hidden lg:inline-flex"
       >
-        {t('viewPublic')}
+        <span className="sm-g-next">{t('viewPublic')}</span>
       </Link>
-      <span className="mono text-[10.5px] text-(--color-muted) hidden xl:inline">{email}</span>
+      <span className="mono text-meta text-(--color-muted) hidden xl:inline">{email}</span>
       <ThemeToggle />
       <LocaleSwitch />
       <button
         type="button"
         onClick={onSignOut}
         data-testid="signout"
-        className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent) transition-colors"
+        className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent) transition-colors"
       >
         {t('signOut')}
       </button>

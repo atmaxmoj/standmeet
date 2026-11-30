@@ -6,7 +6,7 @@
 //   3. BYOAI visitor asks a private topic → "need a code" response
 
 import { test, expect } from '@/fixtures/test';
-import type { Playwright } from '@playwright/test';
+import type { Page, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { seedWiki } from '@/fixtures/corpus';
@@ -25,15 +25,21 @@ test.describe('BYOAI error flows', () => {
     await initOwner(playwright);
   });
 
-  test('empty API key → submit button disabled',
+  // The submit is never greyed: pressing it with no key flags the key field (aria-invalid) and says
+  // what is missing beside the button, and nothing is sent (the visitor stays on the gate).
+  test('empty API key → the key field is flagged and nothing is sent',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
-      await page.waitForURL('**/gate', { timeout: 10_000 });
+      await openOwnKeyForm(page);
       await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
+      await fillModel(page, 'claude-haiku-4-5-20251001');
       // key is empty
       const submitBtn = page.getByTestId('byoai-submit');
-      await expect(submitBtn).toBeDisabled();
+      await expect(submitBtn, 'the button is offered, not greyed').toBeEnabled();
+      await submitBtn.click();
+      await expect(page.getByTestId('byoai-key')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('byoai-fill-hint'), 'it says what is missing')
+        .toContainText(/paste your key/i);
+      await expect(page, 'nothing was sent: still on the gate').toHaveURL(/\/gate/);
     });
 
   // The previous version of this case was named "invalid key format → client-side
@@ -51,10 +57,9 @@ test.describe('BYOAI error flows', () => {
   // into a hard gate would block legitimate configs, which is worse than today.
   test('key that does not look like the provider’s → a hint, and still submittable',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
-      await page.waitForURL('**/gate', { timeout: 10_000 });
+      await openOwnKeyForm(page);
       await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
+      await fillModel(page, 'claude-haiku-4-5-20251001');
       await page.getByTestId('byoai-key').fill('not-a-valid-key');
 
       await expect(
@@ -69,15 +74,28 @@ test.describe('BYOAI error flows', () => {
 
   test('key that matches the provider’s shape → no hint at all',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
-      await page.waitForURL('**/gate', { timeout: 10_000 });
+      await openOwnKeyForm(page);
       await page.getByTestId('byoai-provider').selectOption('anthropic');
-      await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
+      await fillModel(page, 'claude-haiku-4-5-20251001');
       await page.getByTestId('byoai-key').fill('sk-ant-looks-right');
       // Positive control: otherwise "the hint is always shown" would also pass the case above.
       await expect(page.getByTestId('byoai-key-hint')).toHaveCount(0);
     });
 });
+
+// openOwnKeyForm —— from the home, the "I have a code · ask for one" door leads to the gate, where
+// the own-key form sits.
+async function openOwnKeyForm(page: Page): Promise<void> {
+  await page.getByRole('link', { name: /ask for one/i }).click();
+  await page.waitForURL('**/gate', { timeout: 10_000 });
+  await expect(page.getByTestId('byoai-panel')).toBeVisible();
+}
+
+// fillModel —— the model sits under "advanced · endpoint and model", shut until opened.
+async function fillModel(page: Page, model: string): Promise<void> {
+  await page.getByTestId('byoai-advanced').locator('summary').click();
+  await page.getByTestId('byoai-model').fill(model);
+}
 
 async function initOwner(playwright: Playwright): Promise<void> {
   resetInstance();

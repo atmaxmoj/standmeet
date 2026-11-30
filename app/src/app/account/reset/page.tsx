@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { PasswordResetForm } from '@/components/auth/PasswordResetForm';
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.reset');
 
 // /account/reset?t=... — the server ran the `standmeet password-reset`
 // subcommand; owner opens this URL to change the password. Token comes

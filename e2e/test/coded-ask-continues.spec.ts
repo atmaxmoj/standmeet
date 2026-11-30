@@ -16,7 +16,7 @@ import { createRole } from '@/fixtures/roles';
 import { seedWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
-import { openReader } from '@/fixtures/navigate';
+import { openGate } from '@/fixtures/navigate';
 
 const OWNER = {
   email: 'askflow@example.com', password: 'correct-horse-battery-staple',
@@ -49,15 +49,10 @@ test.describe('homepage ask carries through gate into chat and gets answered', (
 
   test('ask on homepage (no code) → gate → enter code → chat answers the carried question',
     async ({ page }) => {
-      await openReader(page, '/');
-      // `/` on an unedited instance is DefaultHome, rendered from current code (Q1); its ask box
-      // is the SDK AgentWidget's input (`agent-widget-input`). Codeless, it hands off to /gate
-      // carrying the question — the same behavior the old `home-ask-field` had.
-      const input = page.locator('[data-testid="agent-widget-input"]');
-      await expect(input).toBeVisible({ timeout: 20_000 });
-      await input.fill(QUESTION);
-      await input.press('Enter');
-      // Lands on gate, the question carried via ?q=.
+      // This instance has no model open to everyone, so the homepage offers a codeless visitor only
+      // the own-key form (no ask box that would bounce the question). A codeless question reaches
+      // the gate as `/gate?q=` — from a reader's ask bar, or when the public answers run out.
+      await openGate(page, `/gate?q=${encodeURIComponent(QUESTION)}`);
       await expect(page).toHaveURL(/\/gate\?.*q=/, { timeout: 5_000 });
       // Enter the code to join the session.
       await page.getByTestId('gate-code').fill(CODE);

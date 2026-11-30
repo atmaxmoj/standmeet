@@ -75,7 +75,7 @@ test('an expired code\'s link says it expired before the visitor goes on as a pu
     code: 'LATE-JANE', label: 'late', expires_at: new Date(Date.now() - 60_000).toISOString(),
   });
   await openReader(page, '/?code=LATE-JANE');
-  await expect(page.getByTestId('visitor-code-closed-why'), 'told why').toContainText(/expired/i, { timeout: 15_000 });
+  await expect(page.getByTestId('visitor-code-closed-why'), 'told why').toContainText(/this code has ended/i,{ timeout: 15_000 });
   await expect(page.getByTestId('visitor-name-input')).toHaveCount(0);
   await page.getByTestId('visitor-code-closed-continue').click();
   await expect(page.getByTestId('default-home'), 'a public visitor now').toBeVisible({ timeout: 15_000 });

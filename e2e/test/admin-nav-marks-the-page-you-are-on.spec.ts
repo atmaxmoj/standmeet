@@ -51,13 +51,38 @@ test.describe('admin sidebar marks the section you are on', () => {
 // sidebarSlugs -- reads slugs from the links **as rendered** in the sidebar, not from
 // yet another list copied out of the code. Copying a third list would be this exact bug.
 async function sidebarSlugs(page: Page): Promise<string[]> {
-  const ids = await page.locator('[data-testid^="admin-nav-"]').evaluateAll(
+  // The sidebar lists a group's sections only while that group is open, and keeps the advanced
+  // ones behind a disclosure. So read it the way a person does: open each group in turn (its head
+  // is the `admin-nav-group-<id>` entry), open the disclosure if the group has one, and take the
+  // sections it lists. The list still comes from the rendered sidebar, not from a copy of it.
+  const groups = await page.locator('[data-testid^="admin-nav-group-"]').evaluateAll(
     (els) => els.map((e) => e.getAttribute('data-testid') ?? ''),
   );
+  const ids: string[] = [];
+  for (const group of groups) {
+    // A head of several sections is a button that only opens its group (no navigation); a group
+    // of one section ("today") has a link head, which is that section's only entry.
+    const first = await page.getByTestId(group).locator('..').getAttribute('href') ?? '';
+    await page.getByTestId(group).click();
+    if (first !== '') {
+      await page.waitForURL(`**${first}`, { timeout: 10_000 });
+      ids.push(first.replace(/^\/admin\//, 'admin-nav-'));
+    }
+    // The disclosure is the <details>; a settings section named "advanced" ("what these are")
+    // shares its testid, so address the details element itself.
+    const more = page.locator('details[data-testid="admin-nav-advanced"]');
+    if (await more.count() > 0 && !(await more.evaluate((d) => (d as HTMLDetailsElement).open))) {
+      await more.locator('summary').click();
+    }
+    ids.push(...await page.locator('[data-testid^="admin-nav-"]').evaluateAll(
+      (els) => els.map((e) => e.getAttribute('data-testid') ?? ''),
+    ));
+  }
   // `admin-nav-toggle` is the mobile hamburger button, not a section — it also starts with
   // `admin-nav-`, so drop it (clicking it on desktop, where it's lg:hidden, would just hang).
   return [...new Set(ids.map((id) => id.replace(/^admin-nav-/, '')).filter(Boolean))]
-    .filter((slug) => slug !== 'toggle');
+    // Group heads and the disclosure also start with `admin-nav-`; they are not sections.
+    .filter((slug) => slug !== 'toggle' && slug !== 'advanced' && !slug.startsWith('group-'));
 }
 
 async function markedSlug(page: Page): Promise<string> {

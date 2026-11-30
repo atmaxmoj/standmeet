@@ -33,7 +33,7 @@ test.describe('admin raw CRUD operations', () => {
       // Open dump box
       const dumpInput = adminPage.getByTestId('dump-input');
       await dumpInput.fill('Test raw entry from UI.');
-      await adminPage.getByRole('button', { name: /dump/i }).click();
+      await adminPage.getByRole('button', { name: /keep it/i }).click();
       // New row should appear
       await expect(adminPage.getByText('Test raw entry from UI.', { exact: false }))
         .toBeVisible({ timeout: 5_000 });
@@ -65,13 +65,13 @@ test.describe('admin raw CRUD operations', () => {
         hasText: 'Entry to promote to wiki.',
       });
       await expect(row).toBeVisible();
-      await row.getByRole('button', { name: /promote/i }).click();
+      await row.getByRole('button', { name: /turn it into a note/i }).click();
       // Fill wiki title in promote form (testid: raw-promote-form-{id}-title)
       const titleInput = adminPage.locator('[data-testid$="-title"]').last();
       await titleInput.fill('Promoted Wiki Entry');
       await adminPage.locator('[data-testid$="-submit"]').last().click();
       // Toast confirms promote action
-      await expect(adminPage.getByText('Promoted to wiki')).toBeVisible({ timeout: 5_000 });
+      await expect(adminPage.getByTestId('toast-success').getByText('Turned into a note.')).toBeVisible({ timeout: 5_000 });
       // The wiki entry exists in /admin/wiki
       await gotoAdminSection(adminPage, 'wiki');
       await expect(adminPage.getByText('Promoted Wiki Entry')).toBeVisible({ timeout: 5_000 });
@@ -93,7 +93,7 @@ test.describe('admin raw CRUD operations', () => {
       // Can't match on the raw body — the row renders the CLEANED preview, so find
       // it by the clean sentence that survives.
       await adminPage.getByTestId('dump-input').fill(body);
-      await adminPage.getByRole('button', { name: /dump/i }).click();
+      await adminPage.getByRole('button', { name: /keep it/i }).click();
       const row = adminPage.getByTestId(/^raw-row-/).filter({
         hasText: 'Stage gating is genuinely necessary here.',
       });
@@ -136,7 +136,7 @@ async function assertDeleteMovesCounters(page: Page): Promise<void> {
         && r.request().method() === 'POST' && r.status() < 400,
       { timeout: 10_000 },
     );
-    await page.getByRole('button', { name: /dump/i }).click();
+    await page.getByRole('button', { name: /keep it/i }).click();
     await stored;
   }
   // Do a full page reload so the baseline is **real** — otherwise subtracting from
@@ -146,7 +146,7 @@ async function assertDeleteMovesCounters(page: Page): Promise<void> {
   await expect(row).toBeVisible({ timeout: 5_000 });
 
   const header = page.getByTestId('section-header');
-  await expect(header).toContainText(/[1-9]\d* unprocessed/, { timeout: 10_000 });
+  await expect(header).toContainText(/[1-9]\d* not sorted yet/, { timeout: 10_000 });
   const before = countIn(await header.innerText());
   expect(before, '基线必须 ≥2,否则删完 badge 归零会盖住真正要测的东西').toBeGreaterThanOrEqual(2);
 
@@ -155,8 +155,8 @@ async function assertDeleteMovesCounters(page: Page): Promise<void> {
   // paths each carry their own copy of the invalidation, and the later addition only
   // landed in one of them (F-L-16).
   await page.getByTestId('dump-input').fill('One more, to watch the counter go up.');
-  await page.getByRole('button', { name: /dump/i }).click();
-  await expect(header, '粘一条进来,标题上的数就得涨').toContainText(`${before + 1} unprocessed`);
+  await page.getByRole('button', { name: /keep it/i }).click();
+  await expect(header, '粘一条进来,标题上的数就得涨').toContainText(`${before + 1} not sorted yet`);
   await expect(
     page.getByTestId('badge-raw'),
     '侧栏 badge 也一样,不许等自己的轮询',
@@ -164,11 +164,11 @@ async function assertDeleteMovesCounters(page: Page): Promise<void> {
 
   // One was just added above, so the count is now before+1; deleting one should
   // bring it back to exactly before.
-  page.once('dialog', (d) => void d.accept());
+  // A delete goes to the trash, so it does not ask first (the toast offers the restore).
   await page.locator('[data-testid^="raw-delete-"]').first().click();
 
   // No reload. The header count must drop the instant the delete completes.
-  await expect(header, '标题上的数必须跟着列表一起动').toContainText(`${before} unprocessed`);
+  await expect(header, '标题上的数必须跟着列表一起动').toContainText(`${before} not sorted yet`);
   // The sidebar badge reports the same fact, so it must report the same number
   // (not wait for its own 60-second poll).
   await expect(
@@ -177,9 +177,9 @@ async function assertDeleteMovesCounters(page: Page): Promise<void> {
   ).toHaveText(String(before));
 }
 
-// countIn — extracts the number from "raw · 12 unprocessed".
+// countIn — extracts the number from "inbox · 12 not sorted yet".
 function countIn(text: string): number {
-  const m = /(\d+)\s+unprocessed/.exec(text);
+  const m = /(\d+)\s+not sorted yet/.exec(text);
   if (m === null) throw new Error(`no count in header: ${text}`);
   return Number(m[1]);
 }
@@ -197,7 +197,7 @@ async function initOwner(playwright: Playwright): Promise<void> {
 async function dumpEntry(page: Page, body: string): Promise<void> {
   const dumpInput = page.getByTestId('dump-input');
   await dumpInput.fill(body);
-  await page.getByRole('button', { name: /dump/i }).click();
+  await page.getByRole('button', { name: /keep it/i }).click();
   // Scope to the row, not "any text matching body" — textarea also still
   // shows `body` during the brief window between click and async setText('')
   // clearing it, which makes a `getByText(body)` strict-mode violate.

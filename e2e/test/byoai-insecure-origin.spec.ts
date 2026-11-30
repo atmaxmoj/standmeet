@@ -65,15 +65,17 @@ test.describe('F-D-14 · BYOAI on a non-secure origin says the true thing', () =
       await gotoOnHost(page, INSECURE_HOST, '/gate');
 
       await page.getByTestId('byoai-provider').selectOption('deepseek');
+      await page.getByTestId('byoai-advanced').locator('summary').click();
       await page.getByTestId('byoai-endpoint').fill('https://api.deepseek.com');
       await page.getByTestId('byoai-model').fill('deepseek-chat');
       await page.getByTestId('byoai-key').fill('sk-0123456789abcdef0123456789abcdef');
 
       // (1) Filling everything in must not let it through — since this path doesn't
       // work, the button must not look like it does.
-      await expect(page.getByTestId('byoai-submit'),
-        'on a non-secure origin the key cannot be stored, so the button must not invite the click')
-        .toBeDisabled();
+      // The button is never disabled; on a non-secure origin the key cannot be stored, so a press
+      // must go nowhere: the visitor stays on the gate.
+      await page.getByTestId('byoai-submit').click();
+      await expect(page, 'a press on a non-secure origin does not let the visitor through').toHaveURL(/\/gate/);
 
       // (2) It states why, and points at the way out (https). Assert on the word
       // https, not the exact wording of the sentence.

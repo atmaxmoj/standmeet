@@ -4,11 +4,12 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { adminAPI } from '@/lib/api/admin';
 import { AdminApplicationRowSchema, type AdminApplicationRow } from '@/lib/admin/use-admin-applications';
+import { useErrorText } from '@/lib/ui/error-text';
 
 const OutcomeRowSchema = z.object({
   created_at: z.string(), from_outcome: z.string(), to_outcome: z.string(), note: z.string(),
@@ -33,7 +34,10 @@ export interface ApplicationOutcome {
   journal: readonly OutcomeRow[];
   questions: readonly TheirQuestion[];
   busy: boolean;
+  // pending —— the outcome a set is writing now; '' when none.
+  pending: string;
   error: string;
+  // set —— ignored while a set is in flight, so a double click posts once.
   set: (outcome: string) => void;
 }
 
@@ -43,23 +47,30 @@ export function useApplicationOutcome(
   const [outcome, setOutcome] = useState(initial);
   const [journal, setJournal] = useState<readonly OutcomeRow[]>([]);
   const [questions, setQuestions] = useState<readonly TheirQuestion[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState('');
+  // inFlight —— read synchronously, so a second click in the same frame (before the re-render that
+  // shows pending) is ignored too.
+  const inFlight = useRef(false);
   const [error, setError] = useState('');
+  // A failure in the page's language (error-text), never the server's English.
+  const messageOf = useErrorText();
   const load = useCallback(() => adminAPI.get(`/applications/${id}`, DetailSchema).then((d) => {
     setOutcome(d.outcome);
     setJournal(d.outcomes);
     setQuestions(d.questions);
   }), [id]);
-  useEffect(() => { load().catch((e: unknown) => setError(messageOf(e))); }, [load]);
-  const set = (next: string) => {
-    setBusy(true);
+  useEffect(() => { load().catch((e: unknown) => setError(messageOf(e))); }, [load, messageOf]);
+  const post = (next: string) => {
+    inFlight.current = true;
+    setPending(next);
     setError('');
     adminAPI.post(`/applications/${id}/outcome`, { outcome: next, note: '' }, AdminApplicationRowSchema)
       .then((row) => { onSaved(row); return load(); })
       .catch((e: unknown) => setError(messageOf(e)))
-      .finally(() => setBusy(false));
+      .finally(() => { inFlight.current = false; setPending(''); });
   };
-  return { outcome, journal, questions, busy, error, set };
+  const set = (next: string) => (inFlight.current ? undefined : post(next));
+  return { outcome, journal, questions, busy: pending !== '', pending, error, set };
 }
 
 // questionMeta —— a question row's marks: whether it is a gap, and the line under its answer (the
@@ -67,8 +78,4 @@ export function useApplicationOutcome(
 export function questionMeta(q: TheirQuestion, gapText: string): { gap: 'true' | 'false'; note: string } {
   const parts = [q.grounded ? '' : gapText, ...q.topics].filter((p) => p !== '');
   return { gap: q.grounded ? 'false' : 'true', note: parts.join(' · ') };
-}
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }

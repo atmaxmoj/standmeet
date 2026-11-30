@@ -27,8 +27,9 @@ import { useTranslations } from 'next-intl';
 import { RoleMultiSelect } from '@/components/admin/sections/roles/RoleMultiSelect';
 import { useMCPServers } from '@/lib/admin/use-mcp-servers';
 import { isPublicRole, roleUpdatePayload, useRoles, type RoleView } from '@/lib/admin/use-roles';
+import { RoleSaveBtn } from '@/components/admin/sections/roles/RoleSaveBtn';
 import { useSkills } from '@/lib/admin/use-skills';
-import { useAction } from '@/lib/ui/use-action';
+import { useActionState } from '@/lib/ui/use-action';
 
 // The builtin public role **has no tools by definition** (the card's own words: "No skills, no
 // MCP"), so this slot isn't an editor for it — the same branch as RoleCorpusConfig.
@@ -39,7 +40,7 @@ export function RoleToolsConfig({ role }: { role: RoleView }) {
 function EditableToolsConfig({ role }: { role: RoleView }) {
   const t = useTranslations('adminAccess');
   const roles = useRoles();
-  const run = useAction();
+  const [run, busy] = useActionState();
   const skills = useSkills();
   const mcp = useMCPServers();
   const [skillIDs, setSkillIDs] = useState<string[]>(() => [...role.skill_ids]);
@@ -49,17 +50,17 @@ function EditableToolsConfig({ role }: { role: RoleView }) {
       () => roles.updateRole(role.id, roleUpdatePayload(role, {
         skill_ids: skillIDs, mcp_server_ids: serverIDs,
       })),
-      { success: t('roles.toast.toolsUpdated', { name: role.name }) },
+      { key: `role-tools:${role.id}`, success: t('roles.toast.toolsUpdated', { name: role.name }) },
     ),
     [role, roles, run, skillIDs, serverIDs, t],
   );
   return (
-    <div className="mt-2 grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-2 items-start">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <span className="sm-adv-label">
         {t('common.tools')}
       </span>
-      <div className="flex flex-col gap-3">
-        <p className="reading-tight text-[11px] text-(--color-muted)" data-testid="role-tools-help">
+      <div className="flex flex-col gap-3 min-w-0">
+        <p className="sm-adv-help" data-testid="role-tools-help">
           {t('roleTools.help')}
         </p>
         <RoleMultiSelect
@@ -76,24 +77,14 @@ function EditableToolsConfig({ role }: { role: RoleView }) {
           onChange={setServerIDs}
           testid={`role-tools-mcp-${role.name}`}
         />
-        <ToolsSaveBtn role={role} onSave={onSave} />
+        <RoleSaveBtn
+          label={t('roleTools.save', { name: role.name })}
+          testid="role-tools-save"
+          dirty={[...skillIDs, '|', ...serverIDs].join() !== [...role.skill_ids, '|', ...role.mcp_server_ids].join()}
+          busy={busy}
+          onSave={onSave}
+        />
       </div>
-    </div>
-  );
-}
-
-function ToolsSaveBtn({ role, onSave }: { role: RoleView; onSave: () => void }) {
-  const t = useTranslations('adminAccess');
-  return (
-    <div className="flex justify-end">
-      <button
-        type="button"
-        onClick={onSave}
-        data-testid="role-tools-save"
-        className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-accent) hover:underline"
-      >
-        {t('roleTools.save', { name: role.name })}
-      </button>
     </div>
   );
 }

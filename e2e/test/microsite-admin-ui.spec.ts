@@ -13,6 +13,7 @@
 //   - the Access column carries a "?" tooltip explaining code binding.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -37,7 +38,7 @@ async function createCode(api: APIRequestContext, csrf: string, label: string): 
 // openMicrosites —— click into the microsites section from the /admin landing (adminPage lands
 // there). Nav clicks, never a goto — the panel is reached the way the owner reaches it.
 async function openMicrosites(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-microsites').click();
+  await (await revealAdminNavItem(page, 'microsites')).click();
   await expect(page.getByTestId('microsites-list')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -96,8 +97,10 @@ test.describe('microsites admin panel UI', () => {
     await expect(page.getByTestId('microsite-byoai-togglepage'), 'the flip survived a reload')
       .toHaveAttribute('aria-checked', flipped);
 
-    // The Access column has the "?" tooltip explaining code binding (aria-label carries the text).
-    await expect(page.getByLabel(/bound to an access code/i), 'access "?" tooltip present').toBeVisible();
+    // The "who can open" column has the "?" tip; pressing it explains code binding.
+    await page.getByRole('button', { name: /about who can open/i }).click();
+    await expect(page.getByTestId('help-microsite-access-text'), 'access "?" tooltip explains code binding')
+      .toContainText(/code is bound to the page/i);
 
     expect(pageErrors, 'panel mounts with no client-side exception (worker OK)').toEqual([]);
     await api.dispose();

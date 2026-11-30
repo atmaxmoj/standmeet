@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminAPI, SettingsViewSchema, type MeView } from '@/lib/api/admin';
 import { sessionStore } from '@/lib/admin/use-admin-session';
 import { useResource } from '@/lib/state/create-resource-store';
+import { useErrorText } from '@/lib/ui/error-text';
 
 // AIProviderName —— the provider's canonical id; currently a bare string,
 // not narrowed (anthropic / openai / deepseek / kimi / groq / siliconflow /
@@ -63,7 +64,10 @@ export function useAIProvider(): AIProviderHook {
   useEffect(() => { void ensureLoaded(); }, [ensureLoaded]);
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The failure itself; said in the page's language on the way out (error-text).
+  const [failure, setError] = useState<unknown>(null);
+  const errText = useErrorText();
+  const error = failure === null ? null : errText(failure);
 
   const save = useCallback(async (input: SaveInput): Promise<boolean> => {
     return await runPatch(
@@ -165,7 +169,7 @@ async function runPatch(
     key?: string;
   },
   setSaving: (b: boolean) => void,
-  setErr: (m: string | null) => void,
+  setErr: (e: unknown) => void,
 ): Promise<boolean> {
   setSaving(true);
   setErr(null);
@@ -174,7 +178,7 @@ async function runPatch(
     await sessionStore.getState().refresh();
     return true;
   } catch (e) {
-    setErr(e instanceof Error ? e.message : 'save failed');
+    setErr(e);
     return false;
   } finally {
     setSaving(false);

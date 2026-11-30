@@ -105,10 +105,10 @@ describe('the dialog a turn becomes', () => {
     const notice = (stop: string) => {
       const a = run([{ type: 'llm_chunk', text: 'x' },
         { type: 'turn_finished', stopReason: stop } as AgentEvent]);
-      return updateDialog(pending, 'd1', a, false)[0]?.answer.notice;
+      return updateDialog(pending, 'd1', a, false)[0]?.answer.noticeKey;
     };
-    expect(notice('max_tokens')).toContain('output budget');
-    expect(notice('no_answer')).toContain('narrower question');
+    expect(notice('max_tokens')).toBe('notice.maxTokens');
+    expect(notice('no_answer')).toBe('notice.noAnswer');
     expect(notice('end_turn')).toBeUndefined();
     expect(notice('some_new_stop')).toBeUndefined();
   });
@@ -116,7 +116,7 @@ describe('the dialog a turn becomes', () => {
   it('an unbacked claim outranks truncation (F-A-37)', () => {
     const a = run([{ type: 'llm_chunk', text: 'Booked.' },
       { type: 'turn_finished', stopReason: 'claim_unbacked' }]);
-    expect(updateDialog(pending, 'd1', a, false)[0]?.answer.notice).toContain('nothing was actually done');
+    expect(updateDialog(pending, 'd1', a, false)[0]?.answer.noticeKey).toBe('notice.claimUnbacked');
   });
 
   it('a failed turn shows a spoken code, never its raw message (2026-10-04)', () => {

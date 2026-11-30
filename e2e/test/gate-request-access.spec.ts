@@ -24,24 +24,29 @@ test.describe('gate request access form', () => {
     await initOwner(playwright);
   });
 
-  test('empty email → submit disabled',
+  test('empty email → submit is flagged on the email field, nothing is sent',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       // Open the request form (collapsed by default)
-      await page.getByRole('button', { name: /write a note/i }).click();
+      await page.getByRole('button', { name: /ask for a code/i }).click();
       // Fill name but not email
       await page.getByTestId('request-name').fill('Test User');
       await page.getByTestId('request-message').fill('I need access to your corpus for research.');
-      const submitBtn = page.getByTestId('request-submit');
-      await expect(submitBtn).toBeDisabled();
+      // Submit is never disabled: an empty press flags the field instead.
+      const sent: string[] = [];
+      page.on('request', (r) => { r.method() === 'POST' && r.url().includes('/api/v1/access-requests') && sent.push(r.url()); });
+      await page.getByTestId('request-submit').click();
+      await expect(page.getByTestId('request-email')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('request-sent')).toHaveCount(0);
+      expect(sent, 'a form with no email must not be sent').toHaveLength(0);
     });
 
   test('valid form submit → sent confirmation shown',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
-      await page.getByRole('button', { name: /write a note/i }).click();
+      await page.getByRole('button', { name: /ask for a code/i }).click();
       await page.getByTestId('request-email').fill('visitor@example.com');
       await page.getByTestId('request-name').fill('Test Visitor');
       await page.getByTestId('request-message').fill('I would like access please for research.');
@@ -50,17 +55,21 @@ test.describe('gate request access form', () => {
       await expect(page.getByTestId('request-sent')).toBeVisible({ timeout: 5_000 });
     });
 
-  test('double submit → button disabled after first submit',
+  test('double submit → the second press sends nothing more',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
-      await page.getByRole('button', { name: /write a note/i }).click();
+      await page.getByRole('button', { name: /ask for a code/i }).click();
       await page.getByTestId('request-email').fill('double@example.com');
       await page.getByTestId('request-name').fill('Double Submitter');
       await page.getByTestId('request-message').fill('Please give me access, I am interested.');
-      await page.getByTestId('request-submit').click();
-      // After submission, submit button should be disabled
-      await expect(page.getByTestId('request-submit')).toBeDisabled({ timeout: 3_000 });
+      // Submit is never disabled; a repeat press while sending is ignored (and the form is
+      // replaced by the confirmation). Count the requests that actually leave the browser.
+      const sent: string[] = [];
+      page.on('request', (r) => { r.method() === 'POST' && r.url().includes('/api/v1/access-requests') && sent.push(r.url()); });
+      await page.getByTestId('request-submit').dblclick();
+      await expect(page.getByTestId('request-sent')).toBeVisible({ timeout: 5_000 });
+      expect(sent, 'two presses must send one request').toHaveLength(1);
     });
 });
 

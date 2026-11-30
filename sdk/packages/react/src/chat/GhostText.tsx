@@ -24,56 +24,44 @@ import { useChatT } from '../i18n.js';
 // branch to ComposerForm, which is already at its complexity-3 ceiling.
 // Its typography comes from .smc-ghost, the same rule as the textarea's (.smc-composer-input); the
 // composer's `is-compact` shrinks both together.
-export function GhostText({ text }: { text: string | null }) {
+// The `chat-ghost-text` element carries exactly the full ghost string, not one character more
+// (`visitor-ghost-readable` asserts this verbatim): the way to take it is a separate control,
+// GhostAccept, outside the cell.
+// id —— GhostAccept's aria-describedby points here, so the button announces the question it takes.
+export function GhostText({ text, id }: { text: string | null; id: string }) {
   return text === null ? null : (
-    <>
-      {/* The hint is a **sibling** of the ghost, not part of it: the
-          `chat-ghost-text` element must still carry exactly the full ghost
-          string, not one character more (`visitor-ghost-readable` asserts
-          this verbatim). The first version stuffed the hint into this
-          element, and that assertion immediately went red — and per the
-          owner's stated boundary, a design change must not touch any
-          existing assertion. */}
-      <div
-        aria-hidden
-        data-testid="chat-ghost-text"
-        className="smc-ghost"
-      >
-        {text}
-      </div>
-      <AcceptHint />
-    </>
+    <div
+      aria-hidden
+      id={id}
+      data-testid="chat-ghost-text"
+      className="smc-ghost"
+    >
+      {text}
+    </div>
   );
 }
 
-// AcceptHint —— "this can be pulled in with Tab".
-//
-// Tab has always been able to accept it (`dispatchGhostKey` intercepts Tab
-// and calls onAccept), but **nothing on screen said so**: the ghost is a
-// pale serif text sitting in the input box, looking identical to the
-// `ask…` placeholder, so the visitor had no reason to think it could be
-// accepted, nor any way to know whether ignoring it would lose something
-// (UX-34).
-//
-// **It gets its own line, no longer riding on the tail of the sentence**:
-// the first version positioned it absolutely in the bottom-right corner,
-// betting the ghost's last line would never reach there. That broke the
-// first time it was driven in a real environment — the model-generated
-// ghost is prose of arbitrary length, and a two-line one had its last line
-// run straight through the hint (`chat-ghost/shots/gx-11`, UX-83). Giving
-// it its own line makes overlap impossible, instead of betting on how long
-// the text will be (the same lesson as
-// [[computed-class-generates-nothing]]: a layout that only holds by
-// coincidence stops holding the moment the data changes).
-function AcceptHint() {
+// GhostAccept —— "use this question": a real button that puts the ghost in the field, at every
+// width. Tab still does the same on a keyboard (`dispatchGhostKey`), but a phone has no Tab key,
+// and the old aria-hidden "↹ tab" hint was hidden there, so a touch visitor could not take the
+// suggestion at all (round 25 T7). It sits on its own line under the input row, not in the cell:
+// the textarea lies over the cell (is-over-ghost), and would cover a control inside it; nor does
+// it ride the tail of a ghost of arbitrary length (UX-83).
+// ghostId —— the GhostText element: its words are the button's description, so a screen reader
+// hears which question "use this question" takes (aria-describedby reads aria-hidden targets).
+export function GhostAccept({ text, onAccept, ghostId }: {
+  text: string | null; onAccept: (g: string) => void; ghostId: string;
+}) {
   const t = useChatT('composer');
-  return (
-    <div
-      aria-hidden
+  return text === null ? null : (
+    <button
+      type="button"
+      aria-describedby={ghostId}
       data-testid="chat-ghost-accept-hint"
-      className="smc-ghost-hint"
+      className="smc-ghost-accept"
+      onClick={() => onAccept(text)}
     >
-      {t('ghostAccept')}
-    </div>
+      {t('useGhost')}
+    </button>
   );
 }

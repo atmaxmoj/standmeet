@@ -2,14 +2,16 @@
 // owner arranges (Header / Summary / Experience / Education / SkillSet / Social / Custom) plus the
 // whole-résumé settings on root. Each component's fields edit one ResumeContent section; its render
 // is a readable on-canvas view (the exact PDF look stays in the typst preview pane). See
-// docs/design/resume-composer-puck.md (Q0). Field labels are config (not UI copy); render text comes
-// from props — so no literal-string / no-if presentation violations.
+// docs/design/resume-composer-puck.md (Q0). Field labels ARE UI copy (the owner reads them in the
+// editor panel): resumeConfigFor(L) takes a translator, and the editor builds its config with t from
+// adminJobs.resumeEditor (P-i18n). Render text comes from props: it is the résumé document itself,
+// which keeps its own words.
 
 'use client';
 
-import type { CSSProperties, ReactElement } from 'react';
+import { useId, useMemo, type CSSProperties, type ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Config, Metadata } from '@measured/puck';
+import type { ComponentConfig, Config, Metadata } from '@measured/puck';
 
 import { QRCode } from '@/components/admin/atoms/QRCode';
 import { PagedPaper } from '@/components/admin/resume-page/PagedPaper';
@@ -111,9 +113,9 @@ function bulletsOf(items: TextItem[]): string[] {
 // so the section is headed once wherever the owner drags its entries.
 function SecHead({ title, lead = false }: { title: string; lead?: boolean }): ReactElement {
   return (
-    <div className="mt-3 mb-1.5" data-sec-lead={lead ? '' : undefined}>
+    <div className="mt-3 mb-2" data-sec-lead={lead ? '' : undefined}>
       <div data-sec-head className="mono text-[calc(10px*var(--resume-scale))] tracking-[0.14em] uppercase text-(--color-accent)">{title}</div>
-      <hr className="mt-0.5 border-0 border-t border-(--color-rule)" />
+      <hr className="mt-1 border-0 border-t border-(--color-rule)" />
     </div>
   );
 }
@@ -124,42 +126,66 @@ function SecHead({ title, lead = false }: { title: string; lead?: boolean }): Re
 // Empty codes → a placeholder option (SEND still auto-issues a fresh code when none is picked).
 function HeaderCodeField(): ReactElement {
   const t = useTranslations('adminShell.composer');
+  const tj = useTranslations('adminJobs');
   const { activeCodes, codeId, setCodeId, codeQuery, setCodeQuery, showPicker } = useComposerCodeControl();
+  const selectID = useId();
+  // P-picker: the group kicker on top is the select's own label; the search row under it has only
+  // its short "find" kicker, so two kickers never stack.
   return !showPicker ? <></> : (
-    <>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={selectID} className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{tj('qr.codeSelectLabel')}</label>
       <CodeSearchField value={codeQuery} onChange={setCodeQuery} testid="composer-code-search" />
-      <SelectField testid="composer-code-select" aria-label="access code" value={codeId} onChange={(e) => setCodeId(e.target.value)} mono>
+      <SelectField id={selectID} testid="composer-code-select" value={codeId} onChange={(e) => setCodeId(e.target.value)} mono>
         {activeCodes.length === 0
           ? <option value="" data-testid="composer-code-empty">{t('codeNone')}</option>
           : activeCodes.map((c) => <option key={c.id} value={c.id}>{c.label} · {c.code}</option>)}
       </SelectField>
-    </>
+    </div>
   );
 }
 
-export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
-  root: {
+// Label —— a message key (under adminJobs.resumeEditor) → the editor panel's label in the page's
+// language. The editor passes t; the print/thumbnail renderers never show field labels, so they pass
+// the key itself (resumePuckConfig below).
+export type Label = (key: string) => string;
+type ResumeConfig = Config<ResumeComponents, ResumeRootProps>;
+
+// resumeConfigFor —— the whole config, its panel labels in the language L speaks. One config shape
+// for editor + print; only the labels differ.
+export function resumeConfigFor(L: Label): ResumeConfig {
+  return {
+    root: rootConfig(L),
+    components: {
+      Header: headerConfig(L), Summary: summaryConfig(L), Experience: experienceConfig(L),
+      Education: educationConfig(L), SkillSet: skillSetConfig(L), Social: socialConfig(L),
+      Custom: customConfig(L),
+    },
+  };
+}
+
+function rootConfig(L: Label): NonNullable<ResumeConfig['root']> {
+  return {
     fields: {
-      accent: { type: 'text', label: 'Accent colour (#RRGGBB)' },
+      accent: { type: 'text', label: L('root.accent') },
       fontScale: {
         type: 'select',
-        label: 'Font size',
+        label: L('root.fontScale'),
         options: [
-          { label: 'compact', value: 0.9 },
-          { label: 'normal', value: 1 },
-          { label: 'large', value: 1.1 },
-          { label: 'x-large', value: 1.25 },
+          { label: L('root.compact'), value: 0.9 },
+          { label: L('root.normal'), value: 1 },
+          { label: L('root.large'), value: 1.1 },
+          { label: L('root.xLarge'), value: 1.25 },
         ],
       },
       paperSize: {
         type: 'select',
-        label: 'Paper',
+        label: L('root.paperSize'),
         options: [
-          { label: 'US Letter', value: 'letter' },
-          { label: 'A4', value: 'a4' },
+          { label: L('root.letter'), value: 'letter' },
+          { label: L('root.a4'), value: 'a4' },
         ],
       },
-      coverLetter: { type: 'textarea', label: 'Cover letter' },
+      coverLetter: { type: 'textarea', label: L('root.coverLetter') },
     },
     defaultProps: { accent: '', fontScale: 1, paperSize: 'letter', coverLetter: '' },
     // The canvas is a DOCUMENT preview in the résumé's own fixed paper palette (ink-on-cream, like the
@@ -187,17 +213,20 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
     ) : (
       <PagedPaper vars={paperStyle(accent, fontScale)} paper={paperOf(paperSize)}>{children}</PagedPaper>
     ),
-  },
-  components: {
-    Header: {
+  };
+}
+
+function headerConfig(L: Label): ComponentConfig<HeaderProps> {
+  return {
+      label: L('components.header'),
       fields: {
-        name: { type: 'text', label: 'Name' },
-        email: { type: 'text', label: 'Email' },
-        phone: { type: 'text', label: 'Phone' },
-        locationLine: { type: 'text', label: 'Location' },
-        site: { type: 'text', label: 'Site' },
+        name: { type: 'text', label: L('header.name') },
+        email: { type: 'text', label: L('header.email') },
+        phone: { type: 'text', label: L('header.phone') },
+        locationLine: { type: 'text', label: L('header.location') },
+        site: { type: 'text', label: L('header.site') },
         // The QR's access code — picked here (with the Header's fields), not in a top bar.
-        codePicker: { type: 'custom', label: 'Access code (QR)', render: () => <HeaderCodeField /> },
+        codePicker: { type: 'custom', label: L('header.codePicker'), render: () => <HeaderCodeField /> },
       },
       defaultProps: { name: '', email: '', phone: '', locationLine: '', site: '', codePicker: '' },
       // name (large, lowercase) + contact line on the left; the QR card on the right — the REAL
@@ -226,9 +255,13 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           </div>
         ) : <></>;
       },
-    },
-    Summary: {
-      fields: { text: { type: 'textarea', label: 'Summary' } },
+  };
+}
+
+function summaryConfig(L: Label): ComponentConfig<SummaryProps> {
+  return {
+      label: L('components.summary'),
+      fields: { text: { type: 'textarea', label: L('summary.text') } },
       defaultProps: { text: '' },
       // Empty summary → no heading, no rule, nothing.
       render: ({ text }) => filled(text) ? (
@@ -237,15 +270,22 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           <p className="text-(--color-ink) text-[calc(13px*var(--resume-scale))] leading-[1.5]">{text}</p>
         </div>
       ) : <></>,
-    },
-    Experience: {
+  };
+}
+
+function experienceConfig(L: Label): ComponentConfig<ExperienceProps> {
+  return {
+      label: L('components.experience'),
       fields: {
-        title: { type: 'text', label: 'Role' },
-        company: { type: 'text', label: 'Company' },
-        location: { type: 'text', label: 'Location' },
-        start: { type: 'text', label: 'Start (YYYY-MM)' },
-        end: { type: 'text', label: 'End (blank = present)' },
-        bullets: { type: 'array', label: 'Bullets', arrayFields: { text: { type: 'text', label: 'Bullet' } } },
+        title: { type: 'text', label: L('experience.title') },
+        company: { type: 'text', label: L('experience.company') },
+        location: { type: 'text', label: L('experience.location') },
+        start: { type: 'text', label: L('experience.start') },
+        end: { type: 'text', label: L('experience.end') },
+        bullets: {
+          type: 'array', label: L('experience.bullets'),
+          arrayFields: { text: { type: 'text', label: L('experience.bullet') } },
+        },
       },
       defaultProps: { title: '', company: '', location: '', start: '', end: '', bullets: [] },
       // A blank entry → nothing. Each line only prints when its field has content (no lone " · ", no
@@ -264,14 +304,14 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
                 {dates !== '' && <div className="mono text-[calc(9px*var(--resume-scale))] text-(--color-faint) shrink-0">{dates}</div>}
               </div>
               {(filled(company) || filled(location)) && (
-                <div className="text-[calc(12px*var(--resume-scale))] mt-0.5">
+                <div className="text-[calc(12px*var(--resume-scale))] mt-1">
                   {filled(company) && <span className="text-(--color-accent)">{company}</span>}
                   {filled(location) && <span className="text-(--color-faint)">{filled(company) ? ` · ${location}` : location}</span>}
                 </div>
               )}
             </div>
             {bl.length > 0 && (
-              <ul className="mt-1 flex flex-col gap-0.5">
+              <ul className="mt-1 flex flex-col gap-1">
                 {bl.map((b, i) => (
                   <li key={i} data-atom className="flex gap-2 text-[calc(12px*var(--resume-scale))] text-(--color-ink)">
                     <span className="text-(--color-faint)">•</span><span>{b}</span>
@@ -282,19 +322,23 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           </div>
         );
       },
-    },
-    Education: {
+  };
+}
+
+function educationConfig(L: Label): ComponentConfig<EducationProps> {
+  return {
+      label: L('components.education'),
       fields: {
-        school: { type: 'text', label: 'School' },
-        degree: { type: 'text', label: 'Degree' },
-        start: { type: 'text', label: 'Start' },
-        end: { type: 'text', label: 'End' },
+        school: { type: 'text', label: L('education.school') },
+        degree: { type: 'text', label: L('education.degree') },
+        start: { type: 'text', label: L('education.start') },
+        end: { type: 'text', label: L('education.end') },
       },
       defaultProps: { school: '', degree: '', start: '', end: '' },
       render: ({ school, degree, start, end }) => {
         const dates = filled(start) || filled(end) ? period(start, end) : '';
         return (!filled(school) && !filled(degree) && dates === '') ? <></> : (
-          <div data-sec="education" data-atom className="pt-1.5">
+          <div data-sec="education" data-atom className="pt-2">
             <SecHead title="education" lead />
             {filled(school) && <div className="font-serif text-[calc(13px*var(--resume-scale))] font-medium text-(--color-ink)">{school}</div>}
             {filled(degree) && <div className="text-[calc(11px*var(--resume-scale))] text-(--color-muted)">{degree}</div>}
@@ -302,11 +346,18 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           </div>
         );
       },
-    },
-    SkillSet: {
+  };
+}
+
+function skillSetConfig(L: Label): ComponentConfig<SkillSetProps> {
+  return {
+      label: L('components.skillSet'),
       fields: {
-        category: { type: 'text', label: 'Category' },
-        items: { type: 'array', label: 'Items', arrayFields: { text: { type: 'text', label: 'Skill' } } },
+        category: { type: 'text', label: L('skillSet.category') },
+        items: {
+          type: 'array', label: L('skillSet.items'),
+          arrayFields: { text: { type: 'text', label: L('skillSet.skill') } },
+        },
       },
       defaultProps: { category: '', items: [] },
       // No skills → nothing (a bare category with no items is not shown).
@@ -320,12 +371,16 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           </div>
         );
       },
-    },
-    Social: {
+  };
+}
+
+function socialConfig(L: Label): ComponentConfig<SocialProps> {
+  return {
+      label: L('components.social'),
       fields: {
-        kind: { type: 'text', label: 'Kind (github / linkedin / …)' },
-        label: { type: 'text', label: 'Label' },
-        handle: { type: 'text', label: 'Handle / URL' },
+        kind: { type: 'text', label: L('social.kind') },
+        label: { type: 'text', label: L('social.label') },
+        handle: { type: 'text', label: L('social.handle') },
       },
       defaultProps: { kind: '', label: '', handle: '' },
       render: ({ kind, handle }) => filled(handle) ? (
@@ -333,14 +388,18 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
           {filled(kind) && <span className="text-(--color-muted)">{kind} </span>}{handle}
         </div>
       ) : <></>,
-    },
-    Custom: {
+  };
+}
+
+function customConfig(L: Label): ComponentConfig<CustomProps> {
+  return {
+      label: L('components.custom'),
       fields: {
-        label: { type: 'text', label: 'Heading' },
-        value: { type: 'textarea', label: 'Body' },
+        label: { type: 'text', label: L('custom.label') },
+        value: { type: 'textarea', label: L('custom.value') },
         kind: {
-          type: 'select', label: 'Kind',
-          options: [{ label: 'section', value: '' }, { label: 'divider', value: 'divider' }],
+          type: 'select', label: L('custom.kind'),
+          options: [{ label: L('custom.section'), value: '' }, { label: L('custom.divider'), value: 'divider' }],
         },
       },
       defaultProps: { label: '', value: '', kind: '' },
@@ -349,7 +408,7 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
       render: ({ label, value, kind }) => {
         const divider = kind === 'divider';
         return divider
-          ? <div data-sec="custom" data-atom className="py-1.5"><hr className="border-0 border-t border-(--color-rule)" /></div>
+          ? <div data-sec="custom" data-atom className="py-2"><hr className="border-0 border-t border-(--color-rule)" /></div>
           : (!filled(label) && !filled(value)) ? <></> : (
             <div data-sec="custom" data-atom>
               {filled(label) && <SecHead title={label} />}
@@ -357,6 +416,16 @@ export const resumePuckConfig: Config<ResumeComponents, ResumeRootProps> = {
             </div>
           );
       },
-    },
-  },
-};
+  };
+}
+
+// resumePuckConfig —— the config for <Render> (print, thumbnails): field labels never show there,
+// so they stay message keys.
+export const resumePuckConfig: ResumeConfig = resumeConfigFor((key) => key);
+
+// useResumeEditorConfig —— the editor's config, labels from adminJobs.resumeEditor. t is stable per
+// locale, so Puck keeps one config object across renders.
+export function useResumeEditorConfig(): ResumeConfig {
+  const t = useTranslations('adminJobs.resumeEditor');
+  return useMemo(() => resumeConfigFor((key) => t(key)), [t]);
+}

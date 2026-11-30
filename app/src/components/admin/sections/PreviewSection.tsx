@@ -6,38 +6,54 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 import { SectionHeader } from '@/components/admin/SectionHeader';
-import { useAdminSession } from '@/lib/admin/use-admin-session';
+import { ownerFirstName } from '@/components/visitor/owner-name';
+import { useAdminSession, type AdminSessionState } from '@/lib/admin/use-admin-session';
 import { CodeSearchField } from '@/components/admin/CodeSearchField';
 import { LoadMore } from '@/components/admin/LoadMore';
+import { PUBLIC_LOOK, PUBLIC_STATE } from '@/components/admin/sections/DashboardSection';
+import { useAdminDashboard, type DashboardStats } from '@/lib/admin/use-admin-dashboard';
 import { useCodePicker, type CodePicker as CodePickerHook, type CodeView } from '@/lib/admin/use-codes';
+import { useStamp } from '@/lib/ui/use-stamp';
 
 export function PreviewSection() {
   const t = useTranslations('adminPages.preview');
   const picker = useCodePicker();
-  const [selected, setSelected] = useState<CodeView | 'byoai' | null>(null);
+  const [selected, setSelected] = useState<Target | null>(null);
+  // One root element: the shell makes it a subgrid of the window's columns 3–12.
   return (
-    <>
+    <div>
       <SectionHeader
         kicker={t('kicker')}
         slug="preview"
         action={
-          <Link href="/" target="_blank" className="mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)">
-            {t('openPublic')} ↗
+          // Same tab, like the top bar's "view public": the owner is already moving through admin tabs.
+          <Link href="/" className="sm-hit inline-flex items-center mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)">
+            <span className="sm-g-next">{t('openPublic')}</span>
           </Link>
         }
       />
+      <Intro />
       <PreviewBody picker={picker} selected={previewTarget(selected, picker.page.items)} setSelected={setSelected} />
-    </>
+    </div>
   );
 }
 
-type Target = CodeView | 'byoai';
+function Intro() {
+  const t = useTranslations('adminPages.seeAs');
+  return <p className="font-serif text-body text-(--color-muted) mb-6 lg:col-span-7">{t('intro')}</p>;
+}
+
+// Who the owner can be: someone with no code, someone holding one of the codes, or someone who
+// brought their own key.
+type Target = CodeView | 'byoai' | 'nocode';
+
+const idOf = (s: Target): string => (typeof s === 'string' ? s : s.id);
 
 // previewTarget —— what the frame shows: the owner's pick, else the newest code, else BYOAI. The
 // pick is held as the code itself, so a search that hides it does not un-pick it.
@@ -50,29 +66,31 @@ function PreviewBody({ picker, selected, setSelected }: {
 }) {
   const t = useTranslations('adminPages.preview');
   return picker.page.status === 'ready' ? (
-    <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-5">
+    // The picker takes the first three columns of the content, the preview the other seven.
+    <div className="grid grid-cols-subgrid gap-y-6">
       <CodePicker picker={picker} selected={selected} onPick={setSelected} />
       <PreviewFrame selected={selected} />
     </div>
   ) : (
-    <div className="mono text-[11px] text-(--color-muted)">{t('loading')}</div>
+    <div className="mono text-meta text-(--color-muted)">{t('loading')}</div>
   );
 }
 
 function CodePicker({ picker, selected, onPick }: {
   picker: CodePickerHook; selected: Target; onPick: (s: Target) => void;
 }) {
-  const t = useTranslations('adminPages.preview');
-  const pickedID = selected === 'byoai' ? 'byoai' : selected.id;
+  const t = useTranslations('adminPages.seeAs');
+  const pickedID = idOf(selected);
   return (
-    <div className="flex flex-col gap-1.5" data-testid="code-picker">
-      <div className="sm-smallcaps mb-1">{t('seeAsCode')}</div>
+    <div className="col-span-full lg:col-span-3 flex flex-col gap-2 border-t border-(--color-rule) pt-4" data-testid="code-picker">
+      <div className="sm-smallcaps mb-2">{t('chooseWho')}</div>
+      <PlainOption title={t('noCode')} line={t('noCodeLine')} active={pickedID === 'nocode'} onClick={() => onPick('nocode')} />
       <CodeSearchField value={picker.query} onChange={picker.setQuery} testid="preview-code-search" />
       {picker.page.items.map((c) => (
         <CodePickerCard key={c.id} code={c} active={pickedID === c.id} onClick={() => onPick(c)} />
       ))}
       <LoadMore page={picker.page} testid="preview-codes-load-more" />
-      <ByoaiPickerCard active={pickedID === 'byoai'} onClick={() => onPick('byoai')} />
+      <PlainOption title={t('ownKey')} line={t('ownKeyLine')} active={pickedID === 'byoai'} onClick={() => onPick('byoai')} />
     </div>
   );
 }
@@ -91,72 +109,120 @@ function CodePicker({ picker, selected, onPick }: {
 // better than making it disappear.
 // The name now rides on the code row (the list joins it); the roles list pages, so it is no
 // longer looked up there.
+// An option is a row under a hairline, not a padded box: its words start on the column line. The
+// picked one has an ink rule.
+const OPTION = 'border-t py-3 text-left cursor-pointer transition-colors';
+const OPTION_TONE: Record<string, string> = {
+  true: 'border-(--color-ink)',
+  false: 'border-(--color-rule) hover:border-(--color-ink)/40',
+};
+
 function roleLabel(code: CodeView): string {
   return code.role_name || `${code.assumed_role_id.slice(0, 8)}…`;
 }
 
+// A code option: its label, then the code and when it ends — the two things that tell codes apart.
 function CodePickerCard({ code, active, onClick }: { code: CodeView; active: boolean; onClick: () => void }) {
-  const t = useTranslations('adminPages.preview');
+  const t = useTranslations('adminPages.seeAs');
+  const stamp = useStamp();
+  const ends = code.expires_at ?? '';
+  // A code ends on a calendar day (stored `${day}T23:59:59Z`): read in UTC, as the code editor does.
+  const line = ends === ''
+    ? t('codeLineNoEnd', { code: code.code })
+    : t('codeLine', { code: code.code, date: stamp.utcDay(ends) });
+  return <PlainOption title={code.label} line={line} active={active} onClick={onClick} />;
+}
+
+function PlainOption({ title, line, active, onClick }: {
+  title: string; line: string; active: boolean; onClick: () => void;
+}) {
   return (
     <button
-      type="button" onClick={onClick}
-      className={`border rounded-[3px] p-3 text-left cursor-pointer transition-colors ${
-        active
-          ? 'border-(--color-ink) bg-(--color-surface)'
-          : 'border-(--color-rule) bg-transparent hover:border-(--color-ink)/40'
-      }`}
+      type="button" onClick={onClick} aria-pressed={active}
+      className={`${OPTION} ${OPTION_TONE[String(active)]} sm-hit`}
     >
-      <div className="font-serif text-[15px] text-(--color-ink)">{code.label}</div>
-      <div className="mono text-[10px] text-(--color-muted) mt-0.5">
-        {t('cardCodeRole', { code: code.code, role: roleLabel(code) })}
-      </div>
+      {/* sm-option-title: the picked option's title is weight 500 with a "▸" marker (sm-atoms.css). */}
+      <div className="sm-option-title font-serif text-body text-(--color-ink)">{title}</div>
+      <div className="mono text-meta text-(--color-muted) mt-1">{line}</div>
     </button>
   );
 }
 
-function ByoaiPickerCard({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const t = useTranslations('adminPages.preview');
-  return (
-    <button
-      type="button" onClick={onClick}
-      className={`border rounded-[3px] p-3 text-left cursor-pointer transition-colors ${
-        active
-          ? 'border-(--color-ink) bg-(--color-surface)'
-          : 'border-(--color-rule) bg-transparent hover:border-(--color-ink)/40'
-      }`}
-    >
-      <div className="font-serif text-[15px] text-(--color-ink)">{t('byoaiCardTitle')}</div>
-      <div className="mono text-[10px] text-(--color-muted) mt-0.5">{t('byoaiCardScope')}</div>
-    </button>
-  );
-}
-
+// The frame shows the face of whoever was picked; each of the three has its own.
 function PreviewFrame({ selected }: { selected: Target }) {
-  const t = useTranslations('adminPages.preview');
+  const t = useTranslations('adminPages.seeAs');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] bg-(--color-paper) p-6 min-h-[240px]" data-testid="preview-frame">
+    // A hairline above, no box: a box's padding would start the preview's words off the column line.
+    <div className="col-span-full lg:col-span-7 border-t border-(--color-rule) pt-4 min-h-60" data-testid="preview-frame">
       <div className="sm-smallcaps mb-4">{t('frameTitle')}</div>
-      {selected === 'byoai' ? <ByoaiPreview /> : <CodedPreview code={selected} />}
+      {frameFace(selected)}
     </div>
+  );
+}
+
+const WORD_FACE: Record<'nocode' | 'byoai', ReactNode> = {
+  nocode: <NoCodePreview />,
+  byoai: <ByoaiPreview />,
+};
+
+function frameFace(selected: Target): ReactNode {
+  return typeof selected === 'string' ? WORD_FACE[selected] : <CodedPreview code={selected} />;
+}
+
+// NoCodePreview —— someone who found the page with no code. Whether they can ask is the instance's
+// public_chat, read the way Today reads it, with Today's words for each state.
+function NoCodePreview() {
+  const t = useTranslations('adminPages.seeAs');
+  const { stats } = useAdminDashboard();
+  return (
+    <>
+      <PreviewBanner>
+        <span className="text-(--color-muted)">{t('noCodeBanner')}</span>
+      </PreviewBanner>
+      {stats === null ? null : <NoCodeReach stats={stats} />}
+    </>
+  );
+}
+
+function NoCodeReach({ stats }: { stats: DashboardStats }) {
+  const tc = useTranslations('adminShell.dashboard.today.reach.public');
+  const state = PUBLIC_STATE[stats.publicChat] ?? 'closed';
+  const look = PUBLIC_LOOK[state];
+  return (
+    <>
+      <p className={`font-serif text-lead mt-4 ${look.tone}`}>{tc(`${state}.state`)}</p>
+      <p className="font-serif text-body text-(--color-muted) mt-2">{tc(`${state}.why`, { n: stats.publicCount })}</p>
+      <Link href={look.href} className="sm-hit inline-flex items-center mt-3 mono text-meta tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2">
+        <span className="sm-g-next">{tc(`${state}.cta`)}</span>
+      </Link>
+    </>
   );
 }
 
 function ByoaiPreview() {
   const t = useTranslations('adminPages.preview');
+  const ts = useTranslations('adminPages.seeAs');
   return (
     <>
       <PreviewBanner>
-        <span className="text-(--color-accent)">{t('byoaiBannerMode')}</span>
+        <span className="text-(--color-muted)">{t('byoaiBannerMode')}</span>
         <BannerDot />
         <span>{t('byoaiBannerModel')}</span>
         <BannerDot />
         <span>{t('byoaiBannerScope')}</span>
       </PreviewBanner>
-      <p className="font-serif text-[17px] text-(--color-ink) mt-4 leading-[1.55] max-w-[48em]">
+      <p className="font-serif text-lead text-(--color-ink) mt-4">
         {t('byoaiWelcome')}
       </p>
+      <CanRead scope={ts('scopeOwnKey')} />
     </>
   );
+}
+
+// CanRead —— the one line that answers "what will they read": the slice their tier opens.
+function CanRead({ scope }: { scope: string }) {
+  const t = useTranslations('adminPages.seeAs');
+  return <p className="font-serif text-body text-(--color-ink) mt-4">{t('canRead', { scope })}</p>;
 }
 
 // CodedPreview —— this panel is labeled "PREVIEW · VISITOR VIEW", so it must render **the
@@ -166,37 +232,46 @@ function ByoaiPreview() {
 // the first 8 chars of assumed_role_id in the sentence — a visitor never sees the internal id,
 // and the owner would then never see what this code actually presents (F-C-9).
 // It now reads visitor.codedWelcome: the same copy the visitor gets, with a real handle and code label.
+// ownerName —— the name the visitor copy says, the same way VisitorPreviewModal says it: the owner's
+// first name, the handle only when no name is set.
+function ownerName(s: AdminSessionState): string {
+  return s.kind === 'ready' ? ownerFirstName(s.session.full_name, s.session.handle) : '';
+}
+
 function CodedPreview({ code }: { code: CodeView | null }) {
   const t = useTranslations('adminPages.preview');
   const tv = useTranslations('visitor.chatRoom');
-  const session = useAdminSession();
-  const handle = session.kind === 'ready' ? session.session.handle : '';
+  const ts = useTranslations('adminPages.seeAs');
+  const handle = ownerName(useAdminSession());
   return code === null ? (
-    <p className="mono text-[11px] text-(--color-faint)">{t('selectCode')}</p>
+    <p className="mono text-meta text-(--color-faint)">{t('selectCode')}</p>
   ) : (
     <>
       <PreviewBanner>
-        <span className="text-(--color-accent)">{code.label}</span>
+        <span className="text-(--color-muted)">{code.label}</span>
         <BannerDot />
         <span>{t('codedBannerCode', { code: code.code })}</span>
       </PreviewBanner>
-      <p className="font-serif text-[17px] text-(--color-ink) mt-4 leading-[1.55] max-w-[48em]">
+      <p className="font-serif text-lead text-(--color-ink) mt-4">
         {tv.rich('codedWelcome', {
           // greeting —— on the visitor side it's "Hi, {name}"; there's no one in the preview yet,
           // so this puts a neutral phrase in the role's greeting slot, the rest of the sentence
           // follows the visitor copy as-is.
           greeting: t('previewGreeting'),
           handle,
-          codeLabel: code.label,
-          accent: (chunks) => <span className="text-(--color-accent)">{chunks}</span>,
+          code: code.code,
+          codeLabel: code.code, // the other locales still say {codeLabel} until translation
+
+          accent: (chunks) => <span className="text-(--color-ink)">{chunks}</span>,
         })}
       </p>
       {/* The visitor reads three parts: welcome + this redaction note + a lead-in. What the owner
           most needs to see in preview is the second part — whether this code actually tells the
           visitor "some things aren't shown to you". */}
-      <p className="font-serif text-[15px] text-(--color-muted) mt-2 leading-[1.55] max-w-[48em]">
+      <p className="font-serif text-body text-(--color-muted) mt-2">
         {tv('codedRedaction', { handle })}
       </p>
+      <CanRead scope={ts('scopeCode', { role: roleLabel(code) })} />
       <SuggestedBlock questions={code.ghosts} />
     </>
   );
@@ -206,10 +281,10 @@ function SuggestedBlock({ questions }: { questions?: string[] }) {
   const t = useTranslations('adminPages.preview');
   return questions && questions.length > 0 ? (
     <div className="mt-5">
-      <div className="sm-smallcaps mb-1.5">{t('suggestedByYou')}</div>
+      <div className="sm-smallcaps mb-2">{t('suggestedByYou')}</div>
       <ul className="flex flex-col gap-1 list-none p-0 m-0">
         {questions.slice(0, 4).map((q, i) => (
-          <li key={i} className="font-serif italic text-[15px] text-(--color-muted)">
+          <li key={i} className="font-serif italic text-body text-(--color-muted)">
             &ldquo;{q}&rdquo;
           </li>
         ))}
@@ -218,15 +293,15 @@ function SuggestedBlock({ questions }: { questions?: string[] }) {
   ) : null;
 }
 
-function PreviewBanner({ children }: { children: React.ReactNode }) {
+function PreviewBanner({ children }: { children: ReactNode }) {
   return (
-    <div className="mono text-[10.5px] tracking-[0.06em] text-(--color-muted) flex items-baseline gap-2 flex-wrap py-2 px-3 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/40">
-      <span className="inline-block w-[6px] h-[6px] rounded-full bg-(--color-accent) shrink-0 relative top-[-1px]" />
+    // One line of running text (not a flex run), so it starts on the column line and wraps as text.
+    <div className="mono text-meta tracking-[0.06em] text-(--color-muted) py-2 border-y border-(--color-rule)">
       {children}
     </div>
   );
 }
 
 function BannerDot() {
-  return <span className="text-(--color-faint)">·</span>;
+  return <span className="text-(--color-faint) mx-2">·</span>;
 }

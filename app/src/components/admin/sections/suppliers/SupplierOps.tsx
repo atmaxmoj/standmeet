@@ -20,6 +20,8 @@ import { useTranslations } from 'next-intl';
 
 import type { OwnerOp, OwnerOpField } from '@/lib/admin/use-supplier-catalog';
 import { useSupplierOp, type SupplierOpHook } from '@/lib/admin/use-supplier-op';
+import { idInputFor } from '@/lib/ui/identifier-input';
+import { usePending } from '@/lib/ui/use-pending';
 
 // onRan — after an operation finishes, the card has to go re-check its own status
 // (F-C-45). These operations **can change connection state**: run a probe after revoking
@@ -30,7 +32,7 @@ import { useSupplierOp, type SupplierOpHook } from '@/lib/admin/use-supplier-op'
 // judgment separately for every operation, and the next one added will forget it.
 export function SupplierOps({ ops, onRan }: { ops: readonly OwnerOp[]; onRan: () => void }) {
   return ops.length === 0 ? null : (
-    <div className="mt-3 border-t border-(--color-rule)/60 pt-3 space-y-3">
+    <div className="sg-panel sg-rule">
       {ops.map((op) => <SupplierOpBlock key={op.name} op={op} onRan={onRan} />)}
     </div>
   );
@@ -39,8 +41,8 @@ export function SupplierOps({ ops, onRan }: { ops: readonly OwnerOp[]; onRan: ()
 function SupplierOpBlock({ op, onRan }: { op: OwnerOp; onRan: () => void }) {
   const hook = useSupplierOp(op, onRan);
   return (
-    <div data-testid={`supplier-op-${hook.segment}`} className="space-y-2">
-      <p className="reading-tight text-[12px] text-(--color-muted)">{op.description}</p>
+    <div data-testid={`supplier-op-${hook.segment}`} className="sg-panel">
+      <p className="sg-7 font-serif text-small text-(--color-muted)">{op.description}</p>
       <OpFields fields={op.fields ?? []} hook={hook} />
       <RunButton hook={hook} />
       <OpResult hook={hook} />
@@ -50,38 +52,48 @@ function SupplierOpBlock({ op, onRan }: { op: OwnerOp; onRan: () => void }) {
 
 function OpFields({ fields, hook }: { fields: readonly OwnerOpField[]; hook: SupplierOpHook }) {
   return (
-    <div className="space-y-2">
-      {fields.map((f) => (
-        <input
-          key={f.key}
-          data-testid={`supplier-op-field-${f.key}`}
-          type={inputType(f.type)}
-          placeholder={f.key}
-          aria-label={f.description ?? f.key}
-          onChange={(e) => hook.setField(f.key, e.target.value, f.type ?? 'string')}
-          className="sm-field-input sm-mono"
-        />
-      ))}
+    <div className="sg-panel">
+      {fields.map((f) => <OpField key={f.key} f={f} hook={hook} />)}
     </div>
+  );
+}
+
+// OpField —— one declared field with its description shown above it as the visible label (the
+// key alone, as a placeholder, vanished on typing and said nothing).
+function OpField({ f, hook }: { f: OwnerOpField; hook: SupplierOpHook }) {
+  return (
+    <label className="sg-ctl flex flex-col gap-1">
+      <span className="sm-smallcaps">{f.description ?? f.key}</span>
+      <input
+        data-testid={`supplier-op-field-${f.key}`}
+        {...idInputFor(f.key)}
+        type={inputType(f.type, f.key)}
+        onChange={(e) => hook.setField(f.key, e.target.value, f.type ?? 'string')}
+        className="sm-field-input sm-mono"
+      />
+    </label>
   );
 }
 
 // inputType — if the declaration says this field is a number, give it a number control.
 // A declaration's scalar can only be one of these three types (any field that can't be
 // derived gets rejected at load time), so there's no need for a fallback "just in case" branch.
-function inputType(declared: string | null | undefined): 'text' | 'number' {
-  return declared === 'integer' || declared === 'number' ? 'number' : 'text';
+// A string field takes the keyboard its name asks for (an email, a URL, a port).
+function inputType(declared: string | null | undefined, key: string) {
+  return declared === 'integer' || declared === 'number' ? 'number' : idInputFor(key).type;
 }
 
 function RunButton({ hook }: { hook: SupplierOpHook }) {
   const t = useTranslations('adminIntegrations.supplierOp');
+  // Pending while it runs (aria-busy + sm-pending's "…", a repeat press ignored); the name stays "run".
+  const pending = usePending(hook.running);
   return (
     <button
-      type="button" onClick={hook.run} disabled={hook.running}
+      type="button" {...pending.props(hook.run)}
       data-testid="supplier-op-run"
-      className="sm-btn sm-btn-ghost sm-btn-sm"
+      className="sm-pending justify-self-start sm-btn sm-btn-ghost sm-btn-sm"
     >
-      {hook.running ? t('running') : t('run')}
+      {t('run')}
     </button>
   );
 }
@@ -92,11 +104,17 @@ function RunButton({ hook }: { hook: SupplierOpHook }) {
 // classified message) / it succeeded (and which path it went out on).
 function OpResult({ hook }: { hook: SupplierOpHook }) {
   return hook.outcome === null ? null : (
-    <p data-testid="supplier-op-result" className="mono text-[11px] text-(--color-accent)">
+    <p data-testid="supplier-op-result" className={`mono text-meta ${RESULT_TONE[String(hook.outcome.reached && hook.outcome.ok)]}`}>
       <OpResultText outcome={hook.outcome} />
     </p>
   );
 }
+
+// RESULT_TONE —— accent only when the run failed; a success reads in ink.
+const RESULT_TONE: Record<string, string> = {
+  true: 'text-(--color-ink)',
+  false: 'text-(--color-accent)',
+};
 
 function OpResultText({ outcome }: { outcome: NonNullable<SupplierOpHook['outcome']> }) {
   const t = useTranslations('adminIntegrations.supplierOp');

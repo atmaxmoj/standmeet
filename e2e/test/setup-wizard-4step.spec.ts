@@ -30,11 +30,20 @@ const OWNER = {
 test.describe('first-run claim · 4-step wizard polish', () => {
   test.beforeEach(() => { resetInstance(); });
 
-  test('step 1 missing fields → next disabled; fill → enabled + advance',
+  // The next button is never disabled: an empty press flags the field the step is waiting for
+  // (aria-invalid + the error line) and stays on the step; a filled step advances.
+  test('step 1 missing fields → next flags the name and stays; fill → advance',
     async ({ page }) => {
       await page.waitForURL(/\/setup\?t=/, { timeout: 10_000 });
       const nextBtn = page.getByTestId('next');
-      await expect(nextBtn).toBeDisabled();
+      // Step 1 asks only what the product stores: no one-line introduction (it was never saved).
+      await expect(page.getByTestId('full')).toBeVisible();
+      await expect(page.getByText(/introduce you in one line/i)).toHaveCount(0);
+      await expect(page.getByPlaceholder(/sign-up flows/i)).toHaveCount(0);
+      await nextBtn.click();
+      await expect(page.getByTestId('error')).toContainText(/name first/i);
+      await expect(page.getByTestId('full')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('email')).toBeHidden();
       await fillStep1(page);
       await expect(nextBtn).toBeEnabled();
       await nextBtn.click();
@@ -50,7 +59,7 @@ test.describe('first-run claim · 4-step wizard polish', () => {
       await page.getByTestId('password').fill(OWNER.password);
       await page.getByTestId('password-confirm').fill('wrong');
       await page.getByTestId('next').click();
-      await expect(page.getByTestId('error')).toContainText(/don.t match/i);
+      await expect(page.getByTestId('error')).toContainText(/not the same/i);
       await page.getByTestId('password-confirm').fill(OWNER.password);
       await page.getByTestId('next').click();
       await expect(page.getByTestId('setup-ai-key')).toBeVisible({ timeout: 5_000 });
@@ -129,8 +138,10 @@ test.describe('first-run claim · 4-step wizard polish', () => {
 
 async function fillStep1(page: Page): Promise<void> {
   await page.getByTestId('full').fill(OWNER.full);
+  // The address is the one the page was opened on (shown, not asked). The short name is made from
+  // the name and sits behind a disclosure; open it to type the one this spec wants.
+  await page.getByText(/^a short name for your page/).click();
   await page.getByTestId('handle').fill(OWNER.handle);
-  await page.getByTestId('public-url').fill(OWNER.publicUrl);
 }
 
 async function fillStep2(page: Page): Promise<void> {
@@ -140,7 +151,11 @@ async function fillStep2(page: Page): Promise<void> {
 }
 
 async function fillStep3Provider(page: Page): Promise<void> {
+  // deepseek is not one of the two first choices: it is behind "something else"; the model field
+  // is behind "which model".
+  await page.getByText(/^something else/).click();
   await page.getByTestId('setup-provider-deepseek').click();
+  await page.getByText(/^which model/).click();
   await page.getByTestId('setup-ai-model').fill('deepseek-chat');
   await page.getByTestId('setup-ai-key').fill('sk-setup-wizard-fake-key');
 }
@@ -154,6 +169,9 @@ async function expectProviderOnFile(page: Page): Promise<void> {
     page.getByTestId('ai-provider-key'),
     'the key from step 3 must be on file, not thrown away',
   ).toHaveAttribute('placeholder', /already set/);
+  // Endpoint and model sit behind the "Which model it runs" disclosure (shut once a model is set).
+  const model = page.getByTestId('ai-provider-model');
+  if (!(await model.isVisible())) await page.getByText('Which model it runs').click();
   await expect(page.getByTestId('ai-provider-endpoint'))
     .toHaveValue('https://api.deepseek.com');
   await expect(page.getByTestId('ai-provider-model')).toHaveValue('deepseek-chat');

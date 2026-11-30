@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { MemberViewSchema, type MemberView } from '@/lib/admin/use-codes';
 import { createPagedStore, type PagedState, type PagedStore } from '@/lib/state/create-paged-store';
+import { useStoreErrorText } from '@/lib/ui/error-text';
 
 export type MembersState =
   | { kind: 'idle' }
@@ -28,12 +29,14 @@ export function useMembers(codeID: string, open: boolean): MembersHook {
   const page = store();
   const { reload } = page;
   useEffect(() => { if (open) void reload(); }, [open, reload]);
-  return { state: toState(page), page };
+  // The store keeps the failure for the log; the card says it in the page's language.
+  const error = useStoreErrorText()(page.error, page.errorStatus);
+  return { state: toState(page, error), page };
 }
 
-function toState(page: PagedState<MemberView>): MembersState {
+function toState(page: PagedState<MemberView>, error: string | null): MembersState {
   if (page.status === 'idle') return { kind: 'idle' };
   if (page.status === 'loading') return { kind: 'loading' };
-  if (page.status === 'error') return { kind: 'error', message: page.error ?? 'load failed' };
-  return { kind: 'ready', members: page.items, error: page.error };
+  if (page.status === 'error') return { kind: 'error', message: error ?? '' };
+  return { kind: 'ready', members: page.items, error };
 }

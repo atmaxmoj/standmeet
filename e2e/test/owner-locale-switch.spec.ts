@@ -28,7 +28,8 @@ test.describe('owner switches admin UI language from the top bar', () => {
 
     const sw = adminPage.getByTestId('locale-switch').first();
     await expect(sw).toBeVisible();
-    await sw.locator('summary').click();
+    // The switch is a popover now: its trigger is the button showing the current language.
+    await sw.getByRole('button').click();
     await sw.getByTestId('locale-opt-zh').click();
 
     // The CLICK ITSELF must switch the visible chrome — a real user does not reload. This is the

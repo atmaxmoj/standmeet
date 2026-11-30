@@ -10,6 +10,7 @@
 // 10px, regardless of what the owner set.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -52,7 +53,7 @@ test.describe('résumé · the accent + font-scale root controls reach the rende
 });
 
 async function openComposer(page: Page, id: string): Promise<void> {
-  await page.getByTestId('admin-nav-drafts').click();
+  await (await revealAdminNavItem(page, 'drafts')).click();
   const open = page.getByTestId(`draft-open-${id}`);
   await expect(open).toBeVisible({ timeout: 30_000 });
   await open.click();

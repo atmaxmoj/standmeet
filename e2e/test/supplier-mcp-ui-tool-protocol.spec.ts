@@ -86,13 +86,15 @@ function bookedFrame(page: Page): FrameLocator {
 async function enterAndBook(
   page: Page, code: string, name: string, email: string, hour: number,
 ): Promise<void> {
+  // The name picker has no email field any more: a returning visitor's address is the browser's
+  // saved one (`standmeet-visitor-email`), sent with the name. Seed it before the page loads.
+  await page.addInitScript((saved) => window.localStorage.setItem('standmeet-visitor-email', saved), email);
   await openReader(page, `/?code=${code}`);
   const session = page.waitForResponse(
     (r) => r.url().endsWith('/api/v1/sessions') && r.status() === 200, { timeout: 15_000 },
   );
   await page.getByTestId('visitor-name-input').waitFor({ state: 'visible', timeout: 15_000 });
   await page.getByTestId('visitor-name-input').fill(name);
-  await page.getByTestId('visitor-email-input').fill(email);
   await page.getByTestId('visitor-name-submit').click();
   await session;
 

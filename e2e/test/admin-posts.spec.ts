@@ -31,6 +31,9 @@ test.describe.configure({ mode: 'serial', timeout: 180_000 });
 test.beforeAll(async ({ playwright }) => { o = await setupPostsOwner(playwright, HANDLE); });
 test.afterAll(async () => { await o.request.dispose(); });
 
+// The badge names the audience in words (adminCorpus.posts.vis).
+const VIS_LABEL: Record<Visibility, string> = { private: 'only me', public: 'everyone', roles: 'people with a code' };
+
 const rows = (page: Page) => page.locator('[data-testid^="post-row-"]');
 
 // compose —— write one post in the composer; returns its id (read back over the owner's MCP).
@@ -41,7 +44,12 @@ async function compose(page: Page, body: string, mark: string, vis: Visibility, 
   const roles = page.getByTestId('posts-composer-roles');
   if (vis === 'roles') {
     await expect(roles, 'the role multi-select appears for roles').toBeVisible();
-    await expect(page.getByTestId('posts-composer-submit'), 'roles with no role chosen cannot be posted').toBeDisabled();
+    // The post button is never greyed; with no code chosen the composer says why beside the
+    // picker, and pressing it posts nothing (the text stays, the reason stays).
+    await expect(page.getByText('Pick which codes can read it.'), 'roles with no role chosen cannot be posted').toBeVisible();
+    await page.getByTestId('posts-composer-submit').click();
+    await expect(page.getByText('Pick which codes can read it.')).toBeVisible();
+    await expect(page.getByTestId('posts-composer-body')).toHaveValue(body);
     for (const id of roleIDs) {
       await page.getByTestId(`posts-composer-role-${id}`).click();
       await expect(page.getByTestId(`posts-composer-role-${id}`)).toHaveAttribute('aria-pressed', 'true');
@@ -56,7 +64,7 @@ async function compose(page: Page, body: string, mark: string, vis: Visibility, 
     return id;
   }, { timeout: 15_000, message: 'the composed post was written' }).not.toBe('');
   await expect(rows(page).first(), 'the new post is on top').toHaveAttribute('data-testid', `post-row-${id}`);
-  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText(vis);
+  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText(VIS_LABEL[vis]);
   return id;
 }
 
@@ -64,7 +72,11 @@ test('empty first; compose private / public / roles — each lands on top with i
   await gotoAdminSection(page, 'posts');
   await expect(page.getByTestId('posts-empty'), 'a fresh instance has no posts').toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('posts-composer-vis-private'), 'private is the default').toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('posts-composer-submit'), 'nothing written, nothing to post').toBeDisabled();
+  // The post button stays pressable; with nothing written, pressing it flags the text box and
+  // posts nothing.
+  await page.getByTestId('posts-composer-submit').click();
+  await expect(page.getByTestId('posts-composer-body'), 'nothing written, nothing to post').toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('posts-empty'), 'and no post was made').toBeVisible();
   for (const vis of ['private', 'public', 'roles'] as const) {
     const mark = marker(`ADM${vis.toUpperCase()}`);
     const roleIDs = vis === 'roles' ? [o.roles.hiring] : [];
@@ -100,11 +112,11 @@ test('change visibility inline: private → public reaches the anonymous timelin
   expect(has((await timelineText(o.request)).text, mark), 'before: not public').toBe(false);
   await gotoAdminSection(page, 'posts');
   await page.getByTestId(`post-visibility-set-${id}-public`).click();
-  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText('public', { timeout: 15_000 });
+  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText(VIS_LABEL.public, { timeout: 15_000 });
   expect((await getPost(o, id)).visibility, 'receipt').toBe('public');
   expect(has((await timelineText(o.request)).text, mark), 'after: on the anonymous timeline').toBe(true);
   await page.getByTestId(`post-visibility-set-${id}-private`).click();
-  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText('private', { timeout: 15_000 });
+  await expect(page.getByTestId(`post-visibility-${id}`)).toContainText(VIS_LABEL.private, { timeout: 15_000 });
 });
 
 test('filter by visibility and search narrow the timeline', async ({ adminPage: page }) => {
@@ -124,10 +136,10 @@ test('filter by visibility and search narrow the timeline', async ({ adminPage: 
 test('delete → the trash lists it in the posts group → restore → back with its badge', async ({ adminPage: page }) => {
   const { id, mark } = made.roles;
   await gotoAdminSection(page, 'posts');
-  let asked = '';
-  page.once('dialog', (d) => { asked = d.message(); void d.accept(); });
+  // A trash delete never asks: it goes at once and an undo toast says so.
   await page.getByTestId(`post-delete-${id}`).click();
-  await expect.poll(() => asked, { timeout: 5_000 }).toMatch(/trash.*90 days/i);
+  await expect(page.getByTestId('toast-success').filter({ hasText: /post deleted/i })).toBeVisible();
+  await expect(page.getByTestId('toast-action'), 'and offers the undo').toBeVisible();
   await expect(page.getByTestId(`post-row-${id}`)).toHaveCount(0, { timeout: 15_000 });
 
   await gotoAdminSection(page, 'trash');
@@ -137,7 +149,7 @@ test('delete → the trash lists it in the posts group → restore → back with
   await expect(row).toHaveCount(0, { timeout: 15_000 });
 
   await gotoAdminSection(page, 'posts');
-  await expect(page.getByTestId(`post-visibility-${id}`), 'restored with its visibility').toContainText('roles',
+  await expect(page.getByTestId(`post-visibility-${id}`), 'restored with its visibility').toContainText(VIS_LABEL.roles,
     { timeout: 15_000 });
   expect((await getPost(o, id)).visible_role_ids, 'restored with its role list').toEqual([o.roles.hiring]);
 });

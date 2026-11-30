@@ -1,5 +1,5 @@
 // use-job-history —— /admin/listings' history view: the owner's seen ledger, newest first, one page at
-// a time, grouped by the UTC day each posting was first seen (job-loop roadmap 8.3.b). The same rows
+// a time, grouped by the reader's local day each posting was first seen (job-loop roadmap 8.3.b). The same rows
 // MCP jobs.history answers.
 
 import { z } from 'zod';
@@ -29,15 +29,25 @@ const historyPage = createPagedStore({
 });
 
 export interface DayGroup {
+  // day —— the reader's local calendar day, `YYYY-MM-DD` (a key; the heading words it with useStamp().day).
   day: string;
   rows: readonly SeenRow[];
 }
 
-// groupByDay —— consecutive rows of the same UTC day, in the order they came (newest first).
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+// localDay —— the calendar day an instant falls on in the reader's zone. The UTC day was hours off
+// for a reader far from UTC: an evening posting in UTC-7 filed under tomorrow.
+function localDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+// groupByDay —— consecutive rows of the same local day, in the order they came (newest first).
 export function groupByDay(rows: readonly SeenRow[]): DayGroup[] {
   const out: { day: string; rows: SeenRow[] }[] = [];
   for (const r of rows) {
-    const day = r.first_seen_at.slice(0, 10);
+    const day = localDay(r.first_seen_at);
     const last = out.at(-1);
     if (last?.day === day) last.rows.push(r);
     else out.push({ day, rows: [r] });

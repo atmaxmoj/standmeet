@@ -1,4 +1,159 @@
 {
+  "errors": {
+    "generic": "That did not work. Try again.",
+    "network": "Couldn't reach the instance. Check your connection and try again.",
+    "refused": "That request was refused. Check the values and try again.",
+    "notFound": "That isn't here any more. Reload to see the current state.",
+    "conflict": "That clashes with something that already exists or changed first. Reload and try again.",
+    "tooLarge": "That is too large to send in one go. Try something smaller.",
+    "tooMany": "Too many tries. Wait a minute, then try again.",
+    "server": "The instance didn't answer that. Nothing was changed. Try again in a moment.",
+    "promptNameTaken": "A prompt with that name already exists. Pick a different name.",
+    "roleNameTaken": "A role with that name already exists. Pick a different name.",
+    "mcpServerNameTaken": "An MCP server with that name already exists. Pick a different name.",
+    "skillNameTaken": "A skill with that name is already installed. Pick a different name.",
+    "codeTaken": "That code is already used. Pick a different one.",
+    "codeAddressTaken": "Another code already uses that address. Pick a different one.",
+    "slugTaken": "That short name is already used. Pick a different one.",
+    "siblingNameTaken": "Something in that place already has this title. Pick a different title.",
+    "parentInTrash": "The one it is listed under is in the trash. Restore that first, or pick a different one.",
+    "handleTaken": "That short name is already taken. Pick a different one.",
+    "emailTaken": "Another account already uses that email. Use a different one.",
+    "codeAlreadyEmbedded": "Another embed already uses that code. Pick a different code.",
+    "builtinReadonly": "This one is built in and cannot be changed. Make a copy to change it.",
+    "parentCycle": "That one is listed under this one, which makes a loop. Pick a different place to list it under.",
+    "homeReserved": "That short name is kept for your home page. Pick a different one.",
+    "labelRequired": "Give it a label first.",
+    "unknownScope": "One of the chosen permissions is not known here. Reload and choose again.",
+    "storePolicyInvalid": "The visitor data limit must be at least 1. Raise it and save again.",
+    "roleBuiltinImmutable": "This role is built in, so it cannot be renamed or deleted.",
+    "promptBuiltinImmutable": "This prompt is built in, so it cannot be renamed or deleted.",
+    "skillBuiltinImmutable": "This skill is built in, so it cannot be changed. Install a copy to change it.",
+    "providerIsDefault": "This is your default AI provider. Make another one the default first.",
+    "publicUrlInvalid": "The address must start with http:// or https:// and name a host. Fix it and save again.",
+    "mcpServerRefusedAuth": "That server answered but refused the auth header. Check the token.",
+    "mcpServerNoAnswer": "Nothing answered at that address. Check the URL.",
+    "installFailed": "Could not fetch or read that skill. Check the source and try again.",
+    "notInTrash": "That is not in the trash any more. Reload to see the current state.",
+    "i18nInvalid": "The languages in this note do not line up. Give each language its own complete section, then save again.",
+    "invalidManifest": "That manifest is not a valid block declaration. Check its fields and paste it again.",
+    "gone": "That item is gone — it was deleted or moved. Reload to see the current list.",
+    "invalidBody": "The instance could not read that request. Reload the page and try again.",
+    "recoverySendFailed": "Couldn't send the recovery phrase. Check your email service under services, then try again.",
+    "unknownGenre": "That kind of note is not known here. Reload the page and try again.",
+    "wrongPassword": "The current password is wrong. Type it again.",
+    "bundleNameTaken": "A group with that name already exists. Pick a different name.",
+    "assetInUse": "Used by {notes, plural, one {# note} other {# notes}} and {pages, plural, one {# page} other {# pages}}. Remove it from those first."
+  },
+  "specIngestErrors": {
+    "fetch": "Could not fetch the spec from that URL. Is it reachable?",
+    "blocked": "That URL points at an internal or private address, which this instance does not allow.",
+    "baseUrl": "Could not apply that base URL to the spec. Is the document an OpenAPI object?",
+    "rejected": "This spec was not accepted. Check that it is an OpenAPI document with servers and operation ids.",
+    "checkFailed": "Could not check the spec. Try again.",
+    "tooLarge": "This spec is too large: it is over the size limit.",
+    "noServers": "This spec lists no servers, so there is no base URL to call. Add one under servers, or give a base URL.",
+    "version": "Only OpenAPI 3.0 and 3.1 are accepted (not Swagger 2.0).",
+    "noOperations": "This spec has no operations: its paths are empty.",
+    "parse": "This spec could not be parsed. It is not valid JSON or YAML.",
+    "missingOpId": "An operation is missing its operationId. Every operation needs one.",
+    "duplicateOpId": "Two operations share one operationId. Each must be unique.",
+    "externalRef": "This spec has a $ref to another file, which cannot be resolved here. Put everything in one document."
+  },
+  "device": {
+    "unknown": "Unknown device",
+    "browser": "Browser",
+    "on": "{browser} on {os}"
+  },
+  "visitWords": {
+    "kicker": "who came",
+    "onlyCode": "only people with code {code}",
+    "showEveryone": "show everyone",
+    "empty": "Nobody has asked anything yet. When someone asks your page a question — with a code or without — the conversation appears here.",
+    "mood": {
+      "engaged": "kept going",
+      "warm": "friendly",
+      "curious": "curious",
+      "short": "short",
+      "probing": "digging in",
+      "skeptical": "doubtful",
+      "shopping": "comparing"
+    },
+    "viaPublic": "no code",
+    "viaByoai": "no code · their own AI key",
+    "viaCode": "with the code for {label}",
+    "askedNothing": "came in, asked nothing yet",
+    "questions": "{n, plural, one {# question} other {# questions}}",
+    "headline": "{conversations, plural, one {# conversation} other {# conversations}}, {questions, plural, one {# question} other {# questions}}.",
+    "readIt": "read it",
+    "anonymous": "no name given",
+    "privateHits": "asked about something only you can read · {n}×",
+    "eventLabel": "card action",
+    "theyAsked": "they asked",
+    "pageAnswered": "your page answered",
+    "used": {
+      "output": "used your pages",
+      "wiki": "used your note",
+      "subjectivity": "used your view",
+      "writing": "used your essay"
+    },
+    "noNote": "No note was used for this answer. <link>write one</link> so it can answer from your words next time."
+  },
+  "requestWords": {
+    "mailHint": "Mail isn’t connected, so the page can’t send a code for you. You can still reply from your own mail, or close a request.",
+    "connectMail": "connect mail",
+    "filter": {
+      "open": "waiting",
+      "replied": "answered",
+      "closed": "closed",
+      "all": "all"
+    },
+    "count": {
+      "open": "{n} waiting",
+      "replied": "{n} answered",
+      "closed": "{n} closed",
+      "all": "{n} in all"
+    },
+    "empty": {
+      "open": "Nobody is waiting for a code. When someone asks from your page, they appear here.",
+      "replied": "No answered requests yet.",
+      "closed": "No closed requests.",
+      "all": "Nobody has asked for a code yet. The “ask for a code” link on your page sends requests here."
+    },
+    "issued": "Sent. Their code is {code} — it works for one person, 180 days. You'll find it under who can ask.",
+    "mailFailed": "the mail bounced — copy the code from who can ask",
+    "closedLine": "Closed. They were not sent a code.",
+    "replyInMail": "reply in your mail app",
+    "closeBody": "They are not sent a code, and the request leaves this list for good. You can still write to them from your mail app.",
+    "closeConfirm": "close it",
+    "closedToast": "Request closed",
+    "sendCode": "send a code",
+    "connectMailToSend": "connect mail to send it"
+  },
+  "shellState": {
+    "loading": "loading admin…",
+    "unauthed": "redirecting to /login…",
+    "unreachable": "couldn’t reach the server — your session is fine, the instance is not answering. Signing in again will not help; retry once it is back."
+  },
+  "sparkline": {
+    "label": "trend chart"
+  },
+  "blockSettings": {
+    "none": "This block has no settings."
+  },
+  "supplierTiles": {
+    "calendar": {
+      "name": "Calendar",
+      "blurb": "offers booking slots when a conversation gets serious."
+    },
+    "mail": {
+      "name": "Mail service",
+      "blurb": "sends through a mail service (Mailgun, SendGrid): confirmations and follow-ups in your name."
+    }
+  },
+  "editor": {
+    "slashMenu": "insert a block"
+  },
   "handle": {
     "enterNew": "neuen Handle eingeben",
     "rule": "2–64 Zeichen · a–z 0–9 Bindestrich",
@@ -9,6 +164,7 @@
     "instanceLabel": "instanz ·",
     "uptimeLabel": "betriebszeit ·",
     "groupPrefix": "──",
+    "advanced": "Erweitert · {n}",
     "closeNav": "schließen Sie die bereichsliste"
   },
   "topBar": {
@@ -16,14 +172,16 @@
     "admin": "admin",
     "live": "live",
     "notAnswering": "antwortet nicht",
-    "viewPublic": "öffentlich anzeigen ↗",
+    "viewPublic": "öffentlich anzeigen",
     "signOut": "abmelden",
     "signOutConfirmTitle": "Abmelden?",
     "signOutConfirmBody": "Du musst dich erneut anmelden, um wieder ins Admin zu gelangen.",
     "signOutConfirmCancel": "abbrechen",
     "navOpen": "bereiche",
     "navClose": "schließen",
-    "versionLabel": "version ·"
+    "versionLabel": "version ·",
+    "skipToContent": "skip to content",
+    "darkMode": "dark mode"
   },
   "pulse": {
     "title": "corpus-puls",
@@ -38,7 +196,23 @@
     "loadingMore": "lädt…"
   },
   "modal": {
-    "close": "schließen ✕"
+    "close": "schließen",
+    "escAgain": "press Esc again to discard what you typed",
+    "closeAgain": "press close again to discard what you typed",
+    "unsaved": "you have unsaved input — keep editing, or discard it",
+    "discard": "discard what you typed"
+  },
+  "toast": {
+    "region": "notifications",
+    "close": "close",
+    "actionsAvailable": "Actions available.",
+    "kindError": "err",
+    "kindSuccess": "ok",
+    "kindInfo": "· note"
+  },
+  "helpTip": {
+    "about": "about {term}",
+    "help": "help"
   },
   "qr": {
     "fallback": "qr…"
@@ -49,16 +223,13 @@
   },
   "application": {
     "idLabel": "anwendung · {id}",
-    "close": "schließen ✕",
     "closeAction": "schließen",
     "timeline": "zeitstrahl",
     "contact": "kontakt",
-    "pingInChat": "ping in chat ↗",
     "privateNotes": "private notizen",
     "resumeSnapshot": "lebenslauf gesendet · snapshot",
     "resume": "lebenslauf",
     "tailoredFor": "zugeschnitten für {company} · {role}",
-    "viewFull": "vollständig anzeigen ↗",
     "downloadPdf": "pdf herunterladen",
     "status": "status",
     "sentMeta": "gesendet {sentAt} · {method}",
@@ -68,31 +239,27 @@
   "supplierAdd": {
     "catalogCount": "supplier hinzufügen · {n} im katalog",
     "tagline": "Erweitern Sie die corpus-oberfläche.",
-    "close": "schließen ✕",
     "installed": "installiert",
-    "builtIn": "integriert"
+    "builtIn": "integriert",
+    "ownService": "Not in the list? Connect any service from its API description"
   },
   "supplierConfig": {
     "oauthHint": "öffnet provider oauth in einem neuen tab",
-    "choose": "auswählen…",
-    "backToCatalog": "← zurück zum katalog",
-    "connect": "verbinden →"
+    "choose": "auswählen…"
   },
   "supplierCard": {
-    "credsStored": "Anmeldedaten für diesen Supplier werden gespeichert. Sie werden nie wieder angezeigt — lassen Sie die Felder leer um sie zu behalten oder geben Sie neue ein um sie zu ersetzen.",
+    "credsStored": "Credentials are saved for this service. They are never shown again — leave the fields blank to keep them, or type new ones to replace them.",
     "scopeShortfall": "Verbunden, aber dieser Grant kann nicht alles tun, was gefragt wird — Aktionen, die {scopes} benötigen, werden nicht ausgeführt. Aktivieren Sie oben und verbinden Sie sich erneut."
   },
   "supplierCred": {
     "authentication": "authentifizierung",
     "apiKeyHint": "Gesendet im {where} als <code>{name}</code>.",
     "discoveryHint": "Erkennung: <code>{url}</code>",
-    "needsDance": "Dieses Schema benötigt einen Autorisierungsschritt. Montieren Sie zuerst den Supplier — die Connect-Schaltfläche existiert auf seiner Karte.",
+    "needsDance": "This scheme needs an authorization step. Assemble the service first — the Connect button lives on its card.",
     "scopes": "bereiche"
   },
-  "protocolSupplier": {
-    "testConnection": "Verbindung testen →"
-  },
   "specIngest": {
+    "specRequired": "Paste an API description first, or fetch one from a link.",
     "heading": "fügen Sie eine openapi-Spezifikation ein",
     "blurb": "Jede OpenAPI 3.0-Spezifikation (JSON oder YAML). Wir leiten das Credential-Formular + den Seam davon ab.",
     "useThisSpec": "diese spezifikation überprüfen",
@@ -101,21 +268,23 @@
     "bindingHint": "JSONata (YAML) Kartierung dieser API's Operationen auf einen Seam-Vertrag, damit der Agent sie als Kalender, Mailer usw. verwenden kann. Lassen Sie es leer um stattdessen die Raw-Operationen freizulegen.",
     "orFetchFromUrl": "…oder von einer URL abrufen",
     "fetch": "abrufen",
-    "candidate": "supplier-kandidat",
+    "candidate": "service candidate",
     "baseUrlLabel": "basis-url — nur wenn die spezifikation keine server deklariert",
-    "assemble": "supplier zusammenstellen →",
+    "assemble": "assemble service",
     "exposeLabel": "Erlauben Sie dem AI eines Besuchers diese Operationen direkt aufzurufen. Jede Operation in der Spezifikation wird ein Tool, das es verwenden kann, vorbehaltlich Pro-Code-Gewährungen. Schalten Sie dies aus, wenn Sie eine Bindung versorgten.",
-    "needsBindingOrExpose": "Dies würde einen Supplier zusammenstellen, den nichts aufrufen kann. Versorgten Sie eine Bindung um einen Seam zu füllen, oder aktivieren Sie das Kontrollkästchen oben um die Operationen dem AI eines Besuchers freizulegen."
+    "needsBindingOrExpose": "This would assemble a service nothing can call. Supply a binding to fill a seam, or tick the box above to open the operations to a visitor's AI."
   },
   "composer": {
+    "stillLoading": "still loading…",
+    "confirmEach": "tick each change first, then send",
     "save": "speichern",
-    "previewPdf": "PDF-Vorschau ↗",
+    "previewPdf": "PDF-Vorschau",
     "discardTitle": "Änderungen verwerfen?",
     "discardBody": "Es gibt ungespeicherte Änderungen — beim Verlassen gehen sie verloren.",
     "discardLeave": "verwerfen + verlassen",
-    "backToDrafts": "← entwürfe",
+    "backToDrafts": "entwürfe",
     "regenerate": "regenerieren ⌖",
-    "send": "senden →",
+    "send": "senden",
     "match": "treffer",
     "matchOutOf": "/ 100",
     "matchTitle": "treffer gegen die jobbeschreibung",
@@ -126,14 +295,14 @@
     "freezeAndSend": "einfrieren + senden",
     "confirmTitle": "Diesen Entwurf an {company} senden?",
     "confirmBody": "Das Senden wird den Lebenslauf + Anschreiben-Snapshot einfrieren, das endgültige PDF rendern (mit QR) und eine Anwendungszeile schreiben. Der automatisch ausgegebene AccessCode wird 180 Tage, 10 Sitzungen, 50 Züge sein.",
-    "keepEditing": "← weiter bearbeiten",
+    "keepEditing": "weiter bearbeiten",
     "findingsHead": "weicht von deiner Vorlage ab — bestätige jede Abweichung",
     "findingMaster": "Vorlage: {value}",
     "findingDraft": "dieser Entwurf: {value}"
   },
   "codeModal": {
     "cancel": "abbrechen",
-    "addQuestion": "＋ hinzufügen",
+    "addQuestion": "+ hinzufügen",
     "promptNone": "— keine —",
     "roleDefault": "— standard —",
     "providerTitle": "provider",
@@ -141,12 +310,27 @@
     "providerInherit": "— erben (rolle, dann instanz-standard) —"
   },
   "codeQr": {
+    "kicker": "scan / share",
     "copyLink": "link kopieren",
-    "printQr": "qr drucken ↗",
+    "printQr": "qr drucken",
     "roleLabel": "rolle ·",
     "statusLine": "status · {status}"
   },
+  "picker": {
+    "find": "find"
+  },
+  "modelLoader": {
+    "placeholder": "type a model id, or press load models",
+    "noKey": "enter your API key first",
+    "load": "load models",
+    "reload": "reload models"
+  },
   "visitorPreview": {
+    "kicker": "visitor preview · code {code}",
+    "openSession": "open test session",
+    "questionLabel": "your question",
+    "questionPlaceholder": "ask your AI a question…",
+    "send": "send",
     "ownerAiReady": "eigentümer-ki · bereit",
     "welcome": "Willkommen. Sie sind auf <accent>{label}</accent> gekommen. Bevor wir anfangen — sind Sie das oder jemand neues?",
     "suggestedQuestions": "vorgeschlagene fragen",
@@ -156,13 +340,11 @@
     "testThisCode": "testen Sie diesen code"
   },
   "dashboard": {
-    "corpusActive": "↑ {added} neu in 14d",
     "corpusQuiet": "nichts neu in 14d",
     "entriesTotal": "einträge · gesamt",
     "daysAgo14": "neu pro tag · 14d ago",
     "today": "heute",
-    "viewAll": "alle anzeigen →",
-    "all": "alle →",
+    "all": "alle",
     "inPool": "im pool",
     "applications": "anwendungen",
     "newestInPool": "neueste im pool",
@@ -173,18 +355,75 @@
     "nothingFetched": "quellen sind registriert — nichts abgerufen in letzter zeit",
     "nothingFetchedHint": "bitten Sie Claude jobs.fetch_new auszuführen; ergebnisse landen in /admin/listings für einen tag",
     "recentError": "Konnte neueste Besucher nicht laden. Neu laden und erneut versuchen.",
-    "noConversations": "noch keine unterhaltungen — besucher erscheinen hier, sobald sie zu sprechen beginnen",
+    "noConversations": "Noch hat niemand gefragt. Gespräche erscheinen hier, sobald sie stattfinden.",
     "visitorMeta": "{label} · {turns, plural, one {# zug} other {# züge}} · {last}",
     "privHits": "{n} priv",
-    "nothingPending": "Nichts ausstehend — corpus ist aktuell.",
-    "review": "überprüfen →",
+    "nothingPending": "Nichts wartet auf dich.",
+    "review": "überprüfen",
     "kicker": "Übersicht",
     "loadingCount": "lädt…",
     "lastRefresh": "letzte Aktualisierung · jetzt",
     "pulseTitle": "Korpus-Puls · 14 T",
     "jobsTitle": "Jobs · aktive Schleife",
     "recentTitle": "letzte Besucher",
-    "needsTitle": "braucht dich",
+    "needsTitle": "wartet auf dich",
+    "today": {
+      "kicker": "heute",
+      "headSteps": "{n, plural, one {Noch ein Schritt, bis dich jemand fragen kann.} other {Noch # Schritte, bis dich jemand fragen kann.}}",
+      "headOpen": "{n, plural, =0 {Jeder mit dem Link kann fragen. Bisher hat es niemand getan.} one {Jeder mit dem Link kann fragen. Bisher ein Gespräch.} other {Jeder mit dem Link kann fragen. Bisher # Gespräche.}}",
+      "headCodes": "{n, plural, =0 {Wer einen Code hat, kann fragen. Bisher hat es niemand getan.} one {Wer einen Code hat, kann fragen. Bisher ein Gespräch.} other {Wer einen Code hat, kann fragen. Bisher # Gespräche.}}",
+      "claudeHint": "Lieber reden als tippen? Verbinde Claude und sag ihm, was es speichern soll. Die Seite funktioniert auch ohne.",
+      "claudeCta": "Claude verbinden",
+      "state": { "done": "erledigt", "now": "jetzt", "later": "danach" },
+      "steps": {
+        "ai": {
+          "title": "Gib deiner Seite eine KI, die antwortet",
+          "todo": "Füge einen Schlüssel von einem KI-Anbieter ein. Das dauert etwa drei Minuten.",
+          "done": "Sie kann antworten.",
+          "cta": "einrichten"
+        },
+        "written": {
+          "title": "Schreib eine Sache über dich",
+          "todo": "Was du machst, woran du arbeitest. Deine Seite antwortet aus dem, was du schreibst.",
+          "done": "{notes, plural, one {Bisher eine Notiz.} other {Bisher # Notizen.}}",
+          "cta": "Notiz schreiben"
+        },
+        "shared": {
+          "title": "Lass jemanden herein",
+          "todo": "Öffne die Seite für alle oder gib einer Person einen Code.",
+          "done": "{codes, plural, =0 {Jeder mit dem Link kann fragen.} one {Ein Code ist vergeben.} other {# Codes sind vergeben.}}",
+          "cta": "wählen, wer fragen darf"
+        }
+      },
+      "reach": {
+        "publicLabel": "Leute ohne Code",
+        "public": {
+          "open": {
+            "state": "können jetzt fragen",
+            "why": "{n, plural, =0 {Noch ist keine Notiz öffentlich, also lautet jede Antwort „dazu steht nichts in meinen Notizen“.} one {Sie lesen die eine Notiz, die du öffentlich gemacht hast.} other {Sie lesen die # Notizen, die du öffentlich gemacht hast.}}",
+            "cta": "wer fragen darf"
+          },
+          "spent": {
+            "state": "freie Fragen sind aufgebraucht",
+            "why": "Das Kontingent für Besucher ohne Code ist leer. Bis es sich auffüllt, können sie einen eigenen Schlüssel mitbringen.",
+            "cta": "Kontingent ansehen"
+          },
+          "closed": {
+            "state": "können nicht fragen",
+            "why": "Dem öffentlichen Besucher ist keine KI zugewiesen, deshalb schickt die Seite ihn zum Code-Feld.",
+            "cta": "für alle öffnen"
+          }
+        },
+        "codesLabel": "Leute mit Code",
+        "codesState": "{n, plural, =0 {keine Codes vergeben} one {ein Code funktioniert} other {# Codes funktionieren}}",
+        "codesWhy": "Mit einem Code liest man mehr als die Öffentlichkeit.",
+        "codesCta": "Codes ansehen",
+        "notesLabel": "woraus deine Seite antwortet",
+        "notesState": "{n, plural, one {eine Notiz} other {# Notizen}}",
+        "notesWhy": "{n, plural, =0 {Keine davon ist öffentlich.} one {Eine davon ist öffentlich.} other {# davon sind öffentlich.}}",
+        "notesCta": "Notizen ansehen"
+      }
+    },
     "kpi": {
       "entries": "Einträge",
       "unprocessed": "unverarbeitet",
@@ -193,20 +432,20 @@
       "entriesSub": "roh + wiki + Ausgabe",
       "unprocessedSub": "zu prüfen",
       "requestsSub": "vom Gate",
-      "trendTotal": "↑ {n} gesamt",
-      "trendGrowing": "↑ wachsend",
-      "trendInFlow": "↓ im Fluss",
+      "trendTotal": "{n} gesamt",
+      "trendGrowing": "wachsend",
+      "trendInFlow": "im Fluss",
       "trendActive": "{n} aktiv",
-      "trendNew": "↑ {n} neu",
+      "trendNew": "{n} neu",
       "trendZero": "bei null"
     },
     "needs": {
       "aiLabel": "kein nutzbarer KI-Anbieter",
-      "aiSub": "Besucher werden abgewiesen — hinterlege einen Schlüssel unter api · mcp",
+      "aiSub": "Besucher werden abgewiesen, bis sie einen Schlüssel hat",
       "requestsLabel": "{n, plural, one {# Zugangsanfrage} other {# Zugangsanfragen}}",
       "requestsSub": "Besucher warten auf einen Code",
-      "rawLabel": "{n, plural, one {# roher Eintrag unverarbeitet} other {# rohe Einträge unverarbeitet}}",
-      "rawSub": "hochstufen, bearbeiten oder reifen lassen",
+      "rawLabel": "{n, plural, one {# Sache in deinem Eingang} other {# Sachen in deinem Eingang}}",
+      "rawSub": "mach Notizen daraus oder lass sie liegen; den Eingang liest sonst niemand",
       "draftsLabel": "Lebenslauf-Entwürfe ausstehend",
       "draftsSub": "KI-generiert · wartet auf deine Prüfung"
     }
@@ -259,11 +498,13 @@
     "recoveryLabel": "Wiederherstellungssatz",
     "generate": "erzeugen",
     "recoverySent": "Wiederherstellungssatz gesendet",
-    "recoveryError": "Wiederherstellungssatz konnte nicht gesendet werden — richte zuerst einen ausgehenden Kanal ein und verifiziere ihn",
+    "recoveryError": "Couldn't send the recovery phrase. Check your email service under services, then try again.",
     "recoveryDetailReady": "noch nicht gesetzt",
     "recoveryDetailNeedsMail": "benötigt verifizierte E-Mail",
     "recoveryNoteReady": "Erzeugt einen Wiederherstellungssatz und schickt ihn dir per E-Mail. Einmalig — er wird verbraucht, sobald du dich damit anmeldest.",
-    "recoveryNoteNeedsMail": "Verifiziere zuerst die E-Mail (SMTP) unter Suppliers — der Wiederherstellungssatz wird dir per E-Mail zugesandt."
+    "recoveryNoteNeedsMail": "Verify email (SMTP) under services first — the recovery phrase is sent to you by email.",
+    "newEmailLabel": "new email",
+    "confirmEmailLabel": "new email, again"
   },
   "tasks": {
     "kicker": "Einstellungen · Aufgaben",
@@ -314,10 +555,16 @@
     "requeue": "erneut einreihen"
   },
   "notify": {
+    "cancel": "cancel",
+    "needEvent": "Choose what happens first.",
+    "unlinkTitle": "Unlink {platform}?",
+    "unlinkBody": "Alerts stop going to this chat. To get them there again, link it again with a new line.",
+    "deleteRuleTitle": "Delete this alert?",
+    "deleteRuleBody": "You will no longer hear about “{watches}” at {to}. This cannot be undone; to stop it for a while, switch it off instead.",
     "kicker": "Integrationen · Benachrichtigungen",
     "intro": "Erfahre, wenn etwas passiert: Jemand beginnt ein Gespräch mit einem deiner Codes, die Daten einer Microsite ändern sich. Eine Regel wählt das Ereignis, grenzt es auf Wunsch ein und schickt eine Karte per E-Mail, an einen Webhook oder in deinen eigenen Telegram-Chat — mit einem Link, um ein Gespräch live zu verfolgen.",
     "chatsHeading": "deine Chats",
-    "chatsHelp": "Verknüpfe deinen eigenen Telegram-Chat einmal: Drück den Knopf und schick die Zeile unten an deinen Bot (der Telegram-Anbieter muss verbunden sein). Der Code gilt 30 Minuten.",
+    "chatsHelp": "Link your own Telegram once: press the button, then send the line that appears to your bot. The line works for 30 minutes. (Telegram must be connected under services first.)",
     "linked": "verknüpft",
     "waiting": "wartet auf den Code",
     "unlink": "Trennen",
@@ -339,15 +586,41 @@
     "save": "Regel hinzufügen",
     "keeps": "nur {value}",
     "firstOnlyShort": "nur beim ersten Mal",
+    "sendsTo": "sends to",
     "disable": "Ausschalten",
     "enable": "Einschalten",
     "delete": "Entfernen"
   },
   "webhooks": {
+    "urlRequired": "Enter the endpoint URL first.",
     "kicker": "Integrationen · Webhooks",
     "intro": "Andere Websites erfahren, wenn sich hier etwas ändert. Jeder Endpunkt erhält eine kurze signierte Nachricht (was sich wo geändert hat), nie den Inhalt selbst; der Empfänger liest den Rest über die API, die er ohnehin nutzt. Eine fehlgeschlagene Zustellung wird bis zu fünf Tage lang automatisch wiederholt.",
     "url": "Endpunkt-URL",
     "eventTypes": "Ereignisse",
+    "groups": {
+      "access_request": "access requests",
+      "api_key": "API keys",
+      "application": "applications",
+      "block": "blocks",
+      "booking": "bookings",
+      "code": "codes",
+      "conversation": "conversations",
+      "corpus": "notes",
+      "gas": "AI fuel",
+      "ghost": "suggested questions",
+      "instance": "this instance",
+      "ip_ban": "blocked addresses",
+      "jobs": "job search",
+      "microsite": "microsites",
+      "owner": "your account",
+      "page": "pages",
+      "post": "posts",
+      "retention": "kept copies",
+      "supplier": "services",
+      "vault": "vault sync",
+      "webhook": "webhooks",
+      "writing": "essays"
+    },
     "create": "Endpunkt hinzufügen",
     "secretLabel": "Signaturschlüssel",
     "secretOnce": "Jetzt kopieren: Er wird nur dieses eine Mal angezeigt. Der Empfänger prüft damit, dass eine Zustellung wirklich von dieser Instanz kommt.",
@@ -373,6 +646,21 @@
     "openJob": "Job-Details"
   },
   "monitor": {
+    "headlineNone": "Nobody has opened your page in the last {span}.",
+    "headlineSome": "Over the last {span}: {visits, plural, one {# visit} other {# visits}}, {views, plural, one {# page opened} other {# pages opened}}.",
+    "surface": {
+      "index": "your page",
+      "gate": "the code box",
+      "reader": "a note",
+      "writings": "an essay"
+    },
+    "kind": {
+      "code_submit": "entered a code",
+      "scroll": "scrolled",
+      "read": "read to the end",
+      "ask": "asked a question"
+    },
+    "stillLoading": "still loading…",
     "collection": "Traffic-Erfassung",
     "collectionOn": "Ein — neue Besuche werden aufgezeichnet.",
     "collectionOff": "Aus — nichts Neues wird aufgezeichnet.",
@@ -424,7 +712,8 @@
     "labelReason": "grund",
     "placeholderNote": "optionale notiz",
     "banned": "IP gesperrt",
-    "unbanned": "IP entsperrt"
+    "unbanned": "IP entsperrt",
+    "undo": "undo"
   },
   "system": {
     "checkForUpdates": "auf updates prüfen",
@@ -467,6 +756,7 @@
     "cluster": "cluster · eigene container",
     "clusterEmpty": "keine cluster-daten — docker-socket nicht eingebunden",
     "backgroundJobs": "hintergrund-jobs",
+    "noJobs": "no scheduled jobs",
     "sessions": "aktive sitzungen",
     "sessionsCurrent": "dieses gerät",
     "sessionsRevoke": "widerrufen",
@@ -519,5 +809,10 @@
     "secretStored": "Ein geheimer Schlüssel ist gespeichert. Er wird nicht wieder angezeigt — Feld leer lassen behält ihn, ein neuer ersetzt ihn.",
     "save": "Speichern",
     "saved": "Gespeichert — gilt ab sofort."
+  },
+  "confirmDelete": {
+    "aria": "{action} {name}",
+    "ask": "This can't be undone.",
+    "keep": "keep"
   }
 }

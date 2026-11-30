@@ -13,17 +13,20 @@ import { SelectField } from '@/components/atoms/SelectField';
 import { useProviders, type ProviderView } from '@/lib/admin/use-providers';
 
 export function ProviderSelect({
-  value, onChange, inheritLabel, testid,
+  value, onChange, inheritLabel, testid, labelledBy,
 }: {
   value: string;
   onChange: (v: string) => void;
   inheritLabel: string;
   testid: string;
+  // labelledBy —— the id of the visible heading that names the <select>.
+  labelledBy?: string;
 }) {
   const hook = useProviders();
   return (
     <SelectField
       className="w-full"
+      aria-labelledby={labelledBy}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       testid={testid}

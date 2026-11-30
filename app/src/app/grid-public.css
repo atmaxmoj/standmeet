@@ -1,0 +1,164 @@
+/* Section-specific classes for the public group, on the window grid and the type scale. */
+
+/* A block narrower than its container, cut at a column's right edge: N tracks of the page grid.
+   Use where a form or a paragraph must not run the container's full width. */
+.sm-w-4 { max-width: calc(4 * var(--grid-col) + 3 * var(--grid-gutter)); }
+.sm-w-5 { max-width: calc(5 * var(--grid-col) + 4 * var(--grid-gutter)); }
+.sm-w-6 { max-width: calc(6 * var(--grid-col) + 5 * var(--grid-gutter)); }
+.sm-w-7 { max-width: calc(7 * var(--grid-col) + 6 * var(--grid-gutter)); }
+/* A phone has six columns: a block of 4–7 window columns takes the full width (it used to stop
+   one column short, at 312 of 374). */
+@media (max-width: 639px) {
+  .sm-w-4, .sm-w-5, .sm-w-6, .sm-w-7 { max-width: none; }
+}
+
+/* Identity picker (VisitorNamePicker). The name, the email and both buttons shared one line, so on
+   a phone each field was a few letters wide and the email placeholder was cut on a desktop too.
+   Each field takes its own line; the buttons take the last. Spacing on the 4/8/12/16/24 steps. */
+.sm-visitor-name-head, .sm-visitor-name-body { padding: 24px; }
+.sm-visitor-name-greeting, .sm-visitor-name-h1 { margin-top: 8px; }
+.sm-visitor-name-blurb { margin-bottom: 16px; }
+.sm-visitor-name-going { margin-top: 16px; }
+/* Session strip: its words start on column 1 and end on column 12 like every other bar (it was 24
+   in from the window). On a phone the right group wraps, and a separator left alone at the start
+   of a line reads as a stray dot, so the group's separators go. */
+.sm-session-strip { padding: 8px max(var(--grid-margin), calc((100vw - var(--grid-w)) / 2)); }
+.sm-session-strip-right { gap: 16px; }
+@media (max-width: 639px) {
+  .sm-session-strip-right > .sm-session-strip-sep,
+  .sm-session-strip-left > .sm-session-strip-sep { display: none; }
+}
+/* Visitor pages: an in-page jump (#heading, a toc link, focus moving by Tab) must not land a target
+   under the sticky session strip at the top or under the composer dock at the bottom. Each padding
+   applies only while its bar is on the page. The strip is ~32px tall (two rows, ~56px, on a phone);
+   the composer with its starters is ~150px. */
+html:has(.sm-session-strip) { scroll-padding-top: 48px; }
+@media (max-width: 639px) { html:has(.sm-session-strip) { scroll-padding-top: 64px; } }
+html:has(.smc-composer) { scroll-padding-bottom: 160px; }
+/* The docked consent sheet (and the reader's chat bar it stacks on): ConsentBanner publishes its
+   height as --sm-consent-h, ReaderChat the bar's as --sm-dock-h. A control reached by Tab scrolls
+   clear of both (MWG form-factor-adaptation, WCAG 2.4.11). In the chat room the sheet sits in the
+   composer's block, which the 160px above already clears. */
+html:has(.sm-consent-docked) { scroll-padding-bottom: calc(var(--sm-consent-h, 0px) + var(--sm-dock-h, 0px)); }
+html:has(.smc-composer):has(.sm-consent-docked) {
+  scroll-padding-bottom: calc(160px + var(--sm-consent-h, 0px));
+}
+/* /wiki scrolls its own <main>, not the page, so the scroller needs the same padding. */
+html:has(.sm-consent-docked) .sm-wiki-scroll {
+  scroll-padding-bottom: calc(var(--sm-consent-h, 0px) + var(--sm-dock-h, 0px));
+}
+
+.sm-visitor-name-form { flex-wrap: wrap; row-gap: 12px; }
+/* The picker's ways forward (code full, code ended): the one that restores the conversation first. */
+.sm-visitor-name-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.sm-visitor-name-body > .sm-visitor-name-h1 { margin-top: 0; margin-bottom: 8px; }
+.sm-visitor-name-input { flex: 1 1 calc(100% - 2rem); }
+.sm-visitor-name-form { column-gap: 12px; }
+/* The "›" hangs in the card's 24px padding (12px glyph box + 12px gap), so the field's underline
+   starts on the same line as the buttons under it, not 18px in. */
+.sm-visitor-name-prompt { width: 12px; margin-inline-start: -24px; text-align: right; }
+/* The picker is a native modal <dialog> (VisitorNamePicker's PickerDialog): the scrim is its
+   ::backdrop; the card keeps its look (sm-atoms .sm-visitor-name-card). */
+dialog.sm-visitor-name-card {
+  /* Top-anchored like .sm-modal: content that grows must not move START / SKIP. */
+  padding: 0; color: var(--color-ink); margin: 7.5vh auto auto;
+  /* The height left under the 7.5vh top margin, less 16px at the bottom, so a full card scrolls
+     inside the dialog instead of running off the viewport. */
+  max-width: min(580px, calc(100vw - 32px)); max-height: calc(100dvh - 7.5vh - 16px);
+}
+dialog.sm-visitor-name-card:modal { overscroll-behavior: contain; }
+dialog.sm-visitor-name-card::backdrop {
+  background: var(--sm-scrim); overflow: hidden; overscroll-behavior: contain;
+}
+/* B2: card, then a boxed form, then the field read as three frames. The form is no box; the
+   field is an underline (focus: the 2px ink underline of .sm-underline-field). */
+.sm-visitor-name-form { border: none; padding: 0; }
+.sm-visitor-name-input { border-bottom: 1px solid var(--color-muted); padding: 8px 0; }
+/* The shared-code rules, folded: a quiet mono summary under the field. */
+.sm-visitor-name-more { margin-top: 16px; }
+.sm-visitor-name-more > summary {
+  cursor: pointer; min-height: 44px; display: flex; align-items: center;
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-ink); gap: 8px;
+}
+/* The marker is sm-g-more on the summary's words (▸ / ▾ from [open]); the native one is hidden globally. */
+.sm-visitor-name-more > .sm-visitor-name-note { margin-top: 4px; }
+
+/* BYOAI "advanced": endpoint + model folded; the summary shows the model in use. */
+.sm-byoai-advanced > summary {
+  cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  font-family: var(--font-mono); font-size: var(--text-meta); letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-ink);
+}
+/* "advanced" starts on the column line like the labels above it; its ▸ / ▾ is sm-g-more after the
+   words, inside the column (no hang into the gutter). */
+.sm-byoai-advanced-value { color: var(--color-muted); text-transform: none; letter-spacing: 0.02em; }
+
+/* Underline fields (gate, picker, request, BYOAI). The global 2px outline + 2px offset drew a box
+   around a field that is only a line ("double frame"). The replacement focus ring is the line
+   itself at 2px ink (>= 3:1 on paper): different from the error state, which is a vermillion line.
+   .sm-underline-field: the input draws its own underline.
+   .sm-underline-wrap + .sm-underline-bare: a label draws the underline round a bare input. */
+.sm-underline-field:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-ink);
+  box-shadow: 0 1px 0 0 var(--color-ink);
+}
+.sm-underline-wrap:focus-within {
+  border-bottom-color: var(--color-ink);
+  box-shadow: 0 1px 0 0 var(--color-ink);
+}
+.sm-underline-bare:focus-visible { outline: none; }
+/* SecretInput's eye: a 24px (44px under a coarse pointer, .sm-hit) target, centred on the field's
+   height instead of pinned 0.45rem off its bottom, and the field's text stops short of it. */
+.sm-secret > .sm-secret-eye { bottom: auto; top: 50%; transform: translateY(-50%); }
+@media (pointer: coarse) { .sm-secret > input { padding-right: 48px; } }
+/* The reader's follow-up row (AskAboutThis): ruled above and below; focus thickens the bottom. */
+.sm-ask-row:focus-within { box-shadow: 0 1px 0 0 var(--color-ink); }
+/* Forced colours drop box-shadow: the three rings above would vanish. An outline in the system ink
+   stands in (same selectors, so it outranks their `outline: none`). */
+@media (forced-colors: active) {
+  .sm-underline-field:focus-visible, .sm-underline-wrap:focus-within, .sm-ask-row:focus-within {
+    outline: 2px solid CanvasText; outline-offset: 2px;
+  }
+}
+/* Consent already given or declined (layout.tsx boot script sets the class before paint): the
+   server-rendered banner never shows, so the page does not jump when hydration removes it. */
+html.sm-consented [data-testid="consent-banner"] { display: none; }
+/* The consent sheet (ConsentBanner place="docked"), in one place on every public page: the bottom of
+   the window. Each page renders it last in its flow and it sticks to the bottom while the page
+   scrolls, so it covers nothing: at the end of the page it sits in its own space after the last
+   line (the home's bottom padding is the sheet itself). In the chat room it sits in the composer's
+   column, right above the composer. On /wiki it stacks above the reader's fixed chat bar, whose
+   height ReaderChat publishes as --sm-dock-h (0 elsewhere; from 1700px the chat is a rail, not a
+   bar). It bleeds to the window's edges, so its words and buttons still sit on the page grid. */
+.sm-consent-docked {
+  width: 100vw; margin-inline: calc(50% - 50vw);
+  position: sticky; bottom: var(--sm-dock-h, 0px); z-index: var(--z-dock);
+}
+@media (min-width: 1700px) { .sm-consent-docked { bottom: 0; } }
+/* The two consent answers: a gutter apart, each at least two columns and the gutter between, so
+   on a phone (row starts on column 1) and wide (row ends on column 12) both buttons sit on lines.
+   The `.sm-hit` compound outranks the coarse `.sm-hit { min-width: 44px }` that globals.css loads later. */
+.sm-consent-answers { display: flex; align-items: center; column-gap: var(--grid-gutter); flex-shrink: 0; }
+.sm-consent-answers > .sm-hit { min-width: calc(2 * var(--grid-col) + var(--grid-gutter)); justify-content: center; }
+/* Phone: the answers sit under the sentence on the full six columns, three each, so a word wider
+   than two columns (320px) still ends on a line. */
+@media (max-width: 639px) { .sm-consent-answers > .sm-hit { flex: 1 1 0; } }
+/* Native validation failed after the visitor touched the field (or pressed send). */
+.sm-underline-field:user-invalid { border-bottom-color: var(--color-accent); }
+/* A status line between a form's fields and its submit: one line is always reserved, so the submit
+   does not move when an error appears. Same class name and rule as the admin copy in sm-atoms.css
+   (round 15 C4/D4); this public copy covers pages that do not load it. */
+.sm-status-line { min-height: 1lh; }
+/* The same, for a status whose longest message runs to two lines (login, the gate's code slot). */
+.sm-status-line-2 { min-height: 2lh; }
+/* The gate's BYOAI ready row on a phone: the hint takes the whole row and keeps two lines, so the
+   two-line fill hint and the one-line ready line leave the submit (its own row below) in place. */
+@media (max-width: 639px) {
+  .sm-ready-slot { flex-basis: 100%; min-height: 2lh; }
+}
+/* A one-cell grid: every child sits in the same cell, so the slot is always the tallest child's
+   height. Pair it with `invisible` (visibility: hidden) on the child not in use, never unmount it. */
+.sm-slot { display: grid; }
+.sm-slot > * { grid-area: 1 / 1; }

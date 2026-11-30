@@ -18,12 +18,19 @@
     "entry": "entrada",
     "piece": "pieza",
     "context": "contexto: \"{title}\"",
-    "ask": "preguntar ↵"
+    "ask": "preguntar",
+    "starterTakeaway": "What's the practical takeaway from “{title}”?",
+    "starterShowsUp": "Where does this show up in {owner}'s current work?",
+    "starterChanged": "Has {owner} changed their mind on any of this?",
+    "starterRelates": "How does this relate to {owner}'s current work?",
+    "codeToAsk": "enter a code to ask",
+    "placeholder": "follow-up question about “{title}”…",
+    "inputLabel": "a follow-up question about “{title}”"
   },
   "chatRoom": {
     "brand": "standmeet",
     "live": "vivo",
-    "fullPage": "página completa →",
+    "fullPage": "página completa",
     "ready": "ia de {handle} · lista",
     "codedWelcome": "{greeting}. Soy una IA anclada en el corpus curado de {handle}. Ha venido en el segmento <accent>{codeLabel}</accent>.",
     "codedRedaction": "Los temas privados fuera del alcance de este código se redactan. {handle} lee las transcripciones después.",
@@ -33,27 +40,49 @@
     "byoaiScope": "Trabajo, proyectos, opiniones públicas — juego justo. Los temas privados devuelven una respuesta de 'necesita un código'.",
     "footnote": "<muted>cómo funciona esto</muted> · las respuestas provienen del corpus curado de {handle}. los temas privados devuelven una redacción en lugar de una conjetura.",
     "footnoteCoded": " {handle} lee la transcripción después.",
-    "footnoteByoai": " su clave api nunca abandona el navegador."
+    "footnoteByoai": " su clave api nunca abandona el navegador.",
+    "publicWelcome": "Hi. I answer from what {handle} has written, in their words. You're asking without a code, so I read only what everyone can read.",
+    "publicScope": "Work, projects, what's written in the open — ask away. If {handle} gave you a code, enter it for more.",
+    "footnotePublic": " no code: answers use only the public notes.",
+    "starterPublic1": "What are you working on right now?",
+    "starterPublic2": "What kind of work are you looking for?",
+    "bookTime": "book a time with {who}",
+    "bookAsk": "I'd like to book a time to talk with {who}.",
+    "codedKeep": "Keep the code <accent>{code}</accent> — it brings you back to this conversation, on any device.",
+    "codedGhostHintPhone": "Ask anything. The box shows a question to start — type it, or ask your own.",
+    "greeting": "Hi",
+    "greetingNamed": "Hi, {name}",
+    "starterCoded1": "Walk me through your background.",
+    "starterCoded2": "What did you actually own at your last role?",
+    "starterCoded3": "What’s a take you hold that most peers disagree with?",
+    "starterByoai1": "What are you working on right now?",
+    "starterByoai2": "How do you think about AI replacing engineers?"
   },
   "restrictedDoc": {
     "opening": "abriendo…",
-    "kindOutput": "salida",
+    "kindOutput": "pieza",
     "kindEntry": "entrada",
     "lockedTitle": "Este {kind} requiere un código de acceso",
     "lockedBody": "El propietario ha restringido esta entrada. Ingrese un código de acceso en la puerta para ver el contenido completo.",
     "outOfScopeTitle": "Su código no llega a este",
     "outOfScopeBody": "O se encuentra fuera de lo que cubre su código, o no hay nada en esta dirección — la instancia no dirá cuál. Pregunte a continuación y la IA responderá de lo que pueda leer.",
-    "enterCode": "ingrese código de acceso →",
-    "home": "← inicio"
+    "enterCode": "ingrese código de acceso",
+    "home": "inicio",
+    "backWiki": "notes",
+    "askCode": "ask for a code"
   },
   "sessionStrip": {
     "byoaiMode": "byoai · {provider}",
     "you": "Usted · {visitor}",
     "exit": "sesión de salida",
     "byoaiUnlimited": "pagado por visitante · ilimitado",
-    "names": "nombres",
-    "requestMore": "solicitar más ↗",
-    "turns": "turnos"
+    "names": "personas",
+    "turns": "turnos",
+    "publicScope": "public notes only",
+    "codeShown": "code · {code}",
+    "invited": "invited",
+    "switchNameTitle": "switch name — chat as someone else",
+    "quotaTitle": "questions this code has left"
   },
   "visitorNamePicker": {
     "whosReading": "¿Quién está leyendo?",
@@ -61,8 +90,9 @@
     "prompt": "Una última cosa antes de que comience el chat — el propietario ve esto en su transcripción más tarde. Elige un nombre corto; un identificador está bien.",
     "capacityDefault": "Más de una persona puede usar este código.",
     "capacityNote": "Mantenga el uso del <strong>mismo nombre</strong> y sus chats permanecen agrupados como usted; un <strong>nombre diferente</strong> se lee como una persona nueva e inicia una conversación separada. ¿Pasar el código a otra persona? Haga que lo escaneen y elijan su propio nombre. ¿Prefiere no dar un nombre? <strong>Skip</strong> también toma uno de los nombres del código, como invitado — y volver más tarde comienza de nuevo como nuevo invitado.",
-    "start": "start ↵",
+    "start": "start",
     "skip": "saltar",
+    "ownerFallback": "The owner",
     "starting": "iniciando chat",
     "kicker": "acceso concedido · código {code}",
     "kickerNoCode": "antes de empezar",
@@ -70,6 +100,7 @@
     "defaultGreetingAnon": "Pregúntale lo que quieras a esta IA: responde con la voz del propietario, basada en trabajo real.",
     "capacity": "Hasta {max, plural, one {# persona puede} other {# personas pueden}} usar este código — {count} ya dentro.",
     "namePlaceholder": "tu nombre",
+    "nameRequired": "Type a name to start, or skip and stay a guest.",
     "emailPlaceholder": "correo (opcional, para invitaciones a reuniones)",
     "closedKicker": "este código ya no abre",
     "closed": {
@@ -78,13 +109,27 @@
       "invalid": "Este código no existe — compruébalo con quien te lo dio."
     },
     "closedPublic": "Aún puedes hablar con esta IA como visitante, sobre lo público. Pide un código nuevo para la conversación completa.",
-    "closedContinue": "seguir como visitante ↵"
+    "closedPublicKey": "You can still read what is open to everyone, and ask about it with your own AI key. For more, ask for a code.",
+    "closedPublicCode": "You can still read what is open to everyone. To ask, you need a code.",
+    "closedContinue": "seguir como visitante",
+    "fullBody": "{handle} set how many people can use it. Ask for a code of your own, or read what is open to everyone meanwhile.",
+    "fullAsk": "ask for a code",
+    "fullRead": "read what's open",
+    "sharedSummary": "if you share this code",
+    "switching": "Opening code {code}",
+    "switchingBody": "This code has its own conversation. You keep your name.",
+    "closedAsk": "ask for a code"
   },
   "wikiTopBar": {
     "brand": "standmeet",
     "wiki": "wiki",
     "writing": "escritura",
-    "chat": "chat"
+    "chat": "chat",
+    "gate": "code",
+    "darkMode": "dark mode",
+    "navLabel": "site",
+    "skip": "skip to content",
+    "language": "language"
   },
   "wikiTreeView": {
     "head": "árbol wiki",
@@ -96,5 +141,8 @@
     "kicker": "pregunta sobre esto",
     "heading": "Haga una pregunta a esta entrada.",
     "lede": "La IA responde en la voz del propietario, anclada en este corpus. Trae tu propia clave y comienza — nunca abandona tu navegador."
+  },
+  "languageSwitch": {
+    "label": "language of this note"
   }
 }

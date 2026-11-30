@@ -13,12 +13,12 @@ import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { AuthShell } from '@/components/auth/AuthShell';
+import { AuthShell, SetupAside } from '@/components/auth/AuthShell';
 import { SetupForm } from '@/components/auth/SetupForm';
 
 export default function SetupPage() {
   return (
-    <AuthShell>
+    <AuthShell aside={<SetupAside />}>
       <Suspense fallback={<SetupLoading />}>
         <SetupBodyWithParams />
       </Suspense>
@@ -41,8 +41,8 @@ function MissingToken() {
   const t = useTranslations('auth.setupPage');
   return (
     <section className="max-w-md">
-      <h1 className="reading text-2xl mb-4">{t('missingHeading')}</h1>
-      <p className="reading text-(--color-muted)">
+      <h1 className="font-serif text-title mb-4">{t('missingHeading')}</h1>
+      <p className="font-serif text-body text-(--color-muted)">
         {t.rich('missingHelp', {
           code: (chunks) => <code className="mono">{chunks}</code>,
         })}

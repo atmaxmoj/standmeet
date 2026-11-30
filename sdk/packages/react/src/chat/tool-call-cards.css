@@ -4,19 +4,19 @@
    a reduced font size. */
 
 .smc-tools {
-  margin-top: 0.6em;
+  margin-top: .75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
+  gap: .75rem;
 }
 
 .smc-tools-kicker {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: .75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-muted);
-  margin-bottom: 0.4em;
+  margin-bottom: .25rem;
 }
 
 /* retrieval summary —— a corpus_* retrieval collapsed into a single line (UX-10). One
@@ -25,10 +25,10 @@
 .smc-tools-summary {
   display: flex;
   align-items: baseline;
-  gap: 0.5em;
+  gap: .5rem;
   color: var(--color-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: .75rem;
 }
 
 .smc-tools-summary .smc-tools-kicker {
@@ -44,7 +44,7 @@
    the visitor's transcript; expanded, the large block of raw JSON would push the answer
    the visitor actually wants to read further down. */
 .smc-tools-card {
-  padding: 0.6em 0.9em;
+  padding: .5rem .75rem;
   background: color-mix(in oklab, var(--color-ink) 3%, transparent);
   border-left: 1px solid var(--color-rule);
   border-radius: 2px;
@@ -54,19 +54,15 @@
   cursor: pointer;
   list-style: none;
 }
-/* Collapsed/expanded must be visually distinguishable: uses the same `▸` marker as the tree view. */
+/* Collapsed/expanded must be visually distinguishable: smc-g-more on the summary's words draws ▸ / ▾
+   from [open], after the words (the one disclosure marker system). */
 .smc-tools-card > summary::-webkit-details-marker { display: none; }
-.smc-tools-card > summary::before {
-  content: '▸ ';
-  color: var(--color-faint);
-}
-.smc-tools-card[open] > summary::before { content: '▾ '; }
-.smc-tools-card[open] > summary { margin-bottom: 0.4em; }
+.smc-tools-card[open] > summary { margin-bottom: .25rem; }
 
 .smc-tools-dump {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: .75rem;
+  line-height: 1rem;
   color: var(--color-muted);
   margin: 0;
   white-space: pre-wrap;

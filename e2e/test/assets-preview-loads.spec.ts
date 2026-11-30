@@ -13,6 +13,7 @@
 // "a picked image actually shows in the panel", verified end-to-end against the URL the panel serves.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -41,7 +42,7 @@ test.describe('Resources → 素材 · an uploaded image actually displays', () 
   }) => {
     test.setTimeout(90_000);
     // Reach Assets by CLICKING the Resources nav (never a goto teleport).
-    await page.getByTestId('admin-nav-assets').click();
+    await (await revealAdminNavItem(page, 'assets')).click();
     // BEFORE — a fresh owner has uploaded nothing, so the panel is empty (proves the card came from us).
     await expect(page.getByTestId('assets-empty')).toBeVisible({ timeout: 15_000 });
 

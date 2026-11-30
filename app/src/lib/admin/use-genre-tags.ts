@@ -19,23 +19,34 @@ import { z } from 'zod';
 import { adminAPI } from '@/lib/api/admin';
 import { useCorpusEpoch } from '@/lib/admin/corpus-tree-epoch';
 
-const TagsSchema = z.object({ tags: z.array(z.string()) });
+// The backend encodes "no tags" as `null` (a Go nil slice); normalise it to [] at the entry, so a
+// new instance with no tags never reads as a failed load.
+const TagsSchema = z.object({ tags: z.array(z.string()).nullable().transform((v) => v ?? []) });
 
-/** All tags for a genre. Falls back to an empty array on failure — a missing tag row beats crashing the whole page. */
-export function useGenreTags(genre: string): readonly string[] {
+export interface GenreTags {
+  // tags —— null until the first answer (the row holds its place), then the tags.
+  tags: readonly string[] | null;
+  // failed —— the last read failed. With no tags yet, the row says so (never "loading" forever);
+  // tags already shown stay — a missing refresh beats crashing the whole page.
+  failed: boolean;
+}
+
+/** All tags for a genre (see GenreTags). */
+export function useGenreTags(genre: string): GenreTags {
   const epoch = useCorpusEpoch();
-  const [tags, setTags] = useState<readonly string[]>([]);
+  const [tags, setTags] = useState<readonly string[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     void (async () => {
       try {
         const resp = await adminAPI.get(`/corpus/${genre}/tags`, TagsSchema);
-        if (alive) setTags(resp.tags);
+        if (alive) { setTags(resp.tags); setFailed(false); }
       } catch {
-        if (alive) setTags([]);
+        if (alive) setFailed(true);
       }
     })();
     return () => { alive = false; };
   }, [genre, epoch]);
-  return tags;
+  return { tags, failed };
 }

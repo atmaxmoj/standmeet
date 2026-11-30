@@ -7,29 +7,31 @@
 // as-is).
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
+import { RoleSaveBtn } from '@/components/admin/sections/roles/RoleSaveBtn';
 import { roleUpdatePayload, useRoles, type RoleView } from '@/lib/admin/use-roles';
-import { useAction } from '@/lib/ui/use-action';
+import { useActionState } from '@/lib/ui/use-action';
 
 export function RoleDescriptionConfig({ role }: { role: RoleView }) {
   const t = useTranslations('adminAccess');
   const roles = useRoles();
-  const run = useAction();
+  const [run, busy] = useActionState();
   const [text, setText] = useState<string>(role.description);
+  const id = useId();
   const onSave = useCallback(
     () => run(
       () => roles.updateRole(role.id, roleUpdatePayload(role, { description: text.trim() })),
-      { success: t('roles.toast.aboutUpdated', { name: role.name }) },
+      { key: `role-about:${role.id}`, success: t('roles.toast.aboutUpdated', { name: role.name }) },
     ),
     [role, roles, run, text, t],
   );
   return (
-    <div className="grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-1 items-start mt-0.5">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <label htmlFor={id} className="sm-adv-label">
         {t('roleDesc.label')}
-      </span>
-      <div className="flex flex-col gap-1.5 min-w-0">
+      </label>
+      <div className="flex flex-col gap-2 min-w-0">
         {/* rows=2 **plus** resize-none meant the owner could neither see the back half of
             what they wrote nor drag the box bigger. Both system roles' about text runs
             four or five lines of prose, so the card text cut off mid-sentence
@@ -37,21 +39,21 @@ export function RoleDescriptionConfig({ role }: { role: RoleView }) {
             screenshots). Same class of bug as UX-61: the edit box smaller than the thing
             it edits. */}
         <textarea
-          className="w-full min-w-0 bg-transparent border-b border-(--color-rule) py-1 reading-tight text-[13.5px] text-(--color-muted) resize-y"
+          id={id}
+          className="w-full min-w-0 bg-transparent border-b border-(--color-muted) py-1 font-serif text-small text-(--color-muted) resize-y"
           rows={5}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('roleDesc.placeholder')}
           data-testid={`role-desc-input-${role.name}`}
         />
-        <button
-          type="button"
-          onClick={() => void onSave()}
-          data-testid={`role-desc-save-${role.name}`}
-          className="self-start mono text-[10.5px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-accent)"
-        >
-          {t('roleDesc.save', { name: role.name })}
-        </button>
+        <RoleSaveBtn
+          label={t('roleDesc.save', { name: role.name })}
+          testid={`role-desc-save-${role.name}`}
+          dirty={text !== role.description}
+          busy={busy}
+          onSave={onSave}
+        />
       </div>
     </div>
   );

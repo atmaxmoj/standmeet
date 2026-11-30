@@ -6,6 +6,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   done: boolean;
@@ -14,23 +15,25 @@ interface Props {
 }
 
 export function WritingsScrollLoader({ done, loading, onHit }: Props) {
+  const t = useTranslations('writings.index');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useIntersectionTrigger(sentinelRef, !done && !loading, onHit);
   return (
-    <div className="mt-10 flex justify-center">
+    // Left-aligned: a centred line starts on no column line.
+    <div className="mt-12">
       <div
         ref={sentinelRef}
         data-testid="writings-scroll-sentinel"
-        className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)"
+        className="mono text-meta tracking-[0.18em] uppercase text-(--color-muted)"
       >
-        {loadingLabel(done, loading)}
+        {t(loadingKey(done, loading))}
       </div>
     </div>
   );
 }
 
-function loadingLabel(done: boolean, loading: boolean): string {
-  return loading ? 'loading…' : done ? 'end of archive' : 'scroll for more';
+function loadingKey(done: boolean, loading: boolean): 'scrollLoading' | 'scrollEnd' | 'scrollMore' {
+  return loading ? 'scrollLoading' : done ? 'scrollEnd' : 'scrollMore';
 }
 
 function useIntersectionTrigger(

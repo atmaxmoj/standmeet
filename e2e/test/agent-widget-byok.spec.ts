@@ -251,8 +251,15 @@ async function openWidget(browser: Browser, mode: 'inline' | 'byok'): Promise<Pa
 // enterKey —— the visitor's own provider: the mock gateway stands in for the vendor endpoint.
 async function enterKey(page: Page): Promise<void> {
   await expect(page.getByTestId('agent-widget-byok'), 'the BYOK panel opens').toBeVisible({ timeout: 10_000 });
+  // When the quota is spent the panel is one collapsed line (it took half a phone screen); the
+  // visitor opens it to type a key, as a person would.
+  if (!(await page.getByTestId('agent-widget-byok-provider').isVisible())) {
+    await page.getByTestId('agent-widget-byok-toggle').click();
+  }
   // An OpenAI-compatible provider: the mock gateway matches scripted replies on that wire shape.
   await page.getByTestId('agent-widget-byok-provider').selectOption('deepseek');
+  // The endpoint and model sit under "advanced", shut until opened.
+  await page.getByTestId('agent-widget-byok-advanced').locator('summary').click();
   await page.getByTestId('agent-widget-byok-endpoint').fill(MOCK);
   await page.getByTestId('agent-widget-byok-model').fill(VISITOR_MODEL);
   await page.getByTestId('agent-widget-byok-key').fill(VISITOR_KEY);

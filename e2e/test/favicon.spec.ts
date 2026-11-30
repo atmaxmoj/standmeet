@@ -9,6 +9,7 @@
 // (The in-memory cache — storage hit only when the id changes — is proven in boot_favicon_test.go.)
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Playwright } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
@@ -110,7 +111,7 @@ test.describe('owner favicon (G2)', () => {
 
     // The owner looks for the favicon under Resources → Assets (素材), reached by CLICKING that nav —
     // not buried in Account where they could not find it (owner: "在这个资源下面…你点不到，因为现在没有").
-    await page.getByTestId('admin-nav-assets').click();
+    await (await revealAdminNavItem(page, 'assets')).click();
     const editor = page.getByTestId('favicon-editor');
     await expect(editor, 'the favicon control is present under Resources → Assets').toBeVisible({ timeout: 30_000 });
     // The panel's live preview must actually DISPLAY the current favicon — a present-but-broken <img>

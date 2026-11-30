@@ -17,7 +17,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { HelpTip } from '@/components/admin/HelpTip';
 import { CodeBlockList } from '@/components/admin/sections/codes/CodeBlockList';
@@ -28,19 +28,25 @@ import type { CodeView } from '@/lib/admin/use-codes';
 
 export function CodeBundleBlock({ code }: { code: CodeView }) {
   const t = useTranslations('adminIntegrations.blocks');
+  const tc = useTranslations('adminAccess.codes');
   const { bundles, ensureLoaded } = useBundles();
   const { setBundle } = CODE_MUTATIONS;
+  const selectId = useId();
   useEffect(() => { void ensureLoaded(); }, [ensureLoaded]);
   return (
-    <div className="mt-4 border-t border-(--color-rule)/40 pt-3">
-      <label className="block">
-        <span className="mono text-[10px] tracking-[0.08em] uppercase text-(--color-muted)">
-          {t('codeGroupLabel')}
+    // Columns 3–7 of the card; the corpus block beside it takes 8–12.
+    <div className="col-span-full lg:col-span-5 border-t border-(--color-rule) pt-3">
+      {/* A div, not a <label>: a label around the "?" button named the button, not the select.
+          The select takes its name from the label text alone (htmlFor). */}
+      <div className="flex flex-col gap-2">
+        <span className="flex items-center gap-2 mono text-meta tracking-[0.08em] uppercase text-(--color-muted)">
+          <label htmlFor={selectId}>{t('codeGroupLabel')}</label>
           {/* id="attach-existing", not "attach": CreateCodeFields already ships a help-attach on
               the create form, and two `help-attach` on one page is a strict-mode collision. */}
-          <HelpTip id="attach-existing" text={t('help.attach')} label={t('help.attach')} />
+          <HelpTip id="attach-existing" text={t('help.attach')} label={t('help.attach')} term={tc('attachTerm')} />
         </span>
         <SelectField
+          id={selectId}
           testid={`code-group-set-${code.code}`}
           value={code.bundle}
           onChange={(e) => { void setBundle(code.id, e.target.value); }}
@@ -48,7 +54,7 @@ export function CodeBundleBlock({ code }: { code: CodeView }) {
           <option value="">{t('codeGroupNone')}</option>
           {bundles.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
         </SelectField>
-      </label>
+      </div>
       {code.bundle !== '' && <BoundDetail code={code} />}
     </div>
   );
@@ -65,9 +71,9 @@ function BoundDetail({ code }: { code: CodeView }) {
         data-testid="code-expand"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="mono text-[10px] text-(--color-muted) hover:text-(--color-accent)"
+        className="sm-hit inline-flex items-center mono text-meta text-(--color-muted) hover:text-(--color-ink)"
       >
-        {t('codeGroup', { name: code.bundle })}
+        <span className="sm-g-more">{t('codeGroup', { name: code.bundle })}</span>
       </button>
       {open && <CodeBlockList bundle={code.bundle} />}
     </div>

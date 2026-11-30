@@ -160,7 +160,7 @@ test.describe('corpus.retrieval · public_search opens codeless published-corpus
       await expect(widget, 'no session and public_search off → no-session shell')
         .toHaveAttribute('data-state', 'no-session');
       await expect(page.getByTestId('block-widget-no-session'),
-        'the reader is told to open with a code').toContainText(/access code/i);
+        'the reader is told to open with a code').toContainText(/open this page with a code/i);
       await expect(page.getByTestId('block-widget-run'),
         'no dead run button when the search is not offered').toHaveCount(0);
     });

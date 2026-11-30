@@ -10,7 +10,7 @@ const CITED_ORDER: readonly CitedGenre[] = ['output', 'wiki', 'subjectivity', 'w
 export function transcriptMarkdown(t: ConvTranscript): string {
   const s = t.summary;
   const head = [
-    `# Conversation — ${s?.visitor ?? t.conversationID}`,
+    `# Conversation — ${s?.visitor || t.conversationID}`,
     '',
     ...(s !== null ? [`- code: ${s.code_label} (${s.code})`] : []),
     `- conversation: ${t.conversationID}`,

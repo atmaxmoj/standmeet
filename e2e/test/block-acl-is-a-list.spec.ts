@@ -16,6 +16,7 @@
 // state entirely.
 
 import { test, expect } from '@/fixtures/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { claimFreshOwner } from '@/fixtures/seed';
 import { gotoAdminSection, BLOCKS_SECTION } from '@/fixtures/navigate';
@@ -33,6 +34,15 @@ const BUNDLE = 'recruiter';
 // Assigned rather than derived: the fixture numbers codes per worker, and a spec that
 // guessed the number would break the moment another case in the file issued one.
 let CODE = '';
+
+// openCodeCard —— a code is a collapsed row in the list; the card (and, inside it, the "more ·"
+// disclosure that holds the bundle) opens the way a person opens it: click the row, then "more".
+async function openCodeCard(page: Page, code: string): Promise<Locator> {
+  await page.getByTestId(`code-row-${code}`).getByRole('button', { name: code, exact: true }).click();
+  const card = page.getByTestId(`code-card-${code}`);
+  await card.getByText(/^more ·/).click();
+  return card;
+}
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 
@@ -73,7 +83,7 @@ test.describe('what this code can do is a list, read not simulated', () => {
         .getByTestId('bundle-remove-summarize_conversation').click();
 
       await gotoAdminSection(adminPage, 'codes');
-      const row = adminPage.getByTestId(`code-card-${CODE}`);
+      const row = await openCodeCard(adminPage, CODE);
       await row.getByTestId('code-expand').click();
 
       const listed = row.getByTestId('code-block-list');
@@ -90,7 +100,7 @@ test.describe('what this code can do is a list, read not simulated', () => {
         .getByTestId('block-enabled-toggle').click();
 
       await gotoAdminSection(adminPage, 'codes');
-      const row = adminPage.getByTestId(`code-card-${CODE}`);
+      const row = await openCodeCard(adminPage, CODE);
       await row.getByTestId('code-expand').click();
 
       const entry = row.getByTestId('code-block-corpus.retrieval');

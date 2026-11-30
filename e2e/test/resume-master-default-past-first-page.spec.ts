@@ -38,7 +38,8 @@ test('a default master on page two still starts the new draft', async ({ adminPa
   await form.getByTestId('new-draft-company').fill('Pagecorp');
   await expect(form.getByTestId('new-draft-master-default'), 'the default is offered and chosen')
     .toBeChecked({ timeout: 15_000 });
-  await form.getByTestId('new-draft-create').click();
+  // The create button lives in the modal's pinned foot, outside the form element (it points back with form=).
+  await page.getByTestId('new-draft-create').click();
 
   const row = page.getByTestId('draft-card').filter({ hasText: 'Pagecorp' });
   await expect(row).toHaveCount(1, { timeout: 15_000 });

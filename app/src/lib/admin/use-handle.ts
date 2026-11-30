@@ -8,10 +8,17 @@ import { z } from 'zod';
 import { useCallback, useState } from 'react';
 
 import { adminAPI } from '@/lib/api/admin';
+import { fieldOf, useErrorText } from '@/lib/ui/error-text';
 
 export interface HandleHook {
   pending: boolean;
   error: string | null;
+  // refused —— counts the saves the server refused because of the handle itself (handle_taken), so
+  // the editor marks and focuses the field after each one.
+  refused: number;
+  // errorOnField —— the current error is about the handle (focus moves into the field, which reads
+  // it), not a failure that moves no focus.
+  errorOnField: boolean;
   update: (raw: string) => Promise<string | null>;
   clearError: () => void;
 }
@@ -21,6 +28,9 @@ const HandleRespSchema = z.object({ handle: z.string() });
 export function useHandle(): HandleHook {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState(0);
+  const [errorOnField, setErrorOnField] = useState(false);
+  const errText = useErrorText();
 
   const update = useCallback(async (raw: string): Promise<string | null> => {
     setPending(true);
@@ -29,15 +39,18 @@ export function useHandle(): HandleHook {
       const res = await adminAPI.patch('/handle', { handle: raw }, HandleRespSchema);
       return res.handle;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'update failed');
+      const onField = fieldOf(e) === 'handle';
+      setError(errText(e));
+      setErrorOnField(onField);
+      if (onField) setRefused((n) => n + 1);
       return null;
     } finally {
       setPending(false);
     }
-  }, []);
+  }, [errText]);
 
   const clearError = useCallback(() => setError(null), []);
-  return { pending, error, update, clearError };
+  return { pending, error, refused, errorOnField, update, clearError };
 }
 
 const HANDLE_PATTERN = /^[a-z0-9-]{2,64}$/;

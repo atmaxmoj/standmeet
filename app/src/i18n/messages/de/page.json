@@ -1,5 +1,19 @@
 {
-  "fallback": { "settingUp": "Diese Seite wird gerade eingerichtet.", "enter": "zugang anfordern ↗" },
+  "fallback": { "settingUp": "Diese Seite wird gerade eingerichtet." },
+  "home": {
+    "openTitle": "Ask {who} anything.",
+    "keyTitle": "Ask {who} anything with your own AI key.",
+    "insecureTitle": "Read what {who} has written.",
+    "openSub": "An AI answers from what {who} has written, in their words. When the notes don't say, it tells you so.",
+    "codesTitle": "Only people with a code can ask {who} questions here.",
+    "codesSub": "Codes go out when there is a reason to talk — a hiring loop, an introduction, a piece of press.",
+    "haveCode": "I have a code",
+    "askCode": "ask for a code",
+    "codesRead": "Reading needs no code: everything below is open to everyone.",
+    "readHeading": "read without asking",
+    "openHeading": "open to everyone",
+    "lately": "lately"
+  },
   "brand": "standmeet",
   "hero": {
     "someExamples": "einige beispiele"
@@ -8,7 +22,6 @@
     "ask": "fragen"
   },
   "contact": {
-    "jumpToChat": "zum chat springen ↑",
     "orDirectly": "Oder direkt:"
   },
   "where": {
@@ -23,11 +36,35 @@
     "live": "live"
   },
   "footer": {
-    "requestAccess": "zugang anfordern ↗",
     "grounded": "verankerte retrieval, keine open-web fallback"
   },
   "report": {
     "title": "bericht · {id}",
-    "print": "drucken ↗"
+    "print": "drucken",
+    "stillLoading": "Still loading the report. Print again once it shows.",
+    "downloadFailed": "The PDF could not be downloaded. Try again in a moment.",
+    "download": "download PDF",
+    "loading": "loading report…",
+    "loadFailed": "This report could not be opened. Open it again from the chat it came from."
+  },
+  "meta": {
+    "description": "A personal page that argues back.",
+    "title": {
+      "room": "Conversation",
+      "gate": "Enter your code",
+      "login": "Sign in",
+      "recover": "Recover your access",
+      "setup": "Claim this instance",
+      "reset": "Reset your password",
+      "confirmEmail": "Confirm your email",
+      "writings": "Essays",
+      "cue": "Interview cues",
+      "live": "Live transcript",
+      "report": "Report",
+      "print": "Résumé",
+      "editPage": "edit page",
+      "editResume": "edit résumé draft",
+      "editMaster": "edit résumé master"
+    }
   }
 }

@@ -103,9 +103,11 @@ export const notifyStore = create<NotifyState>((set) => ({
     await adminAPI.post('/notify/rules', ruleBody(d, types), z.object({ rule: RuleSchema }));
     void rulesStore.getState().refresh();
   },
+  // The PATCH answer goes straight into the list (the use-skills pattern), so the switch shows the
+  // server's state the moment busy ends — no old → new flicker while a refetch runs.
   setEnabled: async (id, enabled) => {
-    await adminAPI.patch(`/notify/rules/${id}`, { enabled }, z.object({ rule: RuleSchema }));
-    void rulesStore.getState().refresh();
+    const { rule } = await adminAPI.patch(`/notify/rules/${id}`, { enabled }, z.object({ rule: RuleSchema }));
+    rulesStore.getState().mutate((prev) => (prev ?? []).map((r) => (r.id === id ? rule : r)));
   },
   removeRule: async (id) => {
     await adminAPI.deleteVoid(`/notify/rules/${id}`);

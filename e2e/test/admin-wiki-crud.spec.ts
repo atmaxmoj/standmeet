@@ -39,7 +39,7 @@ test.describe('admin wiki CRUD extended', () => {
       );
       await adminPage.getByTestId('wiki-create-submit').click();
       // Wiki row shows excerpt
-      await expect(adminPage.getByText('Tagged Wiki Entry')).toBeVisible({ timeout: 5_000 });
+      await expect(adminPage.getByRole('heading', { name: 'Tagged Wiki Entry' })).toBeVisible({ timeout: 5_000 });
     });
 
   test('promote wiki to output via UI',
@@ -49,10 +49,11 @@ test.describe('admin wiki CRUD extended', () => {
         hasText: 'Tagged Wiki Entry',
       });
       await expect(row).toBeVisible();
-      await row.getByRole('button', { name: /promote → output/i }).click();
+      await row.getByRole('button', { name: /turn it into an output/i }).click();
       const titleInput = row.locator('[data-testid$="-title"]').first();
       await titleInput.fill('Promoted Output from Wiki');
-      await row.getByRole('button', { name: /^promote$/i }).click();
+      // The form's submit is "make it".
+      await row.locator('[data-testid$="-submit"]').click();
       // Verify in output section
       await gotoAdminSection(adminPage, 'output');
       await adminPage.waitForURL('**/admin/output', { timeout: 5_000 });

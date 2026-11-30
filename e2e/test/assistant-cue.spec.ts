@@ -155,6 +155,9 @@ async function cardIntoFeed(
   const rewriteTag = await scriptMockReplyText(request, JSON.stringify({ question: meant }));
   const tag = await scriptMockReplyText(request, text);
   await gotoAdminSection(adminPage, 'screen-assistant');
+  // The feed shows only a live session (3d6486f79, "the screen assistant is a per-owner singleton
+  // session"): an interview starts with assistant.prepare, and a card with no session stays invisible.
+  await t.call('assistant.prepare', { role_id: ROLE });
 
   const cue = await t.call<Cue>('assistant.cue', {
     role_id: ROLE, question: `Why uh why bubblewrap for the the plugins and not Docker?${rewriteTag}${tag}`,

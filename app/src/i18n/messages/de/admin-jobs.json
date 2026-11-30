@@ -1,4 +1,15 @@
 {
+  "resumeEditor": {
+    "components": { "header": "Header", "summary": "Summary", "experience": "Experience", "education": "Education", "skillSet": "SkillSet", "social": "Social", "custom": "Custom" },
+    "root": { "accent": "Accent colour (#RRGGBB)", "fontScale": "Font size", "compact": "compact", "normal": "normal", "large": "large", "xLarge": "x-large", "paperSize": "Paper", "letter": "US Letter", "a4": "A4", "coverLetter": "Cover letter" },
+    "header": { "name": "Name", "email": "Email", "phone": "Phone", "location": "Location", "site": "Site", "codePicker": "Access code (QR)" },
+    "summary": { "text": "Summary" },
+    "experience": { "title": "Role", "company": "Company", "location": "Location", "start": "Start (YYYY-MM)", "end": "End (blank = present)", "bullets": "Bullets", "bullet": "Bullet" },
+    "education": { "school": "School", "degree": "Degree", "start": "Start", "end": "End" },
+    "skillSet": { "category": "Category", "items": "Items", "skill": "Skill" },
+    "social": { "kind": "Kind (github / linkedin / …)", "label": "Label", "handle": "Handle / URL" },
+    "custom": { "label": "Heading", "value": "Body", "kind": "Kind", "section": "section", "divider": "divider" }
+  },
   "sources": {
     "intro": "Wo der Loop Einträge herzieht. Greenhouse / Lever / Ashby und ein Dutzend weitere ATS- und Remote-Job-Feeds werden unterstützt. Registrieren Sie eine mit dem Formular unten — der Listings-Bereich holt dann automatisch (oder auf Abruf) von Ihren Quellen. Claude kann dasselbe weiterhin über MCP steuern.",
     "emptyKicker": "keine quellen registriert",
@@ -8,7 +19,7 @@
     "kindLabel": "art",
     "labelLabel": "label",
     "configLabel": "konfiguration (JSON)",
-    "register": "registrieren →",
+    "register": "registrieren",
     "registered": "Quelle registriert",
     "remove": "entfernen",
     "removed": "Quelle entfernt",
@@ -18,7 +29,21 @@
     "stateNever": "nie abgerufen",
     "stateFetched": "zuletzt · {date}",
     "stateFailed": "letzter Versuch · {date} · fehlgeschlagen — {reason}",
-    "stateUnknownDate": "unbekannt"
+    "stateUnknownDate": "unbekannt",
+    "rejected": "That board's settings were not accepted. Check the marked field and try again.",
+    "missingField": "Fill in {field} to add this board.",
+    "configAdvanced": "advanced: the settings as JSON",
+    "configField": {
+      "company": "company (as in its jobs page address)",
+      "api_token": "API token",
+      "tenant": "company (as in its Workday address)",
+      "wd": "Workday server (e.g. wd5)",
+      "site": "careers site name",
+      "ats": "hiring system (e.g. greenhouse)",
+      "location": "location",
+      "sitemap": "sitemap address",
+      "feed_url": "feed address"
+    }
   },
   "screenAssistant": {
     "kicker": "Jobs · Screen-Assistent",
@@ -50,7 +75,7 @@
     "emptyHint": "Bitten Sie Claude einen Lebenslauf von einer gekürzten Job-Auflistung (MCP <code>resume.draft</code>) zu entwerfen — es erscheint hier.",
     "metaUpdated": "aktualisiert {date}",
     "metaJob": "job · <ink>{job}</ink>",
-    "openComposer": "composer öffnen →",
+    "openComposer": "composer öffnen",
     "edit": "bearbeiten",
     "regenerate": "regenerieren",
     "discard": "verwerfen",
@@ -62,6 +87,7 @@
     "newCompany": "unternehmen",
     "newRole": "rolle",
     "newCreate": "entwurf erstellen",
+    "companyRequired": "Enter the company to create the draft.",
     "kicker": "jobs · lebenslauf-entwürfe",
     "titlePending": "{count, plural, one {# ausstehend} other {# ausstehend}}",
     "committed": "Bewerbung übermittelt – Lebenslauf mit Zugangscode gesendet",
@@ -77,7 +103,8 @@
     "newFromDefault": "die Standardvorlage",
     "newFromHint": "Ein Entwurf ist eine Kopie der Vorlage: Änderungen am Entwurf berühren die Vorlage nie.",
     "defaultBadge": "Standard",
-    "created": "Entwurf erstellt"
+    "created": "Entwurf erstellt",
+    "listHeading": "drafts · one day each"
   },
   "masters": {
     "heading": "Vorlagen · laufen nie ab",
@@ -106,7 +133,7 @@
     "renamed": "Vorlage umbenannt",
     "defaulted": "Standardvorlage gesetzt",
     "saved": "Vorlage gespeichert",
-    "saveAsMaster": "als Vorlage ▾",
+    "saveAsMaster": "als Vorlage",
     "saveAsMasterTitle": "Diesen Entwurf als Vorlage speichern",
     "saveAsMasterBody": "Nur der Lebenslauf-Inhalt wird gespeichert — keine Stelle, kein Zugangscode. Eine Vorlage läuft nie ab.",
     "overwrite": "Vorlage „{name}“ überschreiben",
@@ -114,11 +141,15 @@
     "saveAsNew": "als neue Vorlage speichern",
     "makeDefault": "als Standard festlegen (neue Entwürfe beginnen damit)",
     "saveConfirm": "als Vorlage speichern",
+    "nameRequired": "Give the new master a name to save it.",
     "savedAsMaster": "Als Vorlage gespeichert",
     "badge": "Vorlage",
     "metaNever": "läuft nie ab",
     "metaNeverDefault": "läuft nie ab · Standard",
-    "banner": "Dies ist eine Vorlage, an keine Stelle gebunden: hier gibt es kein Senden und keinen Zugangscode. Zum Bewerben erst einen Entwurf daraus anlegen."
+    "banner": "Dies ist eine Vorlage, an keine Stelle gebunden: hier gibt es kein Senden und keinen Zugangscode. Zum Bewerben erst einen Entwurf daraus anlegen.",
+    "trashed": "“{name}” moved to the trash",
+    "restore": "restore",
+    "restored": "“{name}” is back"
   },
   "applications": {
     "searchPlaceholder": "nach Firma oder Rolle suchen…",
@@ -129,7 +160,7 @@
     "emptyHint": "Entwerfen Sie einen Lebenslauf aus einer gekürzten Job-Auflistung und senden Sie ihn um hier festzulegen.",
     "contact": "kontakt",
     "notes": "notizen",
-    "open": "öffnen ›",
+    "open": "öffnen",
     "metaCommitted": "begangen {date}",
     "metaSubmitted": "eingereicht {date}",
     "metaNotSubmitted": "einsendung nicht aufgezeichnet",
@@ -153,12 +184,9 @@
     "followupCold": "kalt — keine Antwort nach zwei Erinnerungen"
   },
   "detail": {
-    "kicker": "anwendung · {id}",
-    "close": "schließen ✕",
-    "timeline": "zeitstrahl",
-    "contact": "kontakt",
-    "pingInChat": "ping in chat ↗",
-    "privateNotes": "private notizen",
+    "changedTo": "to",
+    "kicker": "anwendung · {id}",    "timeline": "zeitstrahl",
+    "contact": "kontakt",    "privateNotes": "private notizen",
     "theirQuestions": "ihre fragen",
     "gap": "nicht in deinen notizen — schreib es auf",
     "notesReadOnly": "vorläufig schreibgeschützt — nichts speichert notizen noch, also würde dieses feld alles verlieren, das Sie tippen",
@@ -173,8 +201,14 @@
     "status": "status",
     "footMeta": "begangen {committedAt} · {method}",
     "withdraw": "zurückziehen",
+    "withdrawHint": "Withdraw this application. Its code is revoked, so the recruiter's link stops working.",
     "logUpdate": "update protokollieren",
-    "closeAction": "schließen"
+    "closeAction": "schließen",
+    "sentHead": "what you sent",
+    "sentLine": "A résumé made for {company} · {role}. The exact copy that went out is kept with this application.",
+    "backHead": "what came back",
+    "followHead": "when to follow up",
+    "notesHead": "your notes"
   },
   "resume": {
     "summary": "zusammenfassung",
@@ -194,6 +228,28 @@
     "coverSigMeta": "gespräch fortsetzen · {url}"
   },
   "qr": {
-    "fallback": "qr…"
+    "fallback": "qr…",
+    "codeSelectLabel": "access code"
+  },
+  "flow": {
+    "next": "next",
+    "sourcesNone": "Add your first job board with the form below.",
+    "sourcesSome": "Your boards are set. Today's jobs fill from them every day.",
+    "sourcesCta": "see today's jobs",
+    "listingsNone": "Press fetch now to pull today's jobs from your boards.",
+    "listingsSome": "Pick one worth applying to and start a draft for it.",
+    "listingsCta": "start a draft",
+    "draftsNone": "Press + new draft to start your first résumé for a job.",
+    "draftsSome": "Open a draft, check it, and send it from there.",
+    "applicationsNone": "Nothing sent yet. Send a draft and it lands here.",
+    "applicationsNoneCta": "go to drafts",
+    "applicationsDue": "{count, plural, one {# application needs a follow-up — it is marked below.} other {# applications need a follow-up — they are marked below.}}",
+    "applicationsSome": "When one becomes an interview, get interview help ready.",
+    "applicationsCta": "interview help",
+    "assistantNone": "Download the desktop app and start a session before your call.",
+    "assistantSome": "Cards stream here live while the call runs. Keep this page open on your phone."
+  },
+  "intro": {
+    "what": "Job search finds openings on the boards you choose, drafts a résumé for each one you pick, and keeps track of what you sent and what came back."
   }
 }

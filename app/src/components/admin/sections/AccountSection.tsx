@@ -7,26 +7,28 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 
 import { SectionHeader } from '@/components/admin/SectionHeader';
 import { LocaleSwitch } from '@/components/page/LocaleSwitch';
 import { EmailBlock } from '@/components/admin/sections/account/EmailBlock';
+import { PasswordBlock } from '@/components/admin/sections/account/PasswordBlock';
 import { HandleEditor } from '@/components/admin/sections/page/HandleEditor';
 import { PublicURLEditor } from '@/components/admin/sections/page/PublicURLEditor';
 import { DomainEditor } from '@/components/admin/sections/page/DomainEditor';
 import { BYOAIEditor } from '@/components/admin/sections/page/BYOAIEditor';
 import {
-  AcctBlock, PasswordField, SaveBtn,
+  AcctBlock, SaveBtn, TextField,
 } from '@/components/admin/sections/account/atoms';
-import {
-  fullNameSaveDisabled, passwordHintMessage, passwordSaveDisabled, recoveryRowView,
-} from '@/lib/admin/account-form';
+import { useRequiredGate } from '@/components/admin/sections/focus-field';
+import { fullNameChecks, recoveryRowView } from '@/lib/admin/account-form';
 import { useAdminSession } from '@/lib/admin/use-admin-session';
 import { pickHandle } from '@/lib/admin/use-handle';
 import { useAccount, type AccountHook } from '@/lib/admin/use-account';
 import { adminAPI } from '@/lib/api/admin';
+import { usePending } from '@/lib/ui/use-pending';
 import { useOutbound } from '@/lib/admin/use-outbound';
 import { useEffectErrorToast, useToast } from '@/lib/ui/toast';
 
@@ -38,13 +40,13 @@ export function AccountSection() {
   return (
     <>
       <SectionHeader kicker={t('kickerOwner')} slug="account" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* In the order a newcomer asks: who am I here, how do I sign in, what if I forget, where do
+          people find me. Then the rest, behind "more". Two to a row: five of the ten tracks each. */}
+      <div className="sg-panel sg-cards">
         <ProfileCard hook={account} session={session} />
-        <SecurityCard hook={account} />
+        <SecurityCard />
         <SiteCard />
-        <ByoaiCard />
-        <InferenceCard />
-        <LanguageCard />
+        <MoreCards />
       </div>
     </>
   );
@@ -55,12 +57,13 @@ export function AccountSection() {
 // editor when the homepage became a microsite — these are instance settings, not
 // page content, so they belong with the owner's other settings.
 function SiteCard() {
-  const t = useTranslations('adminShell.account');
+  const td = useTranslations('adminIntegrations.design.account');
   const view = useSiteView();
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('siteAddress')}</div>
-      <div className="space-y-4">
+    <div className="sg-panel sg-rule sg-5">
+      <div className="sm-smallcaps">{td('address')}</div>
+      <p className="font-serif text-small text-(--color-muted)">{td('addressWhy')}</p>
+      <div className="sg-panel">
         <PublicURLEditor current={view.publicURL} onChanged={view.setPublicURL} />
         <HandleEditor current={view.handle} onChanged={view.setHandle} />
         <DomainEditor handle={view.handle} />
@@ -69,13 +72,31 @@ function SiteCard() {
   );
 }
 
+// MoreCards —— language, bring-your-own-AI and spending: settings a newcomer does not need first,
+// one disclosure down. Full width; inside, two to a row like the cards above.
+function MoreCards() {
+  const td = useTranslations('adminIntegrations.design.account');
+  return (
+    <details className="sg-panel sg-rule">
+      <summary className="sm-hit cursor-pointer list-none font-serif text-lead text-(--color-ink)">
+        <span className="sm-g-more">{td('more')}</span>
+      </summary>
+      <div className="sg-detail-body sg-cards">
+        <LanguageCard />
+        <ByoaiCard />
+        <InferenceCard />
+      </div>
+    </details>
+  );
+}
+
 // ByoaiCard —— visitors without a code may chat with their own API key against the
 // public corpus. The toggle is an instance setting; moved here with the site block.
 function ByoaiCard() {
   const t = useTranslations('adminShell.account');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('byoaiMode')}</div>
+    <div className="sg-panel sg-rule sg-5">
+      <div className="sm-smallcaps">{t('byoaiMode')}</div>
       <BYOAIEditor />
     </div>
   );
@@ -115,10 +136,12 @@ function readyOwnerSeed(
 function LanguageCard() {
   const t = useTranslations('adminShell.account');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('language')}</div>
-      <LocaleSwitch />
-      <p className="text-[12px] text-(--color-muted) mt-3">{t('languageSub')}</p>
+    <div className="sg-panel sg-rule sg-5">
+      <div className="sm-smallcaps">{t('language')}</div>
+      {/* As wide as the switcher's list, so the list opens under its own label at the card's first
+          column line instead of at the card's far edge. */}
+      <div className="w-28"><LocaleSwitch start /></div>
+      <p className="text-meta text-(--color-muted)">{t('languageSub')}</p>
     </div>
   );
 }
@@ -145,32 +168,57 @@ function pickPendingMail(s: ReturnType<typeof useAdminSession>): string {
 }
 
 
+// ProfileCard —— "your name": the one thing visitors see of this page. Signing in (email and
+// password) is its own card next to it; recovery is the card after.
 function ProfileCard({ hook, session }: { hook: AccountHook; session: ReturnType<typeof useAdminSession> }) {
-  const t = useTranslations('adminShell.account');
+  const td = useTranslations('adminIntegrations.design.account');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('profile')}</div>
-      <FullNameBlock hook={hook} initialValue={pickFullName(session)} />
-      <EmailBlock
-        hook={hook} initialValue={pickEmail(session)}
-        pending={pickPendingEmail(session)}
-        pendingMail={pickPendingMail(session)}
-      />
+    <>
+      <div className="sg-panel sg-rule sg-5">
+        <div className="sm-smallcaps">{td('name')}</div>
+        <FullNameBlock hook={hook} initialValue={pickFullName(session)} />
+      </div>
+      <div className="sg-panel sg-rule sg-5">
+        <div className="sm-smallcaps">{td('signIn')}</div>
+        <EmailBlock
+          hook={hook} initialValue={pickEmail(session)}
+          pending={pickPendingEmail(session)}
+          pendingMail={pickPendingMail(session)}
+        />
+        <PasswordBlock hook={hook} />
+      </div>
+    </>
+  );
+}
+
+// SecurityCard —— "if you forget your password": the recovery phrase. Without mail it cannot be
+// sent, so the card says why and links to the one place that changes it (R4), instead of a grey key.
+function SecurityCard() {
+  const td = useTranslations('adminIntegrations.design.account');
+  const canDeliver = useOutbound().status?.connected ?? false;
+  return (
+    <div className="sg-panel sg-rule sg-5">
+      <div className="sm-smallcaps">{td('recovery')}</div>
+      <RecoveryBody canDeliver={canDeliver} />
     </div>
   );
 }
 
-function SecurityCard({ hook }: { hook: AccountHook }) {
-  const t = useTranslations('adminShell.account');
-  const canDeliver = useOutbound().status?.connected ?? false;
+function RecoveryBody({ canDeliver }: { canDeliver: boolean }) {
+  return canDeliver ? <RecoveryRow canDeliver={canDeliver} /> : <NeedsMail />;
+}
+
+// NeedsMail —— the recovery card's face while mail isn't connected: the reason and the one link,
+// in place of a key that cannot be pressed.
+function NeedsMail() {
+  const td = useTranslations('adminIntegrations.design.account');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('security')}</div>
-      <PasswordBlock hook={hook} />
-      <div className="flex flex-col gap-2 mt-4 pt-3 border-t border-(--color-rule)/60">
-        <RecoveryRow canDeliver={canDeliver} />
-      </div>
-    </div>
+    <p className="font-serif text-body text-(--color-muted)" data-testid="recovery-needs-mail">
+      {td('recoveryNeedsMail')}{' '}
+      <Link href="/admin/suppliers" className="sm-hit inline-flex items-center mono text-meta text-(--color-ink) underline underline-offset-4 hover:decoration-2">
+        <span className="sm-g-next">{td('connectMail')}</span>
+      </Link>
+    </p>
   );
 }
 
@@ -180,54 +228,56 @@ function RecoveryRow({ canDeliver }: { canDeliver: boolean }) {
   const t = useTranslations('adminShell.account');
   const view = recoveryRowView(canDeliver);
   const toast = useToast();
-  const [sending, setSending] = useState(false);
+  // The promise decides how long the button is busy (usePending in SecurityRow): never disabled while
+  // it sends, so focus stays; a repeat press is ignored.
   const generate = useCallback(async () => {
-    setSending(true);
     try {
       await adminAPI.postVoid('/account/recovery', {});
       toast.success(t('recoverySent'));
     } catch {
       toast.error(t('recoveryError'));
-    } finally {
-      setSending(false);
     }
   }, [toast, t]);
   return (
     <SecurityRow
       label={t('recoveryLabel')} detail={t(view.detailKey)} actionLabel={t('generate')} note={t(view.noteKey)}
       onAction={canDeliver ? generate : undefined}
-      disabled={!canDeliver || sending}
+      disabled={!canDeliver}
     />
   );
 }
+
+const noAction = () => undefined;
 
 interface SecurityRowProps {
   label: string;
   detail: string;
   actionLabel: string;
-  // note —— why the action is disabled; shown in a ⓘ tooltip next to the label.
+  // note —— what the action does, or why it is disabled; visible text under the label.
   note: string;
   // onAction —— click handler; when omitted the row is a disabled placeholder.
-  onAction?: () => void;
+  onAction?: () => unknown;
   disabled?: boolean;
 }
 
+// The note (what the button does, or why it is off) is visible text under the label, tied to the
+// button by aria-describedby — a hover-only title reached neither touch nor keyboard users.
 function SecurityRow({ label, detail, actionLabel, note, onAction, disabled = true }: SecurityRowProps) {
+  const noteId = useId();
+  const pending = usePending();
   return (
     <div
       data-testid="recovery-row"
       className="flex items-baseline justify-between gap-3 py-2 border-b border-(--color-rule)/60 last:border-b-0"
     >
       <div>
-        <div className="font-serif text-[15px] text-(--color-ink) flex items-center gap-1.5">
-          {label}
-          <InfoDot note={note} />
-        </div>
-        <div className="mono text-[10px] text-(--color-muted) mt-0.5">{detail}</div>
+        <div className="font-serif text-body text-(--color-ink)">{label}</div>
+        <div className="mono text-meta text-(--color-muted) mt-1">{detail}</div>
+        <p id={noteId} className="font-serif text-small text-(--color-muted) mt-1">{note}</p>
       </div>
       <button
-        className="sm-btn sm-btn-outline sm-btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
-        type="button" disabled={disabled} title={note} onClick={onAction}
+        className="sm-btn sm-btn-outline sm-btn-sm sm-pending disabled:opacity-40 disabled:cursor-not-allowed"
+        type="button" disabled={disabled} aria-describedby={noteId} title={note} {...pending.props(onAction ?? noAction)}
         data-testid="recovery-generate"
       >
         {actionLabel}
@@ -236,33 +286,22 @@ function SecurityRow({ label, detail, actionLabel, note, onAction, disabled = tr
   );
 }
 
-function InfoDot({ note }: { note: string }) {
-  return (
-    <span
-      title={note}
-      className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-(--color-muted)/50 text-(--color-muted) mono text-[8px] leading-none cursor-help"
-    >
-      ?
-    </span>
-  );
-}
-
 function InferenceCard() {
   const t = useTranslations('adminShell.account');
   return (
-    <div className="border border-(--color-rule) rounded-[3px] p-4 bg-(--color-surface)/50">
-      <div className="sm-smallcaps mb-3">{t('inference')}</div>
+    <div className="sg-panel sg-rule sg-5">
+      <div className="sm-smallcaps">{t('inference')}</div>
       <div className="flex flex-col gap-3">
         <div>
-          <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-1">{t('defaultProvider')}</div>
-          <div className="mono text-[12px] text-(--color-ink)">{t('configuredIn')}</div>
+          <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted) mb-1">{t('defaultProvider')}</div>
+          <div className="mono text-small text-(--color-ink)">{t('configuredIn')}</div>
         </div>
         <div className="flex items-baseline justify-between gap-3 py-2 border-t border-(--color-rule)/60">
           <div>
-            <div className="font-serif text-[15px] text-(--color-ink)">{t('spend30d')}</div>
-            <div className="mono text-[10px] text-(--color-faint) mt-0.5">{t('spendSub')}</div>
+            <div className="font-serif text-body text-(--color-ink)">{t('spend30d')}</div>
+            <div className="mono text-meta text-(--color-faint) mt-1">{t('spendSub')}</div>
           </div>
-          <span className="mono text-[16px] text-(--color-ink)">{t('spendUnknown')}</span>
+          <span className="mono text-body text-(--color-ink)">{t('spendUnknown')}</span>
         </div>
       </div>
     </div>
@@ -275,24 +314,29 @@ function FullNameBlock({ hook, initialValue }: { hook: AccountHook; initialValue
   const t = useTranslations('adminShell.account');
   const [raw, setRaw] = useState(initialValue);
   const toast = useToast();
+  const td = useTranslations('adminIntegrations.required');
+  const { missing, gate } = useRequiredGate(FULL_NAME_REASON_ID);
+  const save = () => void runSaveFullName(hook, raw, toast, (name) => t('nameUpdated', { name }));
   return (
-    <AcctBlock title={t('fullName')} blurb={t('fullNameBlurb')}>
-      <div className="flex items-baseline gap-3">
-        <input
-          type="text"
-          value={raw}
-          onChange={(e) => setRaw(e.target.value)}
-          spellCheck={false}
-          data-testid="account-full-name-input"
-          className="sm-field-input sm-field-lg flex-1 min-w-0"
-        />
+    <AcctBlock blurb={t('fullNameBlurb')}>
+      <div className="flex items-end gap-3">
+        <TextField label={t('fullName')}>
+          {(id) => (
+            <input
+              id={id} type="text" value={raw} onChange={(e) => setRaw(e.target.value)}
+              spellCheck={false} autoComplete="name" data-testid="account-full-name-input"
+              className="sm-field-input sm-field-lg flex-1 min-w-0"
+            />
+          )}
+        </TextField>
         <SaveBtn
           testid="account-full-name-save"
-          disabled={fullNameSaveDisabled(hook.pending, raw, initialValue)}
+          busy={hook.pending}
           label={t('saveName')}
-          onClick={() => void runSaveFullName(hook, raw, toast, (name) => t('nameUpdated', { name }))}
+          onClick={() => gate(fullNameChecks(raw, initialValue), save)}
         />
       </div>
+      <Reason testid={FULL_NAME_REASON_ID} text={missing && td(missing.key)} />
     </AcctBlock>
   );
 }
@@ -306,59 +350,15 @@ async function runSaveFullName(
   next && toast.success(msg(next));
 }
 
-// ─── password block ────────────────────────────────────────
+// The password block lives in account/PasswordBlock.tsx.
 
-function PasswordBlock({ hook }: { hook: AccountHook }) {
-  const t = useTranslations('adminShell.account');
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const toast = useToast();
-  const disabled = passwordSaveDisabled(hook.pending, current, next, confirm);
-  return (
-    <AcctBlock title={t('password')} blurb={t('passwordBlurb')}>
-      <PasswordField testid="account-password-current"
-        value={current} onChange={setCurrent} label={t('currentPassword')} />
-      <PasswordField testid="account-password-new"
-        value={next} onChange={setNext} label={t('newPassword')} />
-      <PasswordField testid="account-password-confirm"
-        value={confirm} onChange={setConfirm} label={t('confirmPassword')} />
-      <PasswordHint next={next} confirm={confirm} />
-      <div className="mt-2 flex items-baseline justify-end">
-        <SaveBtn
-          testid="account-password-save"
-          disabled={disabled}
-          label={t('savePassword')}
-          onClick={() => void runSavePassword(hook, current, next,
-            () => { setCurrent(''); setNext(''); setConfirm(''); }, toast, t('passwordUpdated'))}
-        />
-      </div>
-    </AcctBlock>
-  );
+// Reason —— why a save press did nothing. Always mounted and not live: focus moving into the flagged
+// field reads it once. The testid doubles as its id, which the flagged field lists in aria-describedby.
+function Reason({ testid, text }: { testid: string; text: string | null }) {
+  return <p id={testid} className="mono text-meta text-(--color-accent)" data-testid={testid}>{text}</p>;
 }
 
-function PasswordHint({ next, confirm }: { next: string; confirm: string }) {
-  const t = useTranslations('adminShell.account');
-  const key = passwordHintMessage(next, confirm);
-  return key
-    ? <p className="mono text-[10.5px] tracking-[0.04em] text-(--color-accent) mt-1">{t(key)}</p>
-    : null;
-}
-
-async function runSavePassword(
-  hook: AccountHook, current: string, next: string,
-  clear: () => void, toast: { success: (m: string) => void }, msg: string,
-): Promise<void> {
-  const ok = await hook.updatePassword(current, next);
-  ok && finishPasswordSave(clear, toast, msg);
-}
-
-function finishPasswordSave(
-  clear: () => void, toast: { success: (m: string) => void }, msg: string,
-): void {
-  clear();
-  toast.success(msg);
-}
+const FULL_NAME_REASON_ID = 'account-full-name-reason';
 
 // ─── shared atoms ──────────────────────────────────────────
 

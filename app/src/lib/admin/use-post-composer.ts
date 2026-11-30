@@ -16,6 +16,8 @@ export interface PostComposer {
   readonly setRoleIDs: (ids: string[]) => void;
   // ready —— there is text, nothing in flight, and a roles post names at least one role.
   readonly ready: boolean;
+  // busy —— a post is in flight: the POST button shows it (aria-busy + sm-pending) and ignores presses.
+  readonly busy: boolean;
   readonly submit: () => void;
   // onKey —— ⌘/Ctrl + Enter posts, as in every compose box; a plain Enter is a new line.
   readonly onKey: (e: KeyboardEvent) => void;
@@ -46,6 +48,6 @@ export function usePostComposer(
   };
   const onKey = (e: KeyboardEvent) => { if (isSubmitKey(e)) submit(); };
   return {
-    body, setBody: (u) => setBodyState(u), vis, setVis, roleIDs, setRoleIDs, ready, submit, onKey,
+    body, setBody: (u) => setBodyState(u), vis, setVis, roleIDs, setRoleIDs, ready, busy, submit, onKey,
   };
 }

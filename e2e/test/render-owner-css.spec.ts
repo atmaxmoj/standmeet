@@ -100,7 +100,8 @@ test.describe('render · owner custom CSS actually applies on the reader', () =>
       await openReader(page, '/wiki/plain-callout');
       const callout = page.getByTestId('wiki-body').locator('.callout[data-callout="note"]');
       await expect(callout).toBeVisible({ timeout: 8_000 });
-      await expect(callout).toHaveCSS('border-left-color', 'rgb(181, 57, 28)');
+      // The site's default callout is the quiet muted token (--muted-rgb in globals.css), not the vermillion accent.
+      await expect(callout).toHaveCSS('border-left-color', 'rgb(98, 90, 80)');
     });
 });
 

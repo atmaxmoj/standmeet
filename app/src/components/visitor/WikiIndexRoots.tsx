@@ -24,9 +24,11 @@ import type { TreeNode } from '@/lib/corpus/tree';
 import { WikiIndexEmpty } from '@/components/visitor/WikiIndexEmpty';
 import { subscribeScopedRoots } from '@/lib/visitor/load-wiki-children';
 
-export function WikiIndexRoots({ roots, stats }: {
+export function WikiIndexRoots({ roots, stats, excerpts }: {
   roots: readonly TreeNode[];
   stats: WikiTreeStats;
+  // excerpts —— each root's one-line summary by path (fetched on the server); '' or absent = none.
+  excerpts: Readonly<Record<string, string>>;
 }) {
   const [scoped, setScoped] = useState<readonly TreeNode[] | null>(null);
   useEffect(() => subscribeScopedRoots(setScoped), []);
@@ -34,14 +36,15 @@ export function WikiIndexRoots({ roots, stats }: {
   const href = useCorpusHref();
   return (
     <>
-      <ul className="flex flex-col gap-3 list-none p-0 m-0" data-testid="wiki-index-roots">
+      {/* Title and its one-line summary, one row each, ruled like the essay archive. */}
+      <ul className="flex flex-col list-none p-0 m-0 sm-w-6" data-testid="wiki-index-roots">
         {shown.map((n) => (
-          <li key={n.id}>
-            <Link
-              href={href({ genre: 'wiki', path: n.path })}
-              className="font-serif text-(--color-ink) hover:text-(--color-accent) text-[19px]"
-            >
-              {n.title} <span className="text-(--color-faint)">→</span>
+          <li key={n.id} className="border-t border-(--color-rule) py-5">
+            <Link href={href({ genre: 'wiki', path: n.path })} className="sm-hit group block">
+              <span className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 text-title sm-g-next">
+                {n.title}
+              </span>
+              <span className="block font-serif text-body text-(--color-muted) mt-1">{excerpts[n.path] ?? ''}</span>
             </Link>
           </li>
         ))}

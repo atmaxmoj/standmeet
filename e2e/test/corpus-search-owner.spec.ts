@@ -61,38 +61,41 @@ let mcpToken = '';
 let sid = '';
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
-test.describe('owner 找得到自己语料里的一条', () => {
-  test.beforeAll(async ({ playwright }) => {
-    resetInstance();
-    const request = await playwright.request.newContext();
-    await claim(request, findSetupToken(), {
-      email: OWNER.email, password: OWNER.password,
-      handle: OWNER.handle, fullName: OWNER.fullName,
-    });
-    const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
-    mcpToken = await createAPIToken(request, csrf, 'corpus-search-seed');
-    sid = await initMCP(request, mcpToken);
-
-    // Create the target note first, then pile on a batch of **newer** notes on top of
-    // it -- the list is newest-first, so the target isn't on the first screen. Search
-    // has to see past this pile and find it by content, not recency.
-    await seedWiki(request, mcpToken, sid, {
-      title: TARGET, body: `A note about the ${NEEDLE} loop and passive circulation.`,
-    });
-    // The real-vault-shaped note: its first 200 bytes are all i18n callout, and the
-    // match term comes after it.
-    await seedWiki(request, mcpToken, sid, {
-      title: CALLOUT_TARGET,
-      body: `${CALLOUT_HEAD}The ${CALLOUT_NEEDLE} chart is the one I keep coming back to.`,
-    });
-    for (let i = 0; i < 12; i++) {
-      await seedWiki(request, mcpToken, sid, {
-        title: `Filler Note ${i}`, body: `Unrelated filler body number ${i}.`,
-      });
-    }
-    await request.dispose();
+// The seed is file-level, not inside the first describe: the second describe reads `mcpToken` /
+// `sid` too, and a describe-level beforeAll does not run again for it when a failure in the first
+// one restarts the worker (the module state is then empty: "mcp creds: invalid blob").
+test.beforeAll(async ({ playwright }) => {
+  resetInstance();
+  const request = await playwright.request.newContext();
+  await claim(request, findSetupToken(), {
+    email: OWNER.email, password: OWNER.password,
+    handle: OWNER.handle, fullName: OWNER.fullName,
   });
+  const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
+  mcpToken = await createAPIToken(request, csrf, 'corpus-search-seed');
+  sid = await initMCP(request, mcpToken);
 
+  // Create the target note first, then pile on a batch of **newer** notes on top of
+  // it -- the list is newest-first, so the target isn't on the first screen. Search
+  // has to see past this pile and find it by content, not recency.
+  await seedWiki(request, mcpToken, sid, {
+    title: TARGET, body: `A note about the ${NEEDLE} loop and passive circulation.`,
+  });
+  // The real-vault-shaped note: its first 200 bytes are all i18n callout, and the
+  // match term comes after it.
+  await seedWiki(request, mcpToken, sid, {
+    title: CALLOUT_TARGET,
+    body: `${CALLOUT_HEAD}The ${CALLOUT_NEEDLE} chart is the one I keep coming back to.`,
+  });
+  for (let i = 0; i < 12; i++) {
+    await seedWiki(request, mcpToken, sid, {
+      title: `Filler Note ${i}`, body: `Unrelated filler body number ${i}.`,
+    });
+  }
+  await request.dispose();
+});
+
+test.describe('owner 找得到自己语料里的一条', () => {
   test('owner-MCP：corpus.search 按内容找得到它（corpus.list 只给最新的一页）',
     async ({ request }) => {
       const found = await callTool<{ id: string; title: string }[]>(
@@ -156,7 +159,7 @@ test.describe('owner 找得到自己语料里的一条', () => {
       // The status message must distinguish "this page" from "the whole corpus" -- if
       // the screen doesn't say, the owner will read "not on this page" as "not in my
       // corpus at all".
-      await expect(adminPage.getByTestId('corpus-search-state')).toContainText('whole corpus');
+      await expect(adminPage.getByTestId('corpus-search-state')).toContainText('from everything you wrote');
     });
 });
 

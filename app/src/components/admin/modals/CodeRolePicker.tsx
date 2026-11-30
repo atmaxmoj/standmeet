@@ -5,6 +5,7 @@
 // narrows it on the server.
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { PickerSearchField } from '@/components/admin/PickerSearchField';
 import { SelectField } from '@/components/atoms/SelectField';
@@ -12,37 +13,42 @@ import { useRolePicker, type RolePicker } from '@/lib/admin/use-roles';
 import type { CodeFormHook } from '@/lib/admin/use-code-form';
 
 type Props = { form: CodeFormHook };
+const FORM_NS = 'adminAccess.codeUi.form';
 
 export function CodeRolePicker({ form }: Props) {
   const picker = useRolePicker();
+  const selectID = useId();
+  const t = useTranslations(FORM_NS);
   return (
     // The subtitle says **what happens if left blank**: the default is `invited`
     // (can read your curated corpus), because issuing a code is itself an invitation.
     // To grant only the public slice, pick `public` in the dropdown.
-    <CodeRolePickerSection title="role" subtitle="frozen at issue; blank = invited">
-      <CodeRolePickerSelect form={form} picker={picker} />
+    <CodeRolePickerSection selectID={selectID} title={t('readsTitle')}>
+      <CodeRolePickerSelect form={form} picker={picker} selectID={selectID} />
     </CodeRolePickerSection>
   );
 }
 
 function CodeRolePickerSelect({
-  form, picker,
-}: { form: CodeFormHook; picker: RolePicker }) {
-  const t = useTranslations('adminShell.codeModal');
-  const ta = useTranslations('adminAccess');
+  form, picker, selectID,
+}: { form: CodeFormHook; picker: RolePicker; selectID: string }) {
+  // Owners never meet the word "role" here: the choice is said as which notes the code reads.
+  // The group kicker is the select's own <label>; the search row has its short "find" kicker.
+  const t = useTranslations('adminAccess.codeUi');
   return (
     <>
       <PickerSearchField
         value={picker.query} onChange={picker.setQuery} testid="code-field-role-search"
-        placeholder={ta('roles.searchPlaceholder')}
+        placeholder={t('form.findNotes')}
       />
       <SelectField
+        id={selectID}
         className="w-full"
         value={form.values.assumedRoleID}
         onChange={(e) => form.setAssumedRoleID(e.target.value)}
         testid="code-field-role"
       >
-        <option value="">{t('roleDefault')}</option>
+        <option value="">{t('builtInRole')}</option>
         {picker.page.items.map((r) => (
           <option key={r.id} value={r.id}>{r.name}</option>
         ))}
@@ -52,14 +58,14 @@ function CodeRolePickerSelect({
 }
 
 function CodeRolePickerSection({
-  title, subtitle, children,
-}: { title: string; subtitle?: string; children: React.ReactNode }) {
+  selectID, title, subtitle, children,
+}: { selectID: string; title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
       <div className="flex items-baseline gap-3">
-        <h3 className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-ink)">{title}</h3>
+        <label htmlFor={selectID} className="sm-field-label">{title}</label>
         {subtitle && (
-          <span className="mono text-[9.5px] text-(--color-faint)">{subtitle}</span>
+          <span className="mono text-meta text-(--color-faint)">{subtitle}</span>
         )}
       </div>
       {children}

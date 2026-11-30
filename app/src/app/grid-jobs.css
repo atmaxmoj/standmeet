@@ -1,0 +1,21 @@
+/* Section-specific classes for the jobs group, on the window grid and the type scale. */
+
+/* Application detail modal: its own surface, so it keeps its padding and its two-column split;
+   only the off-step values move onto the spacing steps (4 / 8 / 12 / 16 / 20 / 24). */
+.sm-app-modal-head, .sm-app-modal-body { padding: 20px 24px; }
+/* The footer wraps: on a phone its three buttons ran past the card's right edge. */
+.sm-app-modal-foot { padding: 16px 24px; flex-wrap: wrap; gap: 12px 16px; }
+/* A grid item's default min-width is its content, so the archived page (a fixed-width sheet) pushed
+   its column wider than the card. With 0 the columns keep their share and the page scrolls in its box. */
+.sm-app-modal-body > * { min-width: 0; }
+/* On a phone the three status segments were 4px wider than their box. */
+.sm-app-modal-body .sm-seg { max-width: 100%; flex-wrap: wrap; }
+
+/* Timeline: the rail and its dots hang 20px left of the words. */
+.sm-app-timeline { margin-top: 12px; padding-left: 20px; }
+.sm-app-timeline-rail { left: 4px; top: 8px; bottom: 8px; }
+.sm-app-timeline-row { padding-bottom: 16px; }
+.sm-app-timeline-dot { left: -20px; top: 4px; }
+
+/* Archived résumé frame. */
+.sm-app-snapshot { padding: 16px; }

@@ -23,7 +23,10 @@
   display: flex;
   flex-direction: column;
   max-height: 60svh;
-  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  /* Content taller than the cap (the open key panel) scrolls inside the box; it never spills above
+     the box's top rule over the article. */
+  overflow-y: auto;
+  padding: 0.75rem var(--grid-margin) calc(0.75rem + env(safe-area-inset-bottom, 0px));
   background: var(--color-paper);
   border-top: 1px solid var(--color-rule);
 }
@@ -52,7 +55,17 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  /* safe: content taller than the box (the open key panel) starts at the top and overflows
+     downward, so .chat scrolls to it; plain flex-end pushed it above the top edge, out of reach. */
+  justify-content: safe flex-end;
+}
+
+/* The narrow box draws the one hairline above the dock; the key panel's own top rule (chat.css
+   .smc-byok) would sit right under it as a second line. The rail has no top rule, so it keeps it. */
+@media (max-width: 1699px) {
+  .chat :global(.smc-byok) {
+    border-top: 0;
+  }
 }
 
 /* The transcript takes the slack and scrolls; everything after it (progress, composer) sits at the

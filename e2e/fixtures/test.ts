@@ -62,7 +62,9 @@ export const test = base.extend<Fixtures>({
     // that never-visible element and the whole admin suite times out ([[geometry-sees-one-element]]'s cousin:
     // what the selector matches is not what the human sees). We want "whichever is visible first", so each must wait on its own.
     const shellReady = () => Promise.race([
-      page.getByTestId('admin-nav-account').waitFor({ state: 'visible', timeout: 15_000 }),
+      // The "today" group head: the one sidebar entry that shows whichever group is open (a
+      // section's own item shows only while its group is).
+      page.getByTestId('admin-nav-group-today').waitFor({ state: 'visible', timeout: 15_000 }),
       page.getByTestId('admin-nav-toggle').waitFor({ state: 'visible', timeout: 15_000 }),
     ]);
     await Promise.race([

@@ -16,6 +16,7 @@
 // otherwise "blank" would be correct, not a bug.
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, FrameLocator, Locator, Page, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
@@ -42,7 +43,7 @@ test.describe('résumé · the thumbnail renders the same picture + QR treatment
       const sid = await initMCP(request, token);
 
       // Create a draft the owner way (GUI), then give it real content the owner way (MCP).
-      await page.getByTestId('admin-nav-drafts').click();
+      await (await revealAdminNavItem(page, 'drafts')).click();
       await page.getByRole('button', { name: /new draft/i }).click();
       await expect(page.getByTestId('new-draft-form')).toBeVisible();
       await page.getByTestId('new-draft-company').fill('Company Example');

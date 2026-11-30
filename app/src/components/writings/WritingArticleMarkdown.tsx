@@ -13,7 +13,8 @@
 
 'use client';
 
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { mermaidSource, MermaidBlock, TikZBlock } from '@standmeet/sdk';
 import styles from '@/components/writings/WritingArticleMarkdown.module.css';
 
@@ -29,6 +30,7 @@ export { styles as markdownStyles };
 // XSS-safe by default (react-markdown escapes raw HTML by default).
 export const markdownComponents = {
   table: Table,
+  th: Th,
   code: CodeInlineOrBlock,
   a: Anchor,
   img: Img,
@@ -100,11 +102,43 @@ function Img({ src, alt }: ImgProps) {
 
 // Table —— wraps a .tableWrap around it so wide tables can scroll
 // horizontally (mobile); the inner <table> goes through the module CSS's
-// .body table descendant selector.
+// .body table descendant selector. The wrapper is a focusable named region, so a keyboard user can
+// scroll a table wider than the column with the arrow keys. A markdown table has no caption of its
+// own, so the table gets a screen-reader-only one from the heading above it ("table · Pricing"),
+// else just "table"; the region takes its name from that caption (MWG responsive-table).
 function Table({ children }: { children?: ReactNode }) {
+  const t = useTranslations('writings.article');
+  const ref = useRef<HTMLDivElement | null>(null);
+  const captionId = useId();
+  const [heading, setHeading] = useState('');
+  useEffect(() => setHeading(headingText(headingBefore(ref.current))), []);
   return (
-    <div className={styles.tableWrap}>
-      <table>{children}</table>
+    <div ref={ref} className={styles.tableWrap} tabIndex={0} role="region" aria-labelledby={captionId}>
+      <table>
+        <caption id={captionId} className="sr-only">
+          {heading === '' ? t('table') : t('tableUnder', { heading })}
+        </caption>
+        {children}
+      </table>
     </div>
   );
+}
+
+// Th —— a markdown table's header cells sit in its one header row, so each heads a column.
+// react-markdown's `node` prop stays off the DOM; the rest (alignment) passes through.
+function Th({ node: _node, ...rest }: ComponentProps<'th'> & { node?: unknown }) {
+  return <th scope="col" {...rest} />;
+}
+
+// headingBefore / headingFrom —— the nearest h1–h6 before an element among its siblings.
+function headingBefore(el: Element | null): Element | null {
+  return el === null ? null : headingFrom(el.previousElementSibling);
+}
+
+function headingFrom(at: Element | null): Element | null {
+  return at === null || /^H[1-6]$/.test(at.tagName) ? at : headingBefore(at);
+}
+
+function headingText(h: Element | null): string {
+  return (h === null ? '' : h.textContent ?? '').trim();
 }

@@ -3,6 +3,9 @@
 // a fresh page (editable slug, create-on-save).
 
 import { PageEditor } from '@/components/admin/sections/microsites/PageEditor';
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.editPage');
 
 export default async function EditMicrosite({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

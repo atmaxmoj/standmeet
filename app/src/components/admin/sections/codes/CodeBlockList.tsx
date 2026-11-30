@@ -23,7 +23,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
-import { useBlocks } from '@/lib/admin/use-blocks';
+import { blockLabelOf, useBlocks } from '@/lib/admin/use-blocks';
 import { useBundles } from '@/lib/admin/use-bundles';
 
 export function CodeBlockList({ bundle }: { bundle: string }) {
@@ -44,11 +44,11 @@ export function CodeBlockList({ bundle }: { bundle: string }) {
         <li
           key={id}
           data-testid={`code-block-${id}`}
-          className="mono text-[10px] text-(--color-muted)"
+          className="mono text-meta text-(--color-muted)"
         >
-          <span className="text-(--color-ink)">{id}</span>
+          <span className="text-(--color-ink)">{blockLabelOf(blockRows.rows, id)}</span>
           {isOff(blockRows.rows, id) && (
-            <span className="ml-1 text-(--color-accent)">{t('blockOff')}</span>
+            <span className="ml-1 text-(--color-muted)">{t('blockOff')}</span>
           )}
         </li>
       ))}

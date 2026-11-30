@@ -18,6 +18,7 @@ import { z } from 'zod';
 
 import { adminAPI } from '@/lib/api/admin';
 import { WikiSummarySchema, type WikiSummary } from '@/lib/admin/use-wiki';
+import { useErrorText } from '@/lib/ui/error-text';
 
 // How long to pause before sending the request. **Not about saving
 // bandwidth**: sending on every keystroke has no guaranteed return order, and
@@ -85,6 +86,7 @@ export function useCorpusSearch(genre: string): CorpusSearchHook {
   const [status, setStatus] = useState<CorpusSearchStatus>('idle');
   const [rows, setRows] = useState<readonly WikiSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const errText = useErrorText();
   // seq —— only the most recently sent request counts. **Without it, a stale result would overwrite a fresh one**.
   const seq = useRef(0);
 
@@ -99,10 +101,10 @@ export function useCorpusSearch(genre: string): CorpusSearchHook {
       setStatus('ready');
     } catch (e) {
       if (seq.current !== mine) return;
-      setError(e instanceof Error ? e.message : 'search failed');
+      setError(errText(e));
       setStatus('error');
     }
-  }, [genre]);
+  }, [genre, errText]);
 
   useEffect(() => {
     const q = query.trim();

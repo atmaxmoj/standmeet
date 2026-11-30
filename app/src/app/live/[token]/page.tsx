@@ -5,6 +5,10 @@
 
 import { LiveTranscript } from '@standmeet/sdk';
 
+import { titled } from '@/lib/page-metadata';
+
+export const generateMetadata = titled('page', 'meta.title.live');
+
 interface PageProps {
   params: Promise<{ token: string }>;
 }

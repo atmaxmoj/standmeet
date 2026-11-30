@@ -46,7 +46,8 @@ test.describe('admin requests management', () => {
       await gotoAdminSection(adminPage, 'requests');
       await adminPage.waitForURL('**/admin/requests', { timeout: 5_000 });
       await expect(adminPage.getByTestId('requests-mail-hint')).toBeVisible({ timeout: 5_000 });
-      const approveBtn = adminPage.getByRole('button', { name: /approve/i });
+      // Approving is the "send a code" button on a request (it issues the code and mails it).
+      const approveBtn = adminPage.getByRole('button', { name: /send a code/i });
       await expect(approveBtn).toHaveCount(0);
     });
 
@@ -62,7 +63,8 @@ test.describe('admin requests management', () => {
 
   test('gate hides the request-access block without a verified mail supplier',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      // The home page's way to the gate: "I have a code · ask for one".
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await expect(page.getByRole('button', { name: /write a note/i })).toHaveCount(0);
       await expect(page.getByTestId('request-name')).toHaveCount(0);
@@ -142,7 +144,8 @@ test.describe('admin requests · mail connected un-gates approve (F-C-7)', () =>
       await adminPage.waitForURL('**/admin/requests', { timeout: 5_000 });
       // the "connect mail" hint must be absent now that a mail supplier is live
       await expect(adminPage.getByTestId('requests-mail-hint')).toHaveCount(0);
-      await expect(adminPage.getByRole('button', { name: /approve/i }).first())
+      // Approve is the request's "send a code" button.
+      await expect(adminPage.getByRole('button', { name: /send a code/i }).first())
         .toBeVisible({ timeout: 5_000 });
     });
 

@@ -12,7 +12,7 @@ import { useState, useCallback } from 'react';
 import { Puck, type Data, type Overrides } from '@measured/puck';
 import '@measured/puck/puck.css';
 
-import { resumePuckConfig } from '@/lib/admin/resume-puck-config';
+import { useResumeEditorConfig } from '@/lib/admin/resume-puck-config';
 import { useComposerCodeControl } from '@/lib/admin/composer-code-context';
 import { toPuckData, fromPuckData, type PuckData } from '@/lib/admin/resume-puck';
 import {
@@ -62,10 +62,12 @@ export function PuckResumeEditor({ initial, onData }: {
   // This component only re-renders when qrURL (context) changes, so the inline object is cheap and
   // Puck keeps its edit state (the `data` prop is unchanged).
   const { qrURL } = useComposerCodeControl();
+  // The panel labels speak the page's language (one config per locale).
+  const config = useResumeEditorConfig();
   return (
     <div data-testid="puck-resume-editor" className="h-full sm-puck-fill">
       <Puck
-        config={resumePuckConfig} data={data} onChange={onChange}
+        config={config} data={data} onChange={onChange}
         overrides={composerOverrides} metadata={{ qrURL }}
       />
     </div>

@@ -38,7 +38,7 @@ test.describe('visitor brings own API key (BYOAI) via gate page', () => {
 
   test('byoai submission lands visitor on /<handle>?byoai=1 with banner + working chat',
     async ({ page }) => {
-      await page.getByRole('link', { name: 'request access ↗' }).click();
+      await page.getByRole('link', { name: /ask for one/i }).click();
       await page.waitForURL('**/gate', { timeout: 10_000 });
       await submitBYOAI(page);
       await expectLandedWithBanner(page);
@@ -61,7 +61,9 @@ async function submitBYOAI(page: Page): Promise<void> {
   await expect(page.getByTestId('byoai-panel')).toBeVisible();
   await page.getByTestId('byoai-provider').selectOption('anthropic');
   // Override preset endpoint so backend hits the e2e llm-gateway sidecar
-  // instead of real api.anthropic.com (which would 401 a fake test key).
+  // instead of real api.anthropic.com (which would 401 a fake test key). Endpoint and model sit
+  // under "advanced · endpoint and model", shut until opened.
+  await page.getByTestId('byoai-advanced').locator('summary').click();
   await page.getByTestId('byoai-endpoint').fill('http://llm-gateway:9300');
   await page.getByTestId('byoai-model').fill('claude-haiku-4-5-20251001');
   await page.getByTestId('byoai-key').fill(FAKE_KEY);
@@ -75,7 +77,7 @@ async function expectLandedWithBanner(page: Page): Promise<void> {
   await page.waitForURL('**/', { timeout: 10_000 });
   const strip = page.getByTestId('session-strip');
   await expect(strip).toBeVisible({ timeout: 5_000 });
-  await expect(strip).toContainText(/byoai/i);
+  await expect(strip).toContainText(/your key/i);
 }
 
 async function visitorChats(page: Page): Promise<void> {

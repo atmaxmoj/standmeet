@@ -47,6 +47,8 @@ test.describe('a failed connection check disconnects', () => {
       await expect(card.getByTestId('supplier-status'), 'connected to start with')
         .toHaveText(/^\s*connected\s*$/i, { timeout: 15_000 });
 
+      // The card is closed; its Connect button sits behind the card's "change" toggle (connected).
+      await card.getByTestId('supplier-connect-toggle').click();
       await card.getByTestId('supplier-connect-button').click();
       // 30 s: the check dials the CalDAV block, and a cold dial is budgeted 20 s.
       await expect(card.getByTestId('supplier-error'), 'the card says the check failed').toBeVisible({
@@ -61,9 +63,10 @@ test.describe('a failed connection check disconnects', () => {
       expect(stored.connected, 'the stored state agrees with the failed check').toBe(false);
 
       await reloadAdminSection(adminPage, 'suppliers');
-      await expect(adminPage.getByTestId(`supplier-row-${COLL}`).getByTestId('supplier-connect-button'),
+      const reloaded = adminPage.getByTestId(`supplier-row-${COLL}`);
+      await reloaded.getByTestId('supplier-connect-toggle').click();
+      await expect(reloaded.getByTestId('supplier-connect-button'),
         'the card has loaded').toBeEnabled({ timeout: 15_000 });
-      await expect(adminPage.getByTestId(`supplier-row-${COLL}`).getByTestId('supplier-status'))
-        .toHaveText(/not connected/i);
+      await expect(reloaded.getByTestId('supplier-status')).toHaveText(/not connected/i);
     });
 });

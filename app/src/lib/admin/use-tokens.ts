@@ -239,7 +239,7 @@ export const MCP_CLIENTS: readonly MCPClient[] = [
     label: 'credentials.json',
     path: credsPath,
     snippet: (_host) => `{
-  "keyId": "<paste keyId from the modal above>",
+  "keyId": "<the key id from step 1>",
   "privateKeyPem": "-----BEGIN PRIVATE KEY-----\\n...\\n-----END PRIVATE KEY-----\\n"
 }`,
   },

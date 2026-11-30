@@ -48,10 +48,13 @@ test.describe('login landing + auth-shell UX', () => {
     await expect(page.getByTestId('auth-offers')).toHaveCount(0);
   });
 
-  // …and present on /setup (claiming a fresh instance).
+  // …and present on /setup (claiming a fresh instance). /setup now brings its own right column
+  // (an <aside>, "What you get") in place of the generic auth-offers wrapper.
   test('/setup shows the "what you get" offers panel', async ({ page }) => {
     await navigateToSetup(page);
-    await expect(page.getByTestId('auth-offers')).toBeVisible();
+    const aside = page.getByRole('complementary');
+    await expect(aside).toBeVisible();
+    await expect(aside).toContainText(/what you get/i);
   });
 
   // UX-1 — a real favicon is served (both the modern icon.svg link target AND the
@@ -80,14 +83,16 @@ test.describe('login landing + auth-shell UX', () => {
       // would have compared two "—"s, which agree with each other and prove nothing.
       const loginBadge = page.getByTestId('app-version');
       await expect(loginBadge, 'the login badge must report a version').toHaveText(/\d/);
-      const loginVersion = (await loginBadge.innerText()).trim();
+      // textContent, not innerText: the login strip is styled uppercase, which innerText would
+      // fold into the string ("V0.0.1" vs the admin badge's "v0.0.1") — the version is the same.
+      const loginVersion = ((await loginBadge.textContent()) ?? '').trim();
       await page.getByTestId('email').fill(OWNER.email);
       await page.getByTestId('password').fill(OWNER.password);
       await page.getByTestId('submit').click();
       await page.waitForURL('**/admin/**', { timeout: 10_000 });
       const adminBadge = page.getByTestId('build-tag');
       await expect(adminBadge, 'the admin badge must report a version').toHaveText(/\d/);
-      const buildTag = (await adminBadge.innerText()).trim();
+      const buildTag = ((await adminBadge.textContent()) ?? '').trim();
       expect(buildTag, 'admin banner version must equal the login version (one source of truth)')
         .toBe(loginVersion);
       expect(buildTag, 'the badge must not be a fixed env label like "dev"')

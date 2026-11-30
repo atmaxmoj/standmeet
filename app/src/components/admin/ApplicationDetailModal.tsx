@@ -7,22 +7,27 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import {
+  DETAIL_BLOCK, DETAIL_HEAD, FollowBlock, SentBlock,
+} from '@/components/admin/ApplicationDetailBlocks';
 import { Chip } from '@/components/admin/atoms/Chip';
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
+import { ModalShell } from '@/components/admin/modals/ModalShell';
 import { ResumePage } from '@/components/admin/resume-page/ResumePage';
 import {
   OUTCOMES,
   STATE_LABEL_KEY,
   SUBMISSION_STATES,
-  openedStamp,
   outcomeLabelKey,
   timelineFor,
   type Application,
   type TimelineEvent,
 } from '@/lib/admin/applications-model';
 import { draftToJobContext, draftToResumeContent } from '@/lib/admin/draft-model';
+import { useStamp } from '@/lib/ui/use-stamp';
 import type { AdminApplicationRow } from '@/lib/admin/use-admin-applications';
 import {
   questionMeta, useApplicationOutcome, type ApplicationOutcome, type OutcomeRow, type TheirQuestion,
@@ -38,40 +43,19 @@ interface Props {
 // clicks here changes that. The outcome is the owner's to set (roadmap 1.3.d): its chips write
 // through the same use case as applications.update_outcome, and the journal shows every change.
 export function ApplicationDetailModal({ app, onClose, onSaved }: Props) {
-  const oc = useApplicationOutcome(app.id, app.outcome, onSaved);
-  return (
-    <div className="sm-app-modal-overlay sm-fadein" onClick={onClose}>
-      <div
-        className="sm-app-modal-card sm-rise"
-        onClick={(e) => e.stopPropagation()}
-        data-testid="application-detail-modal"
-      >
-        <ModalHeader app={app} onClose={onClose} />
-        <ModalBody app={app} state={app.state} notes={app.notes} oc={oc} />
-        <ModalFooter app={app} onClose={onClose} oc={oc} />
-      </div>
-    </div>
-  );
-}
-
-function ModalHeader({ app, onClose }: { app: Application; onClose: () => void }) {
   const t = useTranslations('adminJobs');
+  const oc = useApplicationOutcome(app.id, app.outcome, onSaved);
+  // A native modal (ModalShell): Esc, focus inside, an inert page, and a stray tap on the scrim no
+  // longer closes it. The footer sticks to the bottom of ModalShell's scroller.
   return (
-    <div className="sm-app-modal-head">
-      <div>
-        <div className="sm-smallcaps">{t('detail.kicker', { id: app.id })}</div>
-        <div className="sm-app-modal-title">
-          {app.role} <span className="text-(--color-muted)">· {app.company}</span>
-        </div>
-      </div>
-      <button
-        type="button" onClick={onClose}
-        className="sm-btn sm-btn-ghost"
-        data-testid="application-detail-close"
-      >
-        {t('detail.close')}
-      </button>
-    </div>
+    <ModalShell
+      onClose={onClose} kicker={t('detail.kicker', { id: app.id })} title={`${app.role} · ${app.company}`}
+      maxWidth={920} testId="application-detail-modal" closeTestId="application-detail-close"
+    >
+      <ModalBody app={app} state={app.state} notes={app.notes} oc={oc} />
+      <WithdrawRow app={app} oc={oc} />
+      <ModalFooter app={app} />
+    </ModalShell>
   );
 }
 
@@ -85,12 +69,22 @@ interface BodyProps {
 function ModalBody(props: BodyProps) {
   return (
     <div className="sm-app-modal-body">
-      <div>
-        <LeftCol app={props.app} notes={props.notes} journal={props.oc.journal} />
-        <TheirQuestions questions={props.oc.questions} />
-      </div>
-      <RightCol app={props.app} state={props.state} oc={props.oc} />
+      <LeftCol app={props.app} notes={props.notes} oc={props.oc} />
+      <RightCol app={props.app} state={props.state} />
     </div>
+  );
+}
+
+// BackBlock —— what came back: what they said (the owner sets it), their questions, the timeline.
+function BackBlock({ app, oc }: { app: Application; oc: ApplicationOutcome }) {
+  const t = useTranslations('adminJobs');
+  return (
+    <section className={DETAIL_BLOCK}>
+      <div className={DETAIL_HEAD}>{t('detail.backHead')}</div>
+      <OutcomeBlock oc={oc} />
+      <TheirQuestions questions={oc.questions} />
+      <Timeline events={timelineFor(app)} journal={oc.journal} />
+    </section>
   );
 }
 
@@ -99,9 +93,9 @@ function ModalBody(props: BodyProps) {
 function TheirQuestions({ questions }: { questions: readonly TheirQuestion[] }) {
   const t = useTranslations('adminJobs');
   return questions.length === 0 ? null : (
-    <section className="mt-5 pt-3.5 border-t border-(--color-rule)">
-      <div className="sm-smallcaps">{t('detail.theirQuestions')}</div>
-      <ul className="mt-1.5 space-y-2">
+    <section className="mt-4">
+      <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint)">{t('detail.theirQuestions')}</div>
+      <ul className="mt-2 space-y-2">
         {questions.map((q) => <QuestionRow key={q.conversation_id + q.asked_at} q={q} />)}
       </ul>
     </section>
@@ -113,19 +107,21 @@ function QuestionRow({ q }: { q: TheirQuestion }) {
   const meta = questionMeta(q, t('detail.gap'));
   return (
     <li data-testid="application-question-row" data-gap={meta.gap}>
-      <div className="mono text-[11px] text-(--color-ink)">{q.question}</div>
-      <div className="reading text-[13px] text-(--color-muted) line-clamp-3">{q.answer}</div>
-      <div className="mono text-[10px] text-(--color-accent)">{meta.note}</div>
+      <div className="mono text-meta text-(--color-ink)">{q.question}</div>
+      <div className="font-serif text-small text-(--color-muted) line-clamp-3">{q.answer}</div>
+      <div className="mono text-meta text-(--color-amber)">{meta.note}</div>
     </li>
   );
 }
 
 function LeftCol(
-  { app, notes, journal }: { app: Application; notes: string; journal: readonly OutcomeRow[] },
+  { app, notes, oc }: { app: Application; notes: string; oc: ApplicationOutcome },
 ) {
   return (
     <div>
-      <Timeline events={timelineFor(app)} journal={journal} />
+      <SentBlock app={app} />
+      <BackBlock app={app} oc={oc} />
+      <FollowBlock app={app} />
       <ContactBlock contact={app.contact} />
       <NotesBlock notes={notes} />
     </div>
@@ -135,8 +131,8 @@ function LeftCol(
 function Timeline({ events, journal }: { events: TimelineEvent[]; journal: readonly OutcomeRow[] }) {
   const t = useTranslations('adminJobs');
   return (
-    <section>
-      <div className="sm-smallcaps">{t('detail.timeline')}</div>
+    <section className="mt-4">
+      <div className="mono text-meta tracking-[0.14em] uppercase text-(--color-faint)">{t('detail.timeline')}</div>
       <div className="sm-app-timeline">
         <div className="sm-app-timeline-rail" />
         {events.map((e, i) => <TimelineRow key={i} event={e} />)}
@@ -149,25 +145,29 @@ function Timeline({ events, journal }: { events: TimelineEvent[]; journal: reado
 // JournalRow —— one recorded change of the outcome: when, from → to, and the owner's note.
 function JournalRow({ row }: { row: OutcomeRow }) {
   const t = useTranslations('adminJobs');
+  const stamp = useStamp();
   return (
     <div className="sm-app-timeline-row" data-testid="application-timeline-row">
       <span className="sm-app-timeline-dot is-accent" />
-      <div className="mono text-[9.5px] tracking-[0.06em] text-(--color-faint)">{openedStamp(row.created_at)}</div>
-      <div className="font-serif text-[15px] mt-0.5 text-(--color-ink)">
-        {t(outcomeLabelKey(row.from_outcome))} → {t(outcomeLabelKey(row.to_outcome))}
+      <div className="mono text-meta tracking-[0.06em] text-(--color-faint)">{stamp.minute(row.created_at)}</div>
+      <div className="font-serif text-body mt-1 text-(--color-ink)">
+        {/* The → has empty alt text; a screen reader hears the word "to" in its place. */}
+        <span className="sm-g-next">{t(outcomeLabelKey(row.from_outcome))}</span>
+        <span className="sr-only"> {t('detail.changedTo')}</span> {t(outcomeLabelKey(row.to_outcome))}
       </div>
-      <div className="font-serif italic text-[13px] text-(--color-muted)">{row.note}</div>
+      <div className="font-serif italic text-small text-(--color-muted)">{row.note}</div>
     </div>
   );
 }
 
 function TimelineRow({ event }: { event: TimelineEvent }) {
   const t = useTranslations('adminJobs');
+  const stamp = useStamp();
   return (
     <div className="sm-app-timeline-row">
       <span className={`sm-app-timeline-dot is-${event.kind}`} />
-      <div className="mono text-[9.5px] tracking-[0.06em] text-(--color-faint)">{event.t}</div>
-      <div className={`font-serif text-[15px] mt-0.5 ${dotTextCls(event.kind)}`}>
+      <div className="mono text-meta tracking-[0.06em] text-(--color-faint)">{stamp.minute(event.t)}</div>
+      <div className={`font-serif text-body mt-1 ${dotTextCls(event.kind)}`}>
         {t(event.label)}
       </div>
     </div>
@@ -181,14 +181,11 @@ function dotTextCls(kind: TimelineEvent['kind']): string {
 function ContactBlock({ contact }: { contact: string }) {
   const t = useTranslations('adminJobs');
   return (
-    <section className="mt-5 pt-3.5 border-t border-(--color-rule)">
+    <section className="mt-5 pt-4 border-t border-(--color-rule)">
       <div className="sm-smallcaps">{t('detail.contact')}</div>
-      <div className="font-serif text-[15px] mt-1">{contact}</div>
-      {/* Disabled: no contact and no channel to start a conversation from here (F-E-13).
-          It used to be clickable and clicking it did nothing. */}
-      <button type="button" disabled title={t('detail.needsWriter')} className="sm-btn sm-btn-outline sm-btn-sm mt-2">
-        {t('detail.pingInChat')}
-      </button>
+      <div className="font-serif text-body mt-1">{contact}</div>
+      {/* No "ping in chat" button: there is no channel to start a conversation from here (F-E-13),
+          and a greyed-out button for a missing feature is noise. Add it back with its write path. */}
     </section>
   );
 }
@@ -207,16 +204,17 @@ function ContactBlock({ contact }: { contact: string }) {
 // the write path — this comment and its guard will remind us both pieces are needed.
 function NotesBlock({ notes }: { notes: string }) {
   const t = useTranslations('adminJobs');
+  const id = useId();
   return (
-    <section className="mt-5 pt-3.5 border-t border-(--color-rule)">
-      <div className="sm-smallcaps">{t('detail.privateNotes')}</div>
+    <section className="mt-5 pt-4 border-t border-(--color-rule)">
+      <label htmlFor={id} className="sm-smallcaps block">{t('detail.notesHead')}</label>
       <textarea
-        value={notes} rows={3}
-        readOnly
+        id={id} value={notes} rows={3}
+        readOnly aria-describedby={`${id}-hint`}
         data-testid="application-detail-notes"
-        className="w-full sm-field-input sm-reading resize-y mt-1.5"
+        className="w-full sm-field-input resize-y mt-2"
       />
-      <p className="mono text-[10px] text-(--color-faint) tracking-[0.06em] mt-1">
+      <p id={`${id}-hint`} className="sm-field-hint">
         {t('detail.notesReadOnly')}
       </p>
     </section>
@@ -228,42 +226,40 @@ function NotesBlock({ notes }: { notes: string }) {
 const SNAPSHOT_SCALE_SMALL = 0.42;
 const SNAPSHOT_SCALE_FULL = 0.92;
 
-function RightCol({
-  app, state, oc,
-}: {
-  app: Application;
-  state: string;
-  oc: ApplicationOutcome;
-}) {
+function RightCol({ app, state }: { app: Application; state: string }) {
   const [full, setFull] = useState(false);
   return (
     <div>
       <ResumeSnapshot app={app} scale={full ? SNAPSHOT_SCALE_FULL : SNAPSHOT_SCALE_SMALL} />
       <SnapshotActions appID={app.id} full={full} onToggle={() => { setFull(!full); }} />
       <StatusBlock state={state} />
-      <OutcomeBlock oc={oc} />
     </div>
   );
 }
 
+// CHIP_OUTCOMES —— every outcome but 'withdrawn'. Withdrawing also turns off the code printed on
+// the résumé, so it goes only through WithdrawRow's confirm, never a one-click chip.
+const CHIP_OUTCOMES = OUTCOMES.filter((o) => o !== 'withdrawn');
+
 // OutcomeBlock —— one chip per outcome; the lit one is what is stored (it lights after the write
-// comes back, not on the click). A refusal is shown, not swallowed.
+// comes back, not on the click). A refusal is shown, not swallowed. While a write is in flight the
+// pressed chip shows pending (aria-busy, trailing "…") and further clicks are ignored (oc.set).
 function OutcomeBlock({ oc }: { oc: ApplicationOutcome }) {
   const t = useTranslations('adminJobs');
   return (
-    <section className="mt-4 px-3 py-2.5 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/50">
+    <section className="mt-4 px-3 py-3 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/50">
       <div className="sm-smallcaps">{t('applications.outcomeHead')}</div>
-      <div className="flex flex-wrap gap-1.5 mt-1.5">
-        {OUTCOMES.map((o) => (
+      <div className="flex flex-wrap gap-2 mt-2" aria-busy={oc.busy}>
+        {CHIP_OUTCOMES.map((o) => (
           <Chip
             key={o} active={oc.outcome === o} testid={`application-outcome-set-${o}`}
-            onClick={() => oc.set(o)}
+            busy={oc.pending === o} onClick={() => oc.set(o)}
           >
             {t(outcomeLabelKey(o))}
           </Chip>
         ))}
       </div>
-      <p className="mono text-[10px] text-(--color-accent) mt-1" role="alert">{oc.error}</p>
+      <p className="mono text-meta text-(--color-accent) mt-1" role="alert">{oc.error}</p>
     </section>
   );
 }
@@ -281,10 +277,10 @@ function ResumeSnapshot({ app, scale }: { app: Application; scale: number }) {
   return (
     <section>
       <div className="sm-smallcaps">{t('detail.snapshotHead')}</div>
-      <div className="mono text-[9px] text-(--color-muted) tracking-[0.06em] mt-0.5">
+      <div className="mono text-meta text-(--color-muted) tracking-[0.06em] mt-1">
         {t('detail.tailoredFor', { company: app.company, role: app.role })}
       </div>
-      <div className="mt-1.5 overflow-auto" data-testid="application-resume-snapshot">
+      <div className="mt-2 overflow-auto" data-testid="application-resume-snapshot">
         <ResumePage
           content={draftToResumeContent(app.resumeContent)}
           job={draftToJobContext(app.resumeContent)}
@@ -309,18 +305,19 @@ function SnapshotActions(
 ) {
   const t = useTranslations('adminJobs');
   return (
-    <div className="flex items-baseline gap-1.5 mt-2">
+    <div className="flex flex-wrap items-baseline gap-2 mt-2">
+      {/* One toggle: the words stay "view larger"; aria-pressed says whether it is enlarged now. */}
       <button
-        type="button" onClick={onToggle}
+        type="button" onClick={onToggle} aria-pressed={full}
         data-testid="application-resume-zoom"
         className="sm-btn sm-btn-outline sm-btn-sm"
       >
-        {full ? t('detail.viewSmaller') : t('detail.viewFull')}
+        {t('detail.viewFull')}
       </button>
       {/* The final PDF isn't stored (the `applications` table has no PDF column), so this
           re-renders it on demand from the stored row: GET /resume.pdf runs the same
           RenderCommittedPDF the agent's applications.resume_pdf runs (下载口子 spec). Cookie-authed
-          same-origin GET, so a plain <a download> works — the composer preview links the same way. */}
+          same-origin GET, so a plain download link works — the composer preview links the same way. */}
       <a
         href={`/api/admin/applications/${appID}/resume.pdf`}
         download={`application-${appID}.pdf`}
@@ -336,7 +333,7 @@ function SnapshotActions(
 function StatusBlock({ state }: { state: string }) {
   const t = useTranslations('adminJobs');
   return (
-    <section className="mt-4 px-3 py-2.5 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/50">
+    <section className="mt-4 px-3 py-3 border border-(--color-rule) rounded-[3px] bg-(--color-surface)/50">
       <div className="sm-smallcaps">{t('detail.status')}</div>
       <StatusSegmented value={state} />
     </section>
@@ -348,45 +345,58 @@ function StatusBlock({ state }: { state: string }) {
 // something that never persists shouldn't look clickable. It segments the **submission** axis
 // (committed -> submitted / failed / withdrawn); the previous version segmented recruiter
 // response, and the product can't even read that axis, let alone write to it (F-E-3).
+const CURRENT: Record<string, { className: string; 'aria-current'?: 'true' }> = {
+  true: { className: 'is-on', 'aria-current': 'true' },
+  false: { className: '' },
+};
+// The current state's words carry a ✓ (sm-g-check, empty alt text): aria-current already says it.
+const CHECK_CLASS: Record<string, string> = { true: 'sm-g-check', false: '' };
+
 function StatusSegmented({ value }: { value: string }) {
   const t = useTranslations('adminJobs');
   return (
-    <div className="sm-seg mt-1.5" data-testid="application-status" aria-readonly="true">
+    <div className="sm-seg mt-2" data-testid="application-status">
       {SUBMISSION_STATES.map((s) => (
         <span
           key={s}
-          className={value === s ? 'is-on' : ''}
+          {...CURRENT[String(value === s)]}
           data-testid={`status-${s}`}
         >
-          {t(STATE_LABEL_KEY[s])}
+          {/* The current state is told in words-and-mark too, not only by the fill (is-on). */}
+          <span className={CHECK_CLASS[String(value === s)]}>{t(STATE_LABEL_KEY[s])}</span>
         </span>
       ))}
     </div>
   );
 }
 
-function ModalFooter(
-  { app, onClose, oc }: { app: Application; onClose: () => void; oc: ApplicationOutcome },
-) {
+// The footer is the meta line only: the header's close is the one close (a second CLOSE here said
+// it twice). Withdraw lives in the body (WithdrawRow). The disabled "log update" is gone: nothing
+// stores a free-form update (F-E-12).
+function ModalFooter({ app }: { app: Application }) {
   const t = useTranslations('adminJobs');
+  const stamp = useStamp();
   return (
-    <div className="sm-app-modal-foot">
-      <span className="mono text-[10px] text-(--color-faint) tracking-[0.06em]">
-        {t('detail.footMeta', { committedAt: app.committedAt, method: app.method })}
+    <div className="sm-app-modal-foot sticky bottom-0 bg-(--color-paper)">
+      <span className="mono text-meta text-(--color-faint) tracking-[0.06em]">
+        {t('detail.footMeta', { committedAt: stamp.minute(app.committedAt), method: app.method })}
       </span>
-      {/* withdraw sets the outcome to withdrawn, which also revokes the application's code
-          (roadmap 1.4). log update stays disabled: nothing stores a free-form update (F-E-12). */}
-      <div className="flex items-baseline gap-2">
-        <button
-          type="button" onClick={() => oc.set('withdrawn')}
-          disabled={oc.busy || oc.outcome === 'withdrawn'}
-          className="sm-btn sm-btn-danger sm-btn-sm"
-        >
-          {t('detail.withdraw')}
-        </button>
-        <button type="button" disabled title={t('detail.needsWriter')} className="sm-btn sm-btn-outline sm-btn-sm">{t('detail.logUpdate')}</button>
-        <button type="button" onClick={onClose} className="sm-btn sm-btn-solid sm-btn-sm">{t('detail.closeAction')}</button>
-      </div>
     </div>
+  );
+}
+
+// WithdrawRow —— withdraw sets the outcome to withdrawn, which also revokes the application's code
+// (roadmap 1.4): the recruiter's link stops working and nothing gives it back, so it asks in place
+// first. A withdrawn application has nothing left to withdraw.
+function WithdrawRow({ app, oc }: { app: Application; oc: ApplicationOutcome }) {
+  const t = useTranslations('adminJobs');
+  return oc.outcome === 'withdrawn' ? null : (
+    <section className="mx-6 mb-6 pt-4 border-t border-(--color-rule) flex flex-wrap items-center justify-between gap-3">
+      <p className="font-serif text-small text-(--color-muted)">{t('detail.withdrawHint')}</p>
+      <ConfirmDelete
+        label={t('detail.withdraw')} name={`${app.role} · ${app.company}`} testId="application-withdraw"
+        onConfirm={() => oc.set('withdrawn')}
+      />
+    </section>
   );
 }

@@ -45,7 +45,8 @@ test.describe('résumé masters · a new draft starts from the chosen master', (
       // The picker lists both masters and blank; pick the non-default one.
       await expect(form.getByTestId('new-draft-master-blank')).toBeVisible();
       await form.getByTestId(`new-draft-master-${java.id}`).check();
-      await form.getByTestId('new-draft-create').click();
+      // The create button lives in the modal's pinned foot, outside the form element (it points back with form=).
+      await page.getByTestId('new-draft-create').click();
       await expect(form).toBeHidden({ timeout: 10_000 });
 
       const row = page.getByTestId('draft-card').filter({ hasText: 'Matcha' });

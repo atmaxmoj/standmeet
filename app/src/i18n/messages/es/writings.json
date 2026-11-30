@@ -2,15 +2,18 @@
   "common": {
     "brand": "standmeet",
     "writings": "escrituras",
-    "backToWritings": "← volver a escrituras",
-    "read": "leer →",
-    "readMinutes": "lectura de {minutes} min"
+    "read": "leer",
+    "readMinutes": "lectura de {minutes} min",
+    "withCode": "· with a code"
   },
   "breadcrumb": {
-    "back": "← escritura"
+    "back": "escritura",
+    "label": "breadcrumb"
   },
   "tree": {
-    "head": "escritura"
+    "head": "escritura",
+    "lockedMark": "· code",
+    "lockedSr": "needs a code"
   },
   "cover": {
     "tag": "ensayo · standmeet",
@@ -21,7 +24,10 @@
     "linkedFrom": "vinculado desde",
     "privateEssay": "ensayo privado",
     "lockedBody": "Este ensayo está gated; pida un código de invitación.",
-    "requestInvite": "solicitar un código de invitación →"
+    "requestInvite": "solicitar un código de invitación",
+    "haveCode": "I have a code",
+    "table": "table",
+    "tableUnder": "table · {heading}"
   },
   "cards": {
     "leadNo": "no. 01 · {date}",
@@ -33,25 +39,40 @@
     "orSkipTheReading": "o saltar la lectura",
     "askHeading": "Pregúntele a la IA directamente",
     "askBody": "Todo lo que leerías aquí, dicho en la voz del propietario. El chat cubre terreno que no ha escrito y responde desde el corpus en lugar del archivo.",
-    "openTheChat": "abrir el chat →",
+    "openTheChat": "abrir el chat",
     "ifYouOnlyReadTwo": "si solo lees dos",
     "chat": "chat",
     "essays": "ensayos",
     "title": "Escrituras",
     "lede": "El corpus, en la superficie. Cada ensayo es la versión expandida de algo que he estado pensando — puede preguntarle a la IA sobre cualquiera de estos directamente.",
     "browseByTag": "navegar por etiqueta",
-    "clear": "× borrar · mostrando {filtered} de {total}",
+    "clear": "borrar filtro",
+    "showing": "mostrando {filtered} de {total}",
     "all": "todos",
     "empty": "Sin ensayos aún.",
     "mostRecent": "más reciente",
     "archive": "archivo",
     "filteredBy": "filtrado por",
-    "essayCount": "{count, plural, one {# ensayo} other {# ensayos}}"
+    "essayCount": "{count, plural, one {# ensayo} other {# ensayos}}",
+    "scrollLoading": "loading…",
+    "scrollEnd": "end of archive",
+    "scrollMore": "scroll for more"
   },
   "editor": {
     "slashNoMatch": "sin coincidencia",
     "crosslink": "referencia cruzada",
     "crosslinkNoMatch": "sin coincidencia · escriba un slug para crear",
-    "crosslinkHint": "↑↓ navegar · ↵ insertar · esc para cancelar"
+    "crosslinkHint": "↑↓ navegar · ↵ insertar · esc para cancelar",
+    "slash": {
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "p": "Paragraph",
+      "ul": "Bullet list",
+      "ol": "Numbered list",
+      "quote": "Blockquote",
+      "code": "Code block",
+      "hr": "Divider"
+    }
   }
 }

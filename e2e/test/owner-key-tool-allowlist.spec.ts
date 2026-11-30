@@ -55,7 +55,11 @@ test('a key with a tool list lists and runs only those tools', async ({ request 
 
 test('the admin form offers a Job Scout key, and its row says which tools', async ({ adminPage: page }) => {
   await gotoAdminSection(page, 'api-mcp');
+  // "full-key" from the test above exists, so step 1 shows it done; a second key is one disclosure away.
+  await page.getByText('A key for another computer').click();
   await page.getByTestId('token-name').fill('scout-laptop');
+  // The scope sits behind the "key options" disclosure.
+  await page.getByText('key options', { exact: true }).click();
   await page.getByTestId('token-scope').selectOption('jobscout');
   await page.getByTestId('token-create').click();
   const tools = page.getByTestId('token-tools-scout-laptop');

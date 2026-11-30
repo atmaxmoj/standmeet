@@ -14,13 +14,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
+import { Toggle } from '@/components/atoms/Toggle';
 import {
   useBlockConfig, inputType, asInputValue, editedValues,
   type ConfigField,
 } from '@/lib/admin/use-block-config';
+import { APIError } from '@/lib/api/api-error';
+import { ShownError } from '@/lib/ui/error-text';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
 import { useReportError } from '@/lib/ui/use-report-error';
 
 export function BlockConfigForm({ id, onClose }: { id: string; onClose: () => void }) {
@@ -32,20 +36,27 @@ export function BlockConfigForm({ id, onClose }: { id: string; onClose: () => vo
   const run = useAction();
 
   // Report a failed read instead of swallowing it. `void load(id)` on its own leaves an
-  // empty form on screen, which the owner reads as "this block has no settings" — the
-  // one answer that is never true here, since a block without settings has no form to
-  // open. The error surfacing is what turns that into something anyone can act on.
-  useEffect(() => { load(id).catch(report); }, [load, id, report]);
+  // empty form on screen. A 404 means the block declares no settings: say that in plain words,
+  // not the backend's "no such configurable block: <id>". Any other failure goes through report.
+  const tb = useTranslations('adminShell.blockSettings');
+  useEffect(() => {
+    load(id).catch((e: unknown) => report(isNotFound(e) ? new ShownError(tb('none')) : e));
+  }, [load, id, report, tb]);
+
+  // The save's own pending state: aria-busy + sm-pending while it runs, a second press ignored.
+  const pending = usePending();
+  const save = () => run(() => cfg.save(id, editedValues(cfg.fields, edits)),
+    { key: `block-config-save:${id}`, success: t('savedToast') }).then(() => setEdits({}));
 
   const valueOf = (f: ConfigField): string =>
     edits[f.key] ?? asInputValue(f.value);
 
   return (
     <div
-      className="mt-2 border border-(--color-rule)/60 rounded-sm p-3"
+      className="sg-panel sg-rule"
       data-testid={`block-config-${id}`}
     >
-      <div className="space-y-3">
+      <div className="sg-panel">
         {cfg.fields.map((f) => (
           <Field
             key={f.key}
@@ -55,23 +66,19 @@ export function BlockConfigForm({ id, onClose }: { id: string; onClose: () => vo
           />
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
           data-testid="block-config-save"
-          onClick={() => {
-            void run(() => cfg.save(id, editedValues(cfg.fields, edits)),
-              { success: t('savedToast') }).then(() => setEdits({}));
-          }}
-          className="px-3 py-1.5 mono text-xs border border-(--color-accent)
-                     text-(--color-accent) rounded-sm hover:bg-(--color-accent)/10"
+          {...pending.props(save)}
+          className="sm-hit sm-pending sm-btn sm-btn-solid sm-btn-sm"
         >
           {t('save')}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="mono text-[10px] text-(--color-muted) hover:text-(--color-accent)"
+          className="sm-hit inline-flex items-center mono text-meta text-(--color-muted) hover:text-(--color-ink)"
         >
           {t('close')}
         </button>
@@ -80,25 +87,60 @@ export function BlockConfigForm({ id, onClose }: { id: string; onClose: () => vo
   );
 }
 
-function Field(
-  { field, value, onChange }:
-  { field: ConfigField; value: string; onChange: (v: string) => void },
-) {
+function isNotFound(e: unknown): boolean {
+  return e instanceof APIError && e.status === 404;
+}
+
+type FieldProps = { field: ConfigField; value: string; onChange: (v: string) => void };
+
+// A bool setting is a switch (P-switch); every other type is a text-like input. A checkbox <input>
+// bound to `value` never changed it: its value attribute stays "false" whatever the box shows.
+function Field(props: FieldProps) {
+  return props.field.type === 'bool' ? <BoolField {...props} /> : <InputField {...props} />;
+}
+
+// BoolField —— P-switch: the label (serif, ink) on the left, then the switch, named by the label. The
+// switch is bound to the value and sends String(checked), which fromInputValue turns back into a bool.
+function BoolField({ field, value, onChange }: FieldProps) {
+  const labelId = useId();
+  const descId = useId();
+  const desc = field.description ?? '';
+  const on = value === 'true';
   return (
-    <label className="block">
-      <span className="mono text-[11px] text-(--color-ink)">{field.label}</span>
-      {field.description !== undefined && field.description !== '' && (
-        <span className="block mono text-[10px] text-(--color-muted)">{field.description}</span>
-      )}
+    <div className="sg-row is-center">
+      <span id={labelId} className="sg-3 font-serif text-body text-(--color-ink)">{field.label}</span>
+      <span id={descId} hidden={desc === ''} className="sg-7 mono text-meta text-(--color-muted)">{desc}</span>
+      <span className="sg-ctl">
+        <Toggle
+          on={on} onToggle={() => onChange(String(!on))} labelledBy={labelId}
+          describedBy={desc === '' ? undefined : descId} testid={`block-config-field-${field.key}`}
+        />
+      </span>
+    </div>
+  );
+}
+
+function InputField({ field, value, onChange }: FieldProps) {
+  // A div, not a <label> around everything: inside the label, the description joined the input's
+  // name. The label holds the name alone; the input points at the description (aria-describedby).
+  const inputId = useId();
+  const descId = useId();
+  const desc = field.description ?? '';
+  return (
+    <div className="sg-row">
+      <label htmlFor={inputId} className="sg-3 mono text-meta text-(--color-ink)">{field.label}</label>
+      <span id={descId} hidden={desc === ''} className="sg-7 mono text-meta text-(--color-muted)">{desc}</span>
       <input
+        id={inputId}
+        aria-describedby={desc === '' ? undefined : descId}
         data-testid={`block-config-field-${field.key}`}
         type={inputType(field.type)}
         value={value}
         min={field.min}
         max={field.max}
         onChange={(e) => onChange(e.target.value)}
-        className="sm-field-input sm-mono mt-1 w-full"
+        className="sg-ctl sm-field-input sm-mono"
       />
-    </label>
+    </div>
   );
 }

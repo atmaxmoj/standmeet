@@ -48,16 +48,12 @@ test.describe('deleting a wiki entry says what goes with it', () => {
       await createEntry(adminPage, 'Cascade Child', parentID);
       await adminPage.reload();
 
-      let asked = '';
-      adminPage.on('dialog', (d) => {
-        asked = d.message();
-        void d.dismiss();
-      });
+      // A trash delete never asks: it moves the note to the trash and shows an undo toast that
+      // says what goes with it.
       await adminPage.getByTestId(`wiki-delete-${parentID}`).click();
-      // Read the text first, then assert on it ([[negated-assertion-passes-while-absent]]).
-      await expect.poll(() => asked, { timeout: 5_000 }).not.toBe('');
-      expect(asked, 'the prompt must say the children go too')
-        .toMatch(/also deletes/i);
+      await expect(adminPage.getByTestId('toast-success').getByText(/note under it goes too/i),
+        'the toast must say the child goes too').toBeVisible({ timeout: 5_000 });
+      await expect(adminPage.getByRole('button', { name: /restore/i })).toBeVisible();
     });
 });
 

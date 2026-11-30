@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { useCallback, useState } from 'react';
 
 import { adminAPI } from '@/lib/api/admin';
+import { useErrorText } from '@/lib/ui/error-text';
 
 export interface PublicURLHook {
   pending: boolean;
@@ -23,6 +24,7 @@ const PublicURLRespSchema = z.object({ public_url: z.string() });
 export function usePublicURL(): PublicURLHook {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errText = useErrorText();
 
   const update = useCallback(async (raw: string): Promise<string | null> => {
     setPending(true);
@@ -31,12 +33,12 @@ export function usePublicURL(): PublicURLHook {
       const res = await adminAPI.patch('/public-url', { public_url: raw }, PublicURLRespSchema);
       return res.public_url;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'update failed');
+      setError(errText(e));
       return null;
     } finally {
       setPending(false);
     }
-  }, []);
+  }, [errText]);
 
   const clearError = useCallback(() => setError(null), []);
   return { pending, error, update, clearError };

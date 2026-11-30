@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { ChatMarkdown } from '../chat/markdown.js';
 import { useChatT } from '../i18n.js';
+import { formatTime } from '../posts/Posts.js';
 import {
   backlinksOf, hrefOf, pathOfHref, toMarkdown, type WikiFolder, type WikiPage, type WikiPages,
 } from './model.js';
@@ -43,15 +44,16 @@ export function anchorFor(pages: WikiPages) {
   };
 }
 
-export function PageView({ page, pages, onEdit }: {
-  page: WikiPage; pages: WikiPages; onEdit: () => void;
+// editRef —— the page hands focus back to EDIT when the editor it opened closes.
+export function PageView({ page, pages, onEdit, editRef }: {
+  page: WikiPage; pages: WikiPages; onEdit: () => void; editRef?: React.Ref<HTMLButtonElement>;
 }): React.ReactElement {
   const t = useChatT('wiki');
   return (
     <article className="smw-page">
       <header className="smw-page-head">
         <h1 className="smw-page-title">{page.title}</h1>
-        <button type="button" className="smw-action" data-testid="site-wiki-edit" onClick={onEdit}>
+        <button type="button" ref={editRef} className="smw-action" data-testid="site-wiki-edit" onClick={onEdit}>
           {t('edit')}
         </button>
       </header>
@@ -69,7 +71,7 @@ function Backlinks({ from }: { from: WikiPage[] }): React.ReactElement | null {
   return from.length === 0 ? null : (
     <section className="smw-backlinks" data-testid="site-wiki-backlinks">
       <h2 className="smw-label">{t('backlinks')}</h2>
-      <ul>{from.map((p) => <li key={p.path}><a href={hrefOf(p.path)}>{p.title}</a></li>)}</ul>
+      <ul>{from.map((p) => <li key={p.path}><a href={hrefOf(p.path)} className="smw-backlink">{p.title}</a></li>)}</ul>
     </section>
   );
 }
@@ -83,14 +85,14 @@ function History({ page }: { page: WikiPage }): React.ReactElement {
         type="button" className="smw-label smw-history-toggle" data-testid="site-wiki-history-toggle"
         aria-expanded={open} onClick={() => { setOpen(!open); }}
       >
-        {t('history', { count: page.versions.length })}
+        <span className="smc-g-more">{t('history', { count: page.versions.length })}</span>
       </button>
       {open && (
         <ol className="smw-versions">
           {page.versions.map((v) => (
             <li key={v.id} className="smw-version" data-testid="site-wiki-version">
               <span>{t('by', { name: v.author || '—' })}</span>
-              <time dateTime={v.at}>{v.at.slice(0, 16).replace('T', ' ')}</time>
+              <time dateTime={v.at}>{formatTime(v.at)}</time>
             </li>
           ))}
         </ol>
@@ -100,28 +102,45 @@ function History({ page }: { page: WikiPage }): React.ReactElement {
 }
 
 // Editor —— one version of one page. A new page's address is typed; an existing page keeps its own.
-export function Editor({ draft, isNew, onSave, onCancel }: {
-  draft: PageDraft; isNew: boolean; onSave: (d: PageDraft) => void; onCancel: () => void;
+// saving —— this page's save is in flight: SAVE says so with aria-busy (the press itself is ignored
+// by the page's save).
+export function Editor({ draft, isNew, saving, onSave, onCancel, focusFirst = false }: {
+  draft: PageDraft; isNew: boolean; saving: boolean; onSave: (d: PageDraft) => void; onCancel: () => void;
+  focusFirst?: boolean;
 }): React.ReactElement {
   const t = useChatT('wiki');
   const [d, setD] = useState(draft);
+  // tried —— the browser's own check refused an empty address. aria-invalid starts false, turns true
+  // then, and clears once the address is typed (MWG accessible-error-announcement).
+  const [tried, setTried] = useState(false);
   const set = (k: keyof PageDraft) => (e: { target: { value: string } }) => { setD({ ...d, [k]: e.target.value }); };
+  // Opened by a press (focusFirst), the editor replaces the control that opened it, so its first
+  // field you can type in takes focus: the address for a new page, the title for an existing one
+  // (its address is read-only). An editor shown by the address alone (a page not written yet) does
+  // not take focus on load.
+  const first = { path: focusFirst && isNew, title: focusFirst && !isNew };
   return (
     <form className="smw-editor" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
       <label className="smw-field">
         <span className="smw-label">{t('path')}</span>
-        <input value={d.path} onChange={set('path')} readOnly={!isNew} required data-testid="site-wiki-path" />
+        <input
+          value={d.path} onChange={set('path')} readOnly={!isNew} required data-testid="site-wiki-path"
+          autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          aria-invalid={tried && d.path === ''} onInvalid={() => { setTried(true); }} autoFocus={first.path}
+        />
       </label>
       <label className="smw-field">
         <span className="smw-label">{t('title')}</span>
-        <input value={d.title} onChange={set('title')} data-testid="site-wiki-title" />
+        <input value={d.title} onChange={set('title')} data-testid="site-wiki-title" autoFocus={first.title} />
       </label>
       <label className="smw-field">
         <span className="smw-label">{t('body')}</span>
         <textarea value={d.body} onChange={set('body')} rows={14} data-testid="site-wiki-body" />
       </label>
       <div className="smw-editor-actions">
-        <button type="submit" className="smw-action smw-action-primary" data-testid="site-wiki-save">{t('save')}</button>
+        <button type="submit" className="smw-action smw-action-primary" data-testid="site-wiki-save" aria-busy={saving}>
+          {t('save')}
+        </button>
         <button type="button" className="smw-action" onClick={onCancel}>{t('cancel')}</button>
       </div>
     </form>

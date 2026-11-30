@@ -7,6 +7,7 @@
 
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import { callTool, callToolMulti } from '@/fixtures/mcp';
 import type { ResumeContent } from '@/fixtures/resume';
 
@@ -98,7 +99,7 @@ export async function getDraftContent(api: APIRequestContext, id: string): Promi
 
 // openDrafts —— the drafts page through the sidebar, the way the owner gets there.
 export async function openDrafts(page: Page): Promise<void> {
-  await page.getByTestId('admin-nav-drafts').click();
+  await (await revealAdminNavItem(page, 'drafts')).click();
   await page.waitForURL('**/admin/drafts', { timeout: 10_000 });
   await expect(page.getByTestId('masters-strip')).toBeVisible({ timeout: 15_000 });
 }

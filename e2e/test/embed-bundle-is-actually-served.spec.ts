@@ -59,10 +59,10 @@ test.describe('embed · the snippet we hand out points at something that exists'
     await request.dispose();
   });
 
-  test('the snippet in api · mcp names a script URL, and that URL serves the bundle',
+  test('the snippet in the embeds section names a script URL, and that URL serves the bundle',
     async ({ adminPage: page, request }) => {
-      await gotoAdminSection(page, 'api-mcp');
-      await page.waitForURL('**/admin/api-mcp', { timeout: 5_000 });
+      await gotoAdminSection(page, 'embeds');
+      await page.waitForURL('**/admin/embeds', { timeout: 5_000 });
 
       // The exact code snippet the product gives the owner -- pull the address from
       // here, don't hardcode it.
@@ -139,8 +139,8 @@ test.describe('embed · the snippet we hand out points at something that exists'
 
   test('the snippet also names the element the reader will write',
     async ({ adminPage: page }) => {
-      await gotoAdminSection(page, 'api-mcp');
-      await page.waitForURL('**/admin/api-mcp', { timeout: 5_000 });
+      await gotoAdminSection(page, 'embeds');
+      await page.waitForURL('**/admin/embeds', { timeout: 5_000 });
       // Just a <script> tag alone leaves the owner still not knowing what to write on
       // the page next.
       await expect(page.getByTestId('embed-snippet')).toContainText('<standmeet-chat');

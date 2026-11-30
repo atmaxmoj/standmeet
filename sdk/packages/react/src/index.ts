@@ -27,7 +27,7 @@ export { MermaidBlock } from './chat/MermaidBlock.js';
 export { TikZBlock } from './chat/TikZBlock.js';
 export { DiagramDiagnostics } from './chat/diagram-diagnostics.js';
 // The chat —— state.
-export { useChatController, useChatRoomDerived } from './chat/chat-controller.js';
+export { useChatController, useChatRoomDerived, type ChatRoomDerived } from './chat/chat-controller.js';
 export { usePinToBottom } from './chat/pin-to-bottom.js';
 export { useChat } from './chat/use-chat.js';
 export type { SessionMode, ChatState as ChatEngineState } from './chat/use-chat.js';
@@ -66,8 +66,8 @@ export type { InsertedDoc, MicrositeDoc, StoredDoc } from '@standmeet/sdk-core';
 export { AnswerText } from './AnswerText.js';
 export type { AnswerTextProps } from './AnswerText.js';
 export { usePageLang, usePageTheme } from './page-prefs.js';
-export { LangSwitch, LANG_LABELS } from './LangSwitch.js';
-export type { LangSwitchProps } from './LangSwitch.js';
+export { LangMenu, LangSwitch, LANG_LABELS } from './LangSwitch.js';
+export type { LangMenuOption, LangMenuProps, LangSwitchProps } from './LangSwitch.js';
 export { chooseLang, chosenLang } from './visitor-lang.js';
 export type { PageTheme } from './page-prefs.js';
 

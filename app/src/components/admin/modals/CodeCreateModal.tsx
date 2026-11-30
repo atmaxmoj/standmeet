@@ -9,13 +9,17 @@
 
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Btn } from '@/components/admin/atoms/Btn';
 import { ModalShell } from '@/components/admin/modals/ModalShell';
 import { CreateCodeFields } from '@/components/admin/modals/CreateCodeFields';
+import { useFieldError } from '@/components/admin/sections/field-error';
 import { useCodeForm } from '@/lib/admin/use-code-form';
+import { APIError } from '@/lib/api/api-error';
+import { useAction } from '@/lib/ui/use-action';
+import { usePendingSubmit } from '@/lib/ui/use-pending';
 
 import { codeModalLabels, dispatchSave } from '@/lib/admin/use-codes';
 import type { CodeView, CreateCodeInput, QuotasInput } from '@/lib/admin/use-codes';
@@ -27,63 +31,82 @@ type Props = {
   onUpdateQuotas: (id: string, input: QuotasInput) => Promise<void>;
 };
 
+// useCodeAddressMatch —— a code's own address (/c/<slug>) that another code already uses. The
+// shared slugTaken sentence names a page's short name; this field is a code's address.
+function useCodeAddressMatch() {
+  const t = useTranslations('adminShell.errors');
+  return useCallback((e: unknown) => (e instanceof APIError && e.code === 'slug_taken' ? t('codeAddressTaken') : null), [t]);
+}
+
 export function CodeCreateModal({ existing, onClose, onCreate, onUpdateQuotas }: Props) {
   const form = useCodeForm(existing ?? undefined);
-  const submit = useSubmit(form.toInput, existing, onCreate, onUpdateQuotas);
+  // A code or address the server says is already used is said under that field, which takes focus.
+  const errs = {
+    code: useFieldError('code', 'code-input', form.values.code),
+    slug: useFieldError(useCodeAddressMatch(), 'code-slug', form.values.slug),
+  };
+  const run = useAction();
+  const save = useSave(form.toInput, existing, onCreate, onUpdateQuotas);
+  const guarded = () => run(errs.code.guard(errs.slug.guard(save)), { key: 'code-save' });
+  // A repeat press while the save runs is ignored; the submit shows aria-busy + sm-pending.
+  const { busy, onSubmit } = usePendingSubmit(guarded);
   const labels = codeModalLabels(existing);
+  const formId = useId();
+  const t = useTranslations('adminAccess.codeUi.form');
   return (
+    // The form sits in ModalShell's scrolling body; its buttons sit in the shell's pinned foot and
+    // submit it with form={formId}, so CREATE stays on screen on a phone while the fields scroll.
     <ModalShell
       onClose={onClose}
-      kicker={labels.kicker}
-      title={labels.title}
+      kicker={t(labels.kicker)}
+      title={labels.editing ? labels.title : t('title')}
       maxWidth={760}
+      footer={(close) => <ModalFooter editing={labels.editing} onCancel={close} formId={formId} busy={busy} />}
     >
-      <form
-        data-testid="code-form"
-        onSubmit={submit}
-        className="px-7 py-6 space-y-7 max-h-[70vh] overflow-y-auto"
-      >
-        <CreateCodeFields form={form} editing={labels.editing} />
-        <ModalFooter
-          editing={labels.editing}
-          disabled={form.values.label.trim() === ''}
-          onClose={onClose}
-        />
+      <form id={formId} data-testid="code-form" onSubmit={onSubmit} className="px-6 py-6 space-y-6">
+        <CreateCodeFields form={form} editing={labels.editing} errs={errs} />
       </form>
     </ModalShell>
   );
 }
 
-
-function useSubmit(
+function useSave(
   toInput: () => CreateCodeInput,
   existing: CodeView | null,
   onCreate: (input: CreateCodeInput) => Promise<void>,
   onUpdateQuotas: (id: string, input: QuotasInput) => Promise<void>,
 ) {
-  return useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    await dispatchSave(existing, toInput(), onCreate, onUpdateQuotas);
-  }, [toInput, existing, onCreate, onUpdateQuotas]);
+  return useCallback(
+    () => dispatchSave(existing, toInput(), onCreate, onUpdateQuotas),
+    [toInput, existing, onCreate, onUpdateQuotas],
+  );
 }
 
-function ModalFooter({
-  editing, disabled, onClose,
-}: { editing: boolean; disabled: boolean; onClose: () => void }) {
+// ModalFooter —— cancel (through the shell's typed-input guard) and the submit. The submit stays
+// enabled (MWG forms): the label field is `required`, so a missing name stops the submit at that
+// field, focused, with the browser saying why. An edit has no label field, so it always submits.
+// label is a key under adminAccess.codeUi.form.
+const SUBMIT = {
+  edit: { label: 'save', testid: 'code-save' },
+  create: { label: 'create', testid: 'code-create' },
+} as const;
+
+function ModalFooter({ editing, onCancel, formId, busy }: {
+  editing: boolean; onCancel: () => void; formId: string; busy: boolean;
+}) {
   const t = useTranslations('adminShell.codeModal');
-  const label = editing ? 'save' : 'create code';
-  const testid = editing ? 'code-save' : 'code-create';
+  const f = useTranslations('adminAccess.codeUi.form');
+  const { label: key, testid } = editing ? SUBMIT.edit : SUBMIT.create;
+  const label = f(key);
   return (
-    <div className="flex items-center justify-end gap-3 border-t border-(--color-rule) pt-4">
-      <Btn kind="ghost" onClick={onClose}>{t('cancel')}</Btn>
+    <>
+      <Btn kind="ghost" onClick={onCancel}>{t('cancel')}</Btn>
       <button
-        type="submit"
-        data-testid={testid}
-        disabled={disabled}
-        className="mono text-[11px] tracking-[0.14em] uppercase bg-(--color-ink) text-(--color-paper) px-4 py-2 hover:bg-(--color-accent) transition-colors disabled:opacity-40"
+        type="submit" form={formId} data-testid={testid} aria-busy={busy || undefined}
+        className="sm-pending sm-btn sm-btn-solid"
       >
         {label}
       </button>
-    </div>
+    </>
   );
 }

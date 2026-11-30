@@ -44,8 +44,9 @@ test.describe('admin skills extended features', () => {
       await expect(adminPage.getByTestId('skill-row-to-delete'))
         .toBeVisible({ timeout: 5_000 });
       // Delete it
-      adminPage.once('dialog', (d) => void d.accept());
+      // Delete asks in place first: delete → confirm.
       await adminPage.getByTestId('skill-delete-to-delete').click();
+      await adminPage.getByTestId('skill-delete-to-delete-confirm').click();
       await expect(adminPage.getByTestId('skill-row-to-delete'))
         .toHaveCount(0, { timeout: 5_000 });
     });

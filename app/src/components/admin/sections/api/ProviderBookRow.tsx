@@ -10,10 +10,13 @@
 
 import { useTranslations } from 'next-intl';
 
+import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { ProviderGasControl } from '@/components/admin/sections/api/ProviderGasControl';
 import { formatTokens } from '@/lib/admin/format-tokens';
+import { presetLabel } from '@/lib/inference/preset-label';
 import type { ProviderView } from '@/lib/admin/use-providers';
 import { useAction } from '@/lib/ui/use-action';
+import { usePending } from '@/lib/ui/use-pending';
 
 interface Props {
   row: ProviderView;
@@ -34,7 +37,7 @@ function GasGauge({ row }: { row: ProviderView }) {
   return (
     <span
       data-testid={`provider-gas-${row.label}`}
-      className="mono text-[10px] text-(--color-faint) whitespace-nowrap tabular-nums"
+      className="sg-2 mono text-meta text-(--color-faint) whitespace-nowrap tabular-nums"
     >
       {row.gas_tokens === null
         ? t('gasUnmetered')
@@ -44,37 +47,29 @@ function GasGauge({ row }: { row: ProviderView }) {
 }
 
 export function ProviderBookRow({ row, setDefault, remove, setGas, setRefillCron }: RowProps) {
-  // One bounded card per provider, so every control below plainly belongs to THIS one. The default
-  // entry carries a vermillion left edge — the "which is default" answer at a glance, not just a badge.
-  const edge = row.is_default
-    ? 'border-(--color-rule) border-l-2 border-l-(--color-accent)'
-    : 'border-(--color-rule)';
+  // One ruled block per provider, so every control below plainly belongs to THIS one: its identity,
+  // key state, tank reading and actions on one line of tracks, its tank controls on the next. The
+  // default entry's rule is vermillion — the "which is default" answer at a glance, not just a badge.
+  const edge = row.is_default ? 'is-default' : '';
   return (
-    <li data-testid={`provider-row-${row.label}`} className={`border ${edge} p-4`}>
-      <div className="flex items-start justify-between gap-4">
-        <Identity row={row} />
-        <div className="flex items-baseline gap-3 whitespace-nowrap">
-          <KeyState configured={row.key_configured} />
-          <Actions row={row} setDefault={setDefault} remove={remove} />
-        </div>
-      </div>
-      <div className="mt-3 pt-3 border-t border-(--color-rule)/50">
-        <div className="mb-1"><GasGauge row={row} /></div>
-        <ProviderGasControl row={row} setGas={setGas} setRefillCron={setRefillCron} />
-      </div>
+    <li data-row="provider"data-testid={`provider-row-${row.label}`} className={`sg-row sg-rule sg-inline-sm ${edge}`}>
+      <Identity row={row} />
+      {/* Always present, so the cells after it keep their tracks whether or not this is the default. */}
+      <span className="sg-1 justify-self-start"><DefaultBadge on={row.is_default} /></span>
+      <KeyState configured={row.key_configured} />
+      <GasGauge row={row} />
+      <Actions row={row} setDefault={setDefault} remove={remove} />
+      <ProviderGasControl row={row} setGas={setGas} setRefillCron={setRefillCron} />
     </li>
   );
 }
 
 function Identity({ row }: { row: ProviderView }) {
   return (
-    <div className="flex-1 min-w-0">
-      <div className="flex items-baseline gap-2">
-        <span className="reading-tight text-[15px] truncate">{row.label}</span>
-        <DefaultBadge on={row.is_default} />
-      </div>
-      <div className="mono text-[10.5px] text-(--color-faint) truncate">
-        {row.provider} · {row.model || '—'}
+    <div className="sg-3">
+      <div className="font-serif text-body truncate">{row.label}</div>
+      <div className="mono text-meta text-(--color-faint) truncate">
+        {presetLabel(row.provider)} · {row.model || '—'}
       </div>
     </div>
   );
@@ -85,7 +80,7 @@ function DefaultBadge({ on }: { on: boolean }) {
   return on ? (
     <span
       data-testid="provider-default-badge"
-      className="mono text-[9.5px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-1.5 py-0.5"
+      className="mono text-meta tracking-[0.14em] uppercase text-(--color-paper) bg-(--color-ink) px-1"
     >
       {t('defaultBadge')}
     </span>
@@ -95,7 +90,7 @@ function DefaultBadge({ on }: { on: boolean }) {
 function KeyState({ configured }: { configured: boolean }) {
   const t = useTranslations('adminIntegrations.providerBook');
   return (
-    <span className="mono text-[10px] text-(--color-faint) whitespace-nowrap">
+    <span className="sg-2 mono text-meta text-(--color-faint) whitespace-nowrap">
       {configured ? t('keySet') : t('keyUnset')}
     </span>
   );
@@ -104,26 +99,25 @@ function KeyState({ configured }: { configured: boolean }) {
 function Actions({ row, setDefault, remove }: Props) {
   const t = useTranslations('adminIntegrations.providerBook');
   const run = useAction();
+  const pending = usePending();
   return (
-    <div className="flex items-baseline gap-3 whitespace-nowrap">
+    <div className="sg-2 sg-end flex flex-wrap items-center justify-end gap-x-4">
       {!row.is_default && (
         <button
           type="button"
           data-testid={`provider-make-default-${row.label}`}
-          onClick={() => void run(() => setDefault(row.id), { success: t('defaultBadge') })}
-          className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
+          aria-label={`${t('makeDefault')} ${row.label}`}
+          {...pending.props(() => run(() => setDefault(row.id), { key: `provider-default:${row.id}`, success: t('defaultBadge') }))}
+          className="sm-hit sm-pending inline-flex items-center whitespace-nowrap mono text-meta tracking-[0.14em] uppercase text-(--color-muted) hover:text-(--color-ink)"
         >
           {t('makeDefault')}
         </button>
       )}
-      <button
-        type="button"
-        data-testid={`provider-delete-${row.label}`}
-        onClick={() => void run(() => remove(row.id))}
-        className="mono text-[10px] tracking-[0.14em] uppercase text-(--color-faint) hover:text-(--color-accent)"
-      >
-        {t('delete')}
-      </button>
+      {/* Deleting drops the stored key with it, no trash → it asks first. */}
+      <ConfirmDelete
+        label={t('delete')} name={row.label} testId={`provider-delete-${row.label}`}
+        onConfirm={() => run(() => remove(row.id), { key: `provider-delete:${row.id}` })}
+      />
     </div>
   );
 }

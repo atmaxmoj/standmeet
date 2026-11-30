@@ -5,25 +5,30 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
 import { MCP_CLIENTS, type MCPClient } from '@/lib/admin/use-tokens';
 
-const HOST = 'https://standmeet.local';
+// useInstanceOrigin —— the address the owner is looking at, which is the address their client must
+// call. Read after mount: the server render has no window, and the two renders must agree.
+function useInstanceOrigin(): string {
+  const [origin, setOrigin] = useState('');
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  return origin;
+}
 
 export function MCPClientPanel() {
   const [clientId, setClientId] = useState<MCPClient['id']>(MCP_CLIENTS[0]!.id);
   const client = pickClient(clientId);
+  const HOST = useInstanceOrigin();
   const snippet = client.snippet(HOST);
   return (
     <div
-      className="crosshair border border-(--color-rule) rounded-sm bg-(--color-surface)/30 p-5"
+      className="sg-panel"
       data-testid="mcp-install-panel"
     >
-      <span className="ch-tl" /><span className="ch-br" />
-      <PanelHead />
+      {/* No heading of its own: it is step 2 on the page, and the step says what to do. */}
       <ClientTabs current={clientId} setClient={setClientId} />
       <PathRow path={client.path.replace('{host}', HOST)} />
       <SnippetBlock snippet={snippet} />
@@ -36,20 +41,11 @@ function pickClient(id: MCPClient['id']): MCPClient {
   return MCP_CLIENTS.find((c) => c.id === id) ?? MCP_CLIENTS[0]!;
 }
 
-function PanelHead() {
-  const t = useTranslations('adminIntegrations.mcpClient');
-  return (
-    <AdminSectionHead className="mb-4 flex-wrap" aside={t('subhead')}>
-      {t('heading')}
-    </AdminSectionHead>
-  );
-}
-
 function ClientTabs({
   current, setClient,
 }: { current: MCPClient['id']; setClient: (id: MCPClient['id']) => void }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-1 mb-4 border-b border-(--color-rule)">
+    <div className="sg-row sg-tabs border-b border-(--color-rule)">
       {MCP_CLIENTS.map((c) => (
         <ClientTab key={c.id} client={c} active={c.id === current} onClick={() => setClient(c.id)} />
       ))}
@@ -68,7 +64,7 @@ function ClientTab({
       type="button"
       onClick={onClick}
       data-testid={`mcp-client-tab-${client.id}`}
-      className={`mono text-[10.5px] tracking-[0.12em] uppercase px-3 py-2 transition-colors ${cls}`}
+      className={`sm-hit sg-2 justify-self-start mono text-meta tracking-[0.12em] uppercase py-2 transition-colors ${cls}`}
     >
       {client.label}
     </button>
@@ -78,9 +74,9 @@ function ClientTab({
 function PathRow({ path }: { path: string }) {
   const t = useTranslations('adminIntegrations.mcpClient');
   return (
-    <div>
-      <div className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted) mb-1">{t('filePath')}</div>
-      <div className="mono text-[12.5px] text-(--color-ink) truncate mb-3">{path}</div>
+    <div className="sg-row">
+      <div className="sg-label">{t('filePath')}</div>
+      <div className="sg-8 mono text-small text-(--color-ink) break-all">{path}</div>
     </div>
   );
 }
@@ -89,7 +85,7 @@ function SnippetBlock({ snippet }: { snippet: string }) {
   return (
     <pre
       data-testid="mcp-snippet"
-      className="mono text-[12.5px] leading-[1.55] text-(--color-ink) bg-(--color-paper) border border-(--color-rule) rounded-sm p-4 overflow-x-auto whitespace-pre"
+      className="sg-box mono text-small text-(--color-ink) bg-(--color-paper) whitespace-pre-wrap break-all"
     >
 {snippet}
     </pre>
@@ -99,7 +95,7 @@ function SnippetBlock({ snippet }: { snippet: string }) {
 function PanelFoot() {
   const t = useTranslations('adminIntegrations.mcpClient');
   return (
-    <div className="mt-4 mono text-[10px] tracking-[0.06em] text-(--color-faint) leading-[1.7]">
+    <div className="sg-7 mono text-meta text-(--color-faint)">
       {t('foot')}
     </div>
   );

@@ -22,11 +22,12 @@
 // corpus_uris changes), frozen into subsequent sessions.
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
 import { CorpusScopePicker } from '@/components/admin/sections/corpus/CorpusScopePicker';
+import { RoleSaveBtn } from '@/components/admin/sections/roles/RoleSaveBtn';
 import { roleUpdatePayload, useRoles, type RoleView } from '@/lib/admin/use-roles';
-import { useAction } from '@/lib/ui/use-action';
+import { useActionState } from '@/lib/ui/use-action';
 
 // PUBLIC_ROLE_NAME —— the builtin public role's name (backend access.PublicRoleName, must
 // not be renamed).
@@ -53,46 +54,60 @@ export function RoleCorpusConfig({ role }: { role: RoleView }) {
 function PublicCorpusNote() {
   const t = useTranslations('adminAccess');
   return (
-    <div className="mt-2 grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-2 items-start">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <span className="sm-adv-label">
         {t('common.corpus')}
       </span>
-      <p
-        className="reading-tight text-[11px] text-(--color-muted)"
-        data-testid="role-corpus-public-note"
-      >
-        {t('roleCorpus.publicIsPublished')}
-      </p>
+      <div className="flex flex-col gap-2 min-w-0">
+        <CorpusSummary text={t('roles.meta.published')} />
+        <p
+          className="sm-adv-help"
+          data-testid="role-corpus-public-note"
+        >
+          {t('roleCorpus.publicIsPublished')}
+        </p>
+      </div>
     </div>
+  );
+}
+
+// CorpusSummary —— the stored scope in one line ("2 URIs"), first in the card's one corpus row.
+function CorpusSummary({ text }: { text: string }) {
+  return (
+    <span className="mono text-meta text-(--color-muted)" data-testid="role-meta-corpus">
+      {text}
+    </span>
   );
 }
 
 function EditableCorpusConfig({ role }: { role: RoleView }) {
   const t = useTranslations('adminAccess');
   const roles = useRoles();
-  const run = useAction();
+  const [run, busy] = useActionState();
   const [text, setText] = useState(() => role.corpus_uris.join('\n'));
+  const id = useId();
   const onSave = useCallback(
     () => run(
       () => roles.updateRole(role.id, roleUpdatePayload(role, { corpus_uris: parseURIs(text) })),
-      { success: t('roles.toast.corpusUpdated', { name: role.name }) },
+      { key: `role-corpus:${role.id}`, success: t('roles.toast.corpusUpdated', { name: role.name }) },
     ),
     [role, roles, run, text, t],
   );
   return (
-    <div className="mt-2 grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-2 items-start">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-faint) pt-1.5">
+    <div className="sm-adv-row">
+      <span className="sm-adv-label">
         {t('common.corpus')}
       </span>
-      <div className="flex flex-col gap-2">
-        <p className="reading-tight text-[11px] text-(--color-muted)" data-testid="role-corpus-help">
+      <div className="flex flex-col gap-2 min-w-0">
+        <CorpusSummary text={t('roles.meta.uris', { n: role.corpus_uris.length })} />
+        <p className="sm-adv-help" data-testid="role-corpus-help">
           {t('roleCorpus.help')}
         </p>
         {/* Read-scope and citability are two different axes (see CitableField): point the owner
             to where the "visible but not cited" switch actually lives, so they don't hunt for it
             here. */}
         <p
-          className="reading-tight text-[11px] text-(--color-faint)"
+          className="font-serif text-small text-(--color-faint)"
           data-testid="role-corpus-citability-note"
         >
           {t('roleCorpus.citabilityNote')}
@@ -107,21 +122,32 @@ function EditableCorpusConfig({ role }: { role: RoleView }) {
           onChange={(next) => setText(next.join('\n'))}
           testid={`role-corpus-picker-${role.name}`}
         />
-        <span className="mono text-[9.5px] text-(--color-faint) mt-1">
+        <label htmlFor={id} className="mono text-meta text-(--color-faint) mt-1">
           {t('common.byHand')}
-        </span>
-        <textarea
-          className="border border-(--color-rule) px-3 py-2 bg-(--color-paper) text-[13px] font-mono min-h-[84px]"
-          value={text}
-          placeholder={'wiki://thinking/**\nsubjectivity://standpoint\noutput://public/**'}
-          onChange={(e) => setText(e.target.value)}
-          data-testid={`role-corpus-uris-${role.name}`}
-          spellCheck={false}
+        </label>
+        {/* The field and its hint share one cell: the hint sits its own 4px under the field. */}
+        <div className="flex flex-col">
+          <textarea
+            id={id}
+            className="border border-(--color-muted) px-3 py-2 bg-(--color-paper) text-small font-mono min-h-24"
+            value={text}
+            placeholder={'wiki://thinking/**\nsubjectivity://standpoint\noutput://public/**'}
+            onChange={(e) => setText(e.target.value)}
+            aria-describedby={`${id}-hint`}
+            data-testid={`role-corpus-uris-${role.name}`}
+            spellCheck={false}
+          />
+          <span id={`${id}-hint`} className="sm-field-hint">
+            {t('common.rawDenied')}
+          </span>
+        </div>
+        <RoleSaveBtn
+          label={t('roleCorpus.save')}
+          testid={`role-corpus-save-${role.name}`}
+          dirty={text !== role.corpus_uris.join('\n')}
+          busy={busy}
+          onSave={onSave}
         />
-        <span className="mono text-[9.5px] text-(--color-faint)">
-          {t('common.rawDenied')}
-        </span>
-        <CorpusSaveBtn role={role} onSave={onSave} />
       </div>
     </div>
   );
@@ -131,20 +157,4 @@ function EditableCorpusConfig({ role }: { role: RoleView }) {
 // Same parsing as RoleCreateModal.
 function parseURIs(text: string): string[] {
   return text.split('\n').map((s) => s.trim()).filter((s) => s !== '');
-}
-
-function CorpusSaveBtn({ role, onSave }: { role: RoleView; onSave: () => void }) {
-  const t = useTranslations('adminAccess');
-  return (
-    <div className="flex justify-end">
-      <button
-        type="button"
-        onClick={onSave}
-        data-testid={`role-corpus-save-${role.name}`}
-        className="mono text-[10px] tracking-[0.16em] uppercase text-(--color-paper) bg-(--color-ink) px-2.5 py-1 hover:bg-(--color-accent)"
-      >
-        {t('common.saveCorpus')}
-      </button>
-    </div>
-  );
 }

@@ -71,8 +71,7 @@ test.describe('tool call 渲染成卡片', () => {
       // Retrieval collapses to ONE summary row (UX-10) — "searched 1 · read 1".
       const summary = page.getByTestId('retrieval-summary');
       await expect(summary).toBeVisible({ timeout: 20_000 });
-      await expect(summary).toContainText('searched 1');
-      await expect(summary).toContainText('read 1');
+      await expect(summary).toContainText('read 1 of the notes');
 
       // Neither corpus_search nor corpus_read renders its own ui:// card (the read
       // card was the regressed one; the search card is now folded into the summary).

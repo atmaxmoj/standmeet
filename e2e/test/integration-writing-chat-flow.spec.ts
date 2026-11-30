@@ -1,14 +1,12 @@
 // integration-writing-chat-flow.spec.ts -- writings → chat integration:
-// owner publishes writing -> visitor sees it -> AskAboutThis -> a no-code hand-off to
-// /gate -> a code fills the gate -> ChatRoom auto-asks the carried question -> the
-// answer cites the corpus.
+// owner publishes writing -> visitor sees it -> AskAboutThis -> ChatRoom auto-asks the
+// carried question on the owner's public model -> the answer lands.
 //
 // User story:
-//   owner posts a writing -> visitor sees it on /writings -> opens the article ->
-//   clicks the AskAboutThis starter -> /?q=... -> root consumes it (no session) and
-//   hands off to /gate?q= -> a code fills the gate and enters the session -> ChatRoom
-//   auto-asks the carried question -> the answer lands in answer-body (the whole chain
-//   matches coded-ask-continues, just starting from an article instead of the homepage).
+//   owner posts a writing -> visitor opens the article -> clicks the AskAboutThis
+//   starter -> /?q=... -> root consumes it (no session) and, since dc8df6b70, answers it on
+//   the owner's public model in the home page's chat (the /gate hand-off with a code is the
+//   fallback only when that model can't serve; the coded chain is coded-ask-continues).
 
 import { test, expect } from '@/fixtures/test';
 import type { APIRequestContext, Playwright } from '@playwright/test';
@@ -35,7 +33,9 @@ test.describe('writing → chat flow integration', () => {
     await initOwner(playwright);
   });
 
-  test('visitor reads writing → AskAboutThis → /gate → 填码 → auto-ask → answer',
+  // Since dc8df6b70 a codeless visitor's ?q= is answered on the owner's public model right on the
+  // home page; the /gate hand-off (and a code) is only the fallback when that model cannot serve.
+  test('visitor reads writing → AskAboutThis → 首页 auto-ask on the public model → answer',
     async ({ page }) => {
       await openReader(page, '/writings/writing-chat-test');
       await expect(page.getByTestId('writing-article-title'))
@@ -44,21 +44,15 @@ test.describe('writing → chat flow integration', () => {
       // Click AskAboutThis starter
       const starter = page.locator('a[href^="/?q="]').first();
       await expect(starter).toBeVisible({ timeout: 5_000 });
+      const href = await starter.getAttribute('href');
+      const question = new URL(href!, 'http://x').searchParams.get('q')!;
       await starter.click();
 
-      // A no-session visitor: root consumes ?q= and hands off to /gate (carrying ?q=).
-      await expect(page).toHaveURL(/\/gate\?.*q=/, { timeout: 5_000 });
-
-      // Filling a code at the gate: the session starts, ?q= carries back through to /,
-      // and ChatRoom auto-asks the carried question.
-      await page.getByTestId('gate-code').fill(CODE);
-      await page.getByTestId('gate-visitor-name').fill('Reader');
-      await page.getByTestId('gate-code-submit').click();
-
-      // Answer should appear (auto-asked carried question)
-      await expect(page.getByTestId('session-strip')).toBeVisible({ timeout: 8_000 });
-      await expect(page.locator('[data-testid="answer-body"]'))
-        .toBeVisible({ timeout: 20_000 });
+      // A no-session visitor: root consumes ?q= and ChatRoom auto-asks it in public mode.
+      await expect(page).toHaveURL((u) => u.pathname === '/', { timeout: 5_000 });
+      const room = page.getByTestId('chatroom');
+      await expect(room).toContainText(question, { timeout: 10_000 });
+      await expect(room.getByTestId('answer-body')).toBeVisible({ timeout: 20_000 });
     });
 
   // owner 2026-10-30: on the empty follow-up box, Tab fills the first suggested question; with

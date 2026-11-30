@@ -10,20 +10,15 @@
 // A returning visitor with a stored session lands straight in ChatRoom; everyone else falls through.
 
 import { redirect } from 'next/navigation';
-import type { Metadata } from 'next';
 
 import { fetchInstance } from '@/lib/api/instance';
+import { titled } from '@/lib/page-metadata';
 
 import { VisitorRoot } from '@/app/visitor-root';
 
-export async function generateMetadata(): Promise<Metadata> {
-  try {
-    const instance = await fetchInstance();
-    return { title: instance.name || 'StandMeet' };
-  } catch {
-    return { title: 'StandMeet' };
-  }
-}
+// The room's own title; the root template adds the owner's name (ChatRoom sets the same one when
+// a code is redeemed on `/` and the URL is rewritten in place).
+export const generateMetadata = titled('page', 'meta.title.room');
 
 export default async function CodedLanding() {
   const instance = await fetchInstance();

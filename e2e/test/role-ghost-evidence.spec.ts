@@ -17,7 +17,7 @@ import { claim, login as loginAPI } from '@/fixtures/admin';
 import { createCode } from '@/fixtures/codes';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { gotoAdminSection } from '@/fixtures/navigate';
-import { createRole } from '@/fixtures/roles';
+import { createRole, openRole } from '@/fixtures/roles';
 import { expectSuccessToast } from '@/fixtures/toast';
 
 const OWNER = {
@@ -25,6 +25,8 @@ const OWNER = {
   handle: 'ghostev', fullName: 'Ghost Evidence Owner',
 };
 const CODE = 'GEV-777';
+// The rule's visible name is "suggested questions only from your notes"; both toasts say it.
+const GHOST_TOAST = /suggested questions only from your notes/i;
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 
@@ -40,7 +42,7 @@ test.describe('F-A-10 · ghost-evidence rule — role toggle + code override', (
       await expect(row.getByTestId('role-ghost-evidence-toggle')).not.toBeChecked();
       await row.getByTestId('role-ghost-evidence-toggle').check();
       await row.getByTestId('role-ghost-save').click();
-      await expectSuccessToast(adminPage, /ghost/i);
+      await expectSuccessToast(adminPage, GHOST_TOAST);
       await adminPage.reload();
       await openRoles(adminPage);
       await expect(
@@ -72,14 +74,14 @@ test.describe('F-A-10 · ghost-evidence rule — role toggle + code override', (
       const sel = adminPage.getByTestId(`code-ghost-evidence-${CODE}`);
       await expect(sel).toHaveValue('inherit');
       await sel.selectOption('off');
-      await expectSuccessToast(adminPage, /ghost/i);
+      await expectSuccessToast(adminPage, GHOST_TOAST);
       await adminPage.reload();
       await openCodes(adminPage);
       await expect(adminPage.getByTestId(`code-ghost-evidence-${CODE}`)).toHaveValue('off');
       // Back to inherit: clears the override, and the value goes back to inheriting
       // from the role.
       await adminPage.getByTestId(`code-ghost-evidence-${CODE}`).selectOption('inherit');
-      await expectSuccessToast(adminPage, /ghost/i);
+      await expectSuccessToast(adminPage, GHOST_TOAST);
       await adminPage.reload();
       await openCodes(adminPage);
       await expect(adminPage.getByTestId(`code-ghost-evidence-${CODE}`)).toHaveValue('inherit');
@@ -126,10 +128,15 @@ async function openRoles(page: Page): Promise<void> {
   await gotoAdminSection(page, 'roles');
   await page.waitForURL('**/admin/roles', { timeout: 5_000 });
   await expect(page.getByTestId('role-row-steerer')).toBeVisible({ timeout: 5_000 });
+  await openRole(page, 'steerer');
 }
 
 async function openCodes(page: Page): Promise<void> {
   await gotoAdminSection(page, 'codes');
   await page.waitForURL('**/admin/codes', { timeout: 5_000 });
-  await expect(page.getByTestId(`code-card-${CODE}`)).toBeVisible({ timeout: 5_000 });
+  // A code is a collapsed row; its card exists after the toggle, and the ghost control sits behind "more ·".
+  await page.getByTestId(`code-row-${CODE}`).getByRole('button', { name: CODE, exact: true }).click();
+  const card = page.getByTestId(`code-card-${CODE}`);
+  await expect(card).toBeVisible({ timeout: 5_000 });
+  await card.locator('summary', { hasText: /^more/ }).click();
 }

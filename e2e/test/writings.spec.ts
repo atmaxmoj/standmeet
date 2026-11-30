@@ -78,8 +78,7 @@ test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } })
 test.describe('writings: editor flow + rich render + XSS', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('owner types in Tiptap editor + slash menu → /writings renders the structure',
-    async ({ adminPage, page }) => {
+  test('owner types in Tiptap editor + slash menu → /writings renders the structure', async ({ adminPage, page }) => {
       await openAdminWritings(adminPage);
       await fillWritingMeta(adminPage, {
         slug: 'editor-flow', title: 'Editor flow',
@@ -103,8 +102,7 @@ test.describe('writings: editor flow + rich render + XSS', () => {
       await expect(body.locator('p').first()).toContainText('First paragraph.');
     });
 
-  test('MCP writing_create with full GFM markdown → every feature renders',
-    async ({ request, page }) => {
+  test('MCP writing_create with full GFM markdown → every feature renders', async ({ request, page }) => {
       await mcpCreateWriting(request, 'writing-mcp-token', {
         slug: 'rich-markdown-essay', title: 'Rich markdown essay',
         excerpt: 'Every GFM feature must round-trip cleanly.',
@@ -118,8 +116,7 @@ test.describe('writings: editor flow + rich render + XSS', () => {
       await assertGFMRendering(page);
     });
 
-  test('XSS: <script> in markdown body is escaped, not executed',
-    async ({ request, page }) => {
+  test('XSS: <script> in markdown body is escaped, not executed', async ({ request, page }) => {
       await mcpCreateWriting(request, 'writing-xss-token', {
         slug: 'xss-attempt',
         title: 'XSS attempt',
@@ -140,8 +137,7 @@ test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } })
 test.describe('writings: atomic image upload via multipart save', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('owner uploads cover image → /writings cover renders with image background',
-    async ({ adminPage, page, request }) => {
+  test('owner uploads cover image → /writings cover renders with image background', async ({ adminPage, page, request }) => {
       await openAdminWritings(adminPage);
       await fillWritingMeta(adminPage, {
         slug: 'with-cover', title: 'Writing with cover',
@@ -184,8 +180,7 @@ test.describe('writings: atomic image upload via multipart save', () => {
       expect(naturalWidth).toBeGreaterThan(0);
     });
 
-  test('paste image in editor → save → /writings renders forwarder URL; body_md stores URI',
-    async ({ adminPage, page, request }) => {
+  test('paste image in editor → save → /writings renders forwarder URL; body_md stores URI', async ({ adminPage, page, request }) => {
       await openAdminWritings(adminPage);
       await fillWritingMeta(adminPage, {
         slug: 'image-writing', title: 'Writing with image',
@@ -220,8 +215,7 @@ test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } })
 test.describe('writings: edit existing writing', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('owner clicks edit → changes title → /writings reflects new title',
-    async ({ request, adminPage, page }) => {
+  test('owner clicks edit → changes title → /writings reflects new title', async ({ request, adminPage, page }) => {
       await mcpCreateWriting(request, 'writing-edit-token', {
         slug: 'editable-writing', title: 'Original title',
         excerpt: 'Will be edited.', body_md: 'Original body.',
@@ -244,14 +238,25 @@ test.describe('writings: edit existing writing', () => {
       await openReader(page, '/writings/editable-writing');
       await expect(page.getByTestId('writing-article-title')).toHaveText('Updated title');
     });
+
+    test('a new essay takes its short name from the title until the owner edits it', async ({ adminPage }) => {
+      await openAdminWritings(adminPage);
+      await adminPage.getByRole('button', { name: /new essay/i }).click();
+      const title = adminPage.getByTestId('writing-field-title');
+      const slug = adminPage.getByTestId('writing-field-slug');
+      await title.fill('Hello, Café World');
+      await expect(slug).toHaveValue('hello-cafe-world');
+      await slug.fill('my-own-name');
+      await title.fill('Another title');
+      await expect(slug).toHaveValue('my-own-name');
+    });
 });
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
 test.describe('writings: infinite scroll', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('13+ writings → scroll loads page 2',
-    async ({ request, page }) => {
+  test('13+ writings → scroll loads page 2', async ({ request, page }) => {
       const { csrf } = await loginAPI(request, OWNER.email, OWNER.password);
       const apiToken = await createAPIToken(request, csrf, 'writing-scroll-token');
       const sid = await initMCP(request, apiToken);
@@ -274,8 +279,7 @@ test.describe('writings: infinite scroll', () => {
 test.describe('writings: set parent in editor → reader tree nesting', () => {
   test.beforeAll(async ({ playwright }) => { await initOwner(playwright); });
 
-  test('create child with parent selected → child nests under parent',
-    async ({ adminPage, request }) => {
+  test('create child with parent selected → child nests under parent', async ({ adminPage, request }) => {
       await openAdminWritings(adminPage);
       await fillWritingMeta(adminPage, {
         slug: 'tree-parent', title: 'Tree Parent', excerpt: 'p',
@@ -402,10 +406,12 @@ interface WritingMetaInput {
 // separately through typeInEditor / pickSlashItem, because Tiptap is
 // contenteditable and can't be .fill()'d.
 async function fillWritingMeta(page: Page, input: WritingMetaInput): Promise<void> {
-  await page.getByRole('button', { name: /new writing/i }).click();
+  await page.getByRole('button', { name: /new essay/i }).click();
   await page.getByTestId('writing-field-slug').fill(input.slug);
   await page.getByTestId('writing-field-title').fill(input.title);
   await page.getByTestId('writing-field-excerpt').fill(input.excerpt);
+  // Cover, tags and "listed under" wait behind one disclosure, "cover and listing".
+  await page.getByTestId('writing-field-more').click();
   await page.getByTestId('writing-field-cover-headline').fill(input.cover.headline);
   await page.getByTestId('writing-field-cover-hue').selectOption(input.cover.hue);
   await page.getByTestId('writing-field-tags').fill(input.tags);
@@ -418,13 +424,9 @@ async function focusEditor(page: Page): Promise<void> {
   await page.getByTestId('writing-field-body').click();
 }
 
-async function typeText(page: Page, text: string): Promise<void> {
-  await page.keyboard.type(text);
-}
+async function typeText(page: Page, text: string): Promise<void> { await page.keyboard.type(text); }
 
-async function newLine(page: Page): Promise<void> {
-  await page.keyboard.press('Enter');
-}
+async function newLine(page: Page): Promise<void> { await page.keyboard.press('Enter'); }
 
 // pickSlashItem -- type `/`, wait for the slash menu to appear, click the
 // matching item, then wait for the menu to close.

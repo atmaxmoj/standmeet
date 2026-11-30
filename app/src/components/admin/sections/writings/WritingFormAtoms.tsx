@@ -4,13 +4,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 
 import { Btn } from '@/components/admin/atoms/Btn';
 import { PickerSearchField } from '@/components/admin/PickerSearchField';
 import { SelectField } from '@/components/atoms/SelectField';
 import { WritingEditor } from '@/components/writings/editor';
 import { currentParent, useParentPicker } from '@/lib/admin/use-parent-picker';
+import { ID_INPUT } from '@/lib/ui/identifier-input';
+import { usePending } from '@/lib/ui/use-pending';
 import type { PendingFile } from '@/lib/writings/upload-asset';
 
 export function WritingFieldRow({ children }: { children: ReactNode }) {
@@ -18,8 +20,10 @@ export function WritingFieldRow({ children }: { children: ReactNode }) {
 }
 
 export function WritingField({
-  label, testid, value, onChange, placeholder, readOnly,
+  label, testid, value, onChange, placeholder, readOnly, inputRef, invalid, describedBy, after, identifier = false,
 }: {
+  // identifier —— a value typed exactly (the slug): no capitalising, autocorrect or spell-check.
+  identifier?: boolean;
   label: string;
   // testid —— a stable slug, decoupled from the (now translated) label so e2e selectors
   // never move with the display language.
@@ -28,20 +32,34 @@ export function WritingField({
   onChange: (v: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  // inputRef / invalid / describedBy —— a save needs this field: the form focuses it, marks it, and
+  // points it at the line that says what is missing.
+  inputRef?: Ref<HTMLInputElement>;
+  invalid?: boolean;
+  describedBy?: string;
+  // after —— right under the input, outside the <label> so it is not part of the name (a refusal).
+  after?: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">{label}</span>
-      <input
-        className="border border-(--color-rule) px-3 py-2 bg-(--color-paper) text-[14px] disabled:opacity-60"
-        value={value}
-        placeholder={placeholder}
-        readOnly={readOnly}
-        disabled={readOnly}
-        onChange={(e) => onChange(e.target.value)}
-        data-testid={testid}
-      />
-    </label>
+    <div>
+      <label className="flex flex-col gap-1">
+        <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{label}</span>
+        <input
+          ref={inputRef}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          className="sm-field-input disabled:opacity-60"
+          value={value}
+          placeholder={placeholder}
+          readOnly={readOnly}
+          disabled={readOnly}
+          onChange={(e) => onChange(e.target.value)}
+          data-testid={testid}
+          {...(identifier ? ID_INPUT : {})}
+        />
+      </label>
+      {after}
+    </div>
   );
 }
 
@@ -55,7 +73,7 @@ export function CoverHueSelect({
   const t = useTranslations('adminCorpus.writings');
   return (
     <label className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">{t('coverHue')}</span>
+      <span className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">{t('coverHue')}</span>
       <SelectField
         value={value}
         onChange={(e) => onChange(toCoverHue(e.target.value))}
@@ -71,11 +89,13 @@ export function CoverHueSelect({
 
 // ParentSelect —— the "set parent" dropdown: attaches this writing under another
 // one in the reader tree. "— none —" = root.
-// Options come from the caller (other writings); cycles (attaching under one's
-// own descendant) are blocked with a 400 by the backend's reparent validation.
+// The writing itself and its descendants are not offered (a loop); a loop the picker could not see
+// is refused by the backend (400) and said under the field.
+// allowRoot —— false on an edit of a writing that has a parent: the backend keeps an empty parent
+// as "unchanged", so "— top level —" would do nothing there (no API clears a parent yet).
 export function ParentSelect({
-  value, excludeID, onChange,
-}: { value: string; excludeID: string; onChange: (v: string) => void }) {
+  value, excludeID, allowRoot, onChange, after,
+}: { value: string; excludeID: string; allowRoot: boolean; onChange: (v: string) => void; after?: ReactNode }) {
   const t = useTranslations('adminCorpus');
   const picker = useParentPicker('/writings/', {
     exclude: excludeID, current: currentParent(value, t('writings.currentParent')), labelBy: 'title',
@@ -83,22 +103,26 @@ export function ParentSelect({
   // A div, not a label: the search box and the select are two controls, each named on its own.
   return (
     <div className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+      <span id="writing-parent-label" className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('writings.parent')}
       </span>
       <PickerSearchField
         value={picker.query} onChange={picker.setQuery}
         placeholder={t('form.parentSearch')} testid="writing-parent-search"
       />
-      <SelectField
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        testid="writing-field-parent"
-        aria-label={t('writings.parent')}
-      >
-        <option value="">{t('common.noneRoot')}</option>
-        {picker.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </SelectField>
+      {/* The select and its reason share one cell, so the reason sits FieldReason's own 4px under it. */}
+      <div>
+        <SelectField
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          testid="writing-field-parent"
+          aria-labelledby="writing-parent-label"
+        >
+          {allowRoot && <option value="">{t('common.noneRoot')}</option>}
+          {picker.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </SelectField>
+        {after}
+      </div>
     </div>
   );
 }
@@ -112,42 +136,52 @@ export function WritingBodyField({
   onPending?: (p: PendingFile) => void;
 }) {
   const t = useTranslations('adminCorpus.common');
+  const labelId = useId();
+  // A div, not a label element: a label does not name a contenteditable. The editor points at this
+  // heading with aria-labelledby instead.
   return (
-    <label className="flex flex-col gap-1">
-      <span className="mono text-[10px] tracking-[0.18em] uppercase text-(--color-muted)">
+    <div className="flex flex-col gap-1">
+      <span id={labelId} className="mono text-meta tracking-[0.14em] uppercase text-(--color-muted)">
         {t('body')}
       </span>
       <WritingEditor value={value} onChange={onChange}
-        assetURLs={assetURLs} onPending={onPending} />
-    </label>
+        assetURLs={assetURLs} onPending={onPending} labelledBy={labelId} />
+    </div>
   );
 }
 
+// WritingFormFooter —— rendered in ModalShell's `footer` slot, so the row stays on screen while the
+// body scrolls. `onClose` is the shell's guarded close: typed input asks before it is thrown away.
+// The submit button: while the save is in flight (uploads, then the post) it is aria-busy +
+// sm-pending, and a second press is ignored rather than posting again (lib/ui/use-pending).
 export function WritingFormFooter({
-  submitLabel, submitTestId, footerLeft, onClose, onSubmit,
+  submitLabel, submitTestId, footerLeft, reason, onClose, onSubmit,
 }: {
   submitLabel: string;
   submitTestId: string;
   footerLeft?: ReactNode;
+  // reason —— the always-mounted line that says what a save still needs.
+  reason?: ReactNode;
   onClose: () => void;
-  onSubmit: () => void;
+  onSubmit: () => Promise<void> | undefined;
 }) {
   const t = useTranslations('adminCorpus.common');
+  const pending = usePending();
   return (
-    <div className="flex justify-between items-baseline mt-2">
-      <div>{footerLeft}</div>
-      <div className="flex gap-3">
-        <Btn kind="ghost" onClick={onClose}>{t('cancel')}</Btn>
-        <button
-          type="button"
-          data-testid={submitTestId}
-          onClick={onSubmit}
-          className="mono text-[11px] tracking-[0.14em] uppercase bg-(--color-ink) text-(--color-paper) px-4 py-2 hover:bg-(--color-accent) transition-colors"
-        >
-          {submitLabel}
-        </button>
-      </div>
-    </div>
+    <>
+      {/* The reason takes a reserved row of its own above the buttons, so it never moves them. */}
+      <div className="basis-full order-first">{reason}</div>
+      <div className="mr-auto">{footerLeft}</div>
+      <Btn kind="ghost" onClick={onClose}>{t('cancel')}</Btn>
+      <button
+        type="button"
+        data-testid={submitTestId}
+        {...pending.props(onSubmit)}
+        className="sm-hit sm-pending sm-btn sm-btn-solid"
+      >
+        {submitLabel}
+      </button>
+    </>
   );
 }
 
@@ -156,7 +190,7 @@ export function PublishToggle({
 }: { publish: boolean; onTogglePublish: () => void }) {
   const t = useTranslations('adminCorpus.writings');
   return (
-    <label className="mono text-[11px] tracking-[0.14em] uppercase text-(--color-muted) flex items-baseline gap-2">
+    <label className="sm-hit mono text-meta tracking-[0.14em] uppercase text-(--color-muted) flex items-center gap-2">
       <input
         type="checkbox"
         checked={publish}

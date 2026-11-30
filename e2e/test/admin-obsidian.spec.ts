@@ -73,7 +73,12 @@ test.describe('admin obsidian section', () => {
       await expect(after, '导过之后，刷新了也说得出来').toBeVisible({ timeout: 15_000 });
       await expect(after, '刷新之后不许退回「从没导过」')
         .not.toContainText(/never imported/i);
-      await expect(after, '说得出是哪一天').toContainText(new Date().toISOString().slice(0, 10));
+      // The page writes the day in the reader's zone and the page's language ("Nov 28, 2026"),
+      // so read "today" the same way, not as a UTC ISO day.
+      const today = await adminPage.evaluate(
+        () => new Intl.DateTimeFormat(document.documentElement.lang || 'en', { dateStyle: 'medium' }).format(new Date()),
+      );
+      await expect(after, '说得出是哪一天').toContainText(today);
     });
 
   test('renders the real ObsidianBar (folder picker), not the dead mockup (F-L-1)',

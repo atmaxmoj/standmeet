@@ -54,7 +54,17 @@ test.describe('admin sidebar badges + nav', () => {
       expect(reqRes.status(), 'access-requests path must 200, not 404').toBe(200);
       const badge = adminPage.getByTestId('badge-raw');
       await expect(badge).toBeVisible({ timeout: 10_000 });
-      expect(Number(await badge.textContent())).toBeGreaterThan(0);
+      const count = (await badge.textContent() ?? '').trim();
+      expect(Number(count)).toBeGreaterThan(0);
+
+      // Leave the group: its sections fold away, and the count they carried shows on the group's
+      // own line (the sum of its sections' counts), so "something is waiting in there" is still
+      // on the screen.
+      await gotoAdminSection(adminPage, 'codes');
+      await expect(
+        adminPage.getByTestId('admin-nav-group-corpus').locator('..'),
+        'a closed group carries the count of what waits inside it',
+      ).toContainText(count, { timeout: 10_000 });
     });
 
   test('click nav link → section switches + active state moves',
@@ -71,8 +81,11 @@ test.describe('admin sidebar badges + nav', () => {
       await adminPage.waitForURL('**/admin/codes', { timeout: 5_000 });
       const codesNavLink = adminPage.getByTestId('admin-nav-codes').locator('..');
       await expect(codesNavLink).toHaveAttribute('aria-current', 'page');
-      // wiki should no longer be active
-      await expect(wikiNavLink).not.toHaveAttribute('aria-current', 'page');
+      // The mark moved, it did not multiply: one entry is the current page, and it is the codes.
+      // (The wiki entry itself folded away with its group, so there is nothing of it left to read.)
+      const marked = adminPage.getByTestId('admin-sidebar').locator('a[aria-current="page"]');
+      await expect(marked, 'exactly one sidebar entry is marked as the current page').toHaveCount(1);
+      await expect(marked).toHaveAttribute('href', /\/admin\/codes$/);
     });
 
   // UX-27 —— the footer's two lines are something the owner sees on every admin page, and

@@ -63,7 +63,7 @@ test.describe('cross-tab session sync via localStorage', () => {
       await expect(tabB.getByTestId('session-strip')).toBeVisible({ timeout: 5_000 });
 
       // Tab A exits → navigates to /gate → clears localStorage
-      await tabA.getByRole('link', { name: 'exit session' }).click();
+      await tabA.getByRole('link', { name: 'leave' }).click();
       await tabA.waitForURL('**/gate', { timeout: 5_000 });
 
       // Tab B should also lose strip

@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 
 import type { RawFilter } from '@/lib/admin/use-raw';
 
+// Two states an inbox item can be in: not sorted yet, or turned into a note. "Flagged private" is
+// not shown: everything in the inbox is already only-you, so the flag changes nothing a visitor sees.
 const ORDER: readonly RawFilter[] = [
-  'all', 'unprocessed', 'flagged-private', 'promoted',
+  'unprocessed', 'promoted', 'all',
 ];
 
 // FILTER_KEY — the message key per filter. The label is translated; the RawFilter value
@@ -28,7 +30,9 @@ type Props = {
 
 export function RawFilterBar({ filter, counts, setFilter }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    // Each tab is one unbroken run (label, then its count), and the row wraps whole tabs, so a count
+    // never sits beside the wrong label.
+    <div className="flex flex-wrap gap-x-3">
       {ORDER.map((f) => (
         <FilterButton key={f} f={f} active={f === filter} count={counts?.[f]} setFilter={setFilter} />
       ))}
@@ -47,10 +51,12 @@ function FilterButton({
     <button
       type="button"
       onClick={() => setFilter(f)}
-      className={`mono text-[10.5px] tracking-[0.12em] uppercase px-2 py-1 transition-colors ${cls}`}
+      className={`sm-hit mono text-meta tracking-[0.12em] uppercase min-h-11 inline-flex items-center whitespace-nowrap transition-colors ${cls}`}
     >
-      {t(FILTER_KEY[f])}
-      <span className="text-(--color-faint) ml-1 tabular-nums">{count}</span>
+      <span>
+        {t(FILTER_KEY[f])}{' '}
+        <span className="text-(--color-faint) tabular-nums">{count}</span>
+      </span>
     </button>
   );
 }

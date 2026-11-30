@@ -10,6 +10,7 @@
 // toggle would also leave the position unchanged — both facts are required).
 
 import { test, expect } from '@/fixtures/test';
+import { revealAdminNavItem } from '@/fixtures/navigate';
 import type { APIRequestContext, Locator, Playwright } from '@playwright/test';
 
 import { claim, login as loginAPI } from '@/fixtures/admin';
@@ -28,7 +29,9 @@ test.describe('codes · the members picker floats (does not grow the card)', () 
 
   test('opening members shows the panel without moving anything below it', async ({ adminPage: page }) => {
     test.setTimeout(90_000);
-    await page.getByTestId('admin-nav-codes').click();
+    await (await revealAdminNavItem(page, 'codes')).click();
+    // A code is a collapsed row; its code is the toggle that opens the card.
+    await page.getByTestId(`code-row-${CODE.code}`).getByRole('button', { name: CODE.code, exact: true }).click();
     const card = page.getByTestId(`code-card-${CODE.code}`);
     await expect(card, 'the seeded code card renders').toBeVisible({ timeout: 30_000 });
 
@@ -52,10 +55,15 @@ test.describe('codes · the members picker floats (does not grow the card)', () 
   });
 });
 
+// boxTop —— the element's top measured from its card's top: the click that opens the picker may scroll
+// the page (or the admin's own scroll area) to reach the toggle, which moves both on screen without
+// moving any layout between them.
 async function boxTop(loc: Locator): Promise<number> {
   const box = await loc.boundingBox();
+  const cardBox = await loc.locator('xpath=ancestor::*[starts-with(@data-testid, "code-card-")][1]').boundingBox();
   expect(box, 'the element has a measurable box').not.toBeNull();
-  return (box as { y: number }).y;
+  expect(cardBox, 'its card has a measurable box').not.toBeNull();
+  return (box as { y: number }).y - (cardBox as { y: number }).y;
 }
 
 async function seedOwnerWithCode(playwright: Playwright): Promise<void> {

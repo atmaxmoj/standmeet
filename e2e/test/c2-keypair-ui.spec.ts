@@ -46,14 +46,16 @@ test.describe('C-2 owner generates MCP keypair from admin UI', () => {
       // NewlyCreatedBanner appears with keyId + PEM + download link
       const banner = page.getByTestId('new-token');
       await expect(banner).toBeVisible({ timeout: 5_000 });
-      const keyID = await banner.getByTestId('key-id').innerText();
-      expect(keyID.length).toBeGreaterThan(20); // uuid string
-      const pem = await banner.getByTestId('key-pem').innerText();
-      expect(pem).toContain('BEGIN PRIVATE KEY');
-      expect(pem).toContain('END PRIVATE KEY');
-      const downloadLink = banner.getByTestId('key-pem-download');
+      // The banner hands over the whole credentials.json block ({keyId, privateKeyPem}), not the
+      // key id and the PEM as two separate items.
+      const creds = JSON.parse(await banner.getByTestId('key-creds').innerText()) as
+        { keyId: string; privateKeyPem: string };
+      expect(creds.keyId.length).toBeGreaterThan(20); // uuid string
+      expect(creds.privateKeyPem).toContain('BEGIN PRIVATE KEY');
+      expect(creds.privateKeyPem).toContain('END PRIVATE KEY');
+      const downloadLink = banner.getByTestId('key-creds-download');
       const href = await downloadLink.getAttribute('href');
-      expect(href).toMatch(/^data:application\/x-pem-file;base64,/);
+      expect(href).toMatch(/^data:application\/json;base64,/);
 
       // List should now contain a row labelled "mojat-mbp". Scoped to token-list to
       // avoid a duplicate match against the label inside the banner.
@@ -66,8 +68,9 @@ test.describe('C-2 owner generates MCP keypair from admin UI', () => {
       expect(snippet).toContain('STANDMEET_CREDS_PATH');
       expect(snippet).not.toContain('STANDMEET_API_KEY');
 
-      // Revoke
+      // Revoke asks once in place: the trigger, then its "-confirm".
       await page.getByTestId('token-delete-mojat-mbp').click();
+      await page.getByTestId('token-delete-mojat-mbp-confirm').click();
       await expect(list.getByText('mojat-mbp')).toBeHidden({ timeout: 5_000 });
     });
 
@@ -94,6 +97,8 @@ test.describe('C-2 owner generates MCP keypair from admin UI', () => {
     async ({ adminPage: page }) => {
       await gotoAdminSection(page, 'api-mcp');
       await page.waitForURL('**/admin/api-mcp', { timeout: 5_000 });
+      // The endpoint sits behind the page's "Other ways in" disclosure.
+      await page.getByText('Other ways in', { exact: true }).click();
       const ep = page.getByTestId('mcp-endpoint');
       await expect(ep).toBeVisible();
       await expect(ep).toContainText('/mcp'); // real endpoint (origin/mcp)
@@ -123,6 +128,8 @@ test.describe('C-2 owner generates MCP keypair from admin UI', () => {
 async function readOnlyKeyFromTheForm(page: Page): Promise<void> {
   await gotoAdminSection(page, 'api-mcp');
   await page.getByTestId('token-name').fill('reader-laptop');
+  // The scope sits behind the "key options" disclosure.
+  await page.getByText('key options', { exact: true }).click();
   await page.getByTestId('token-scope').selectOption('read');
   await page.getByTestId('token-create').click();
   await expect(page.getByTestId('new-token')).toBeVisible({ timeout: 5_000 });
