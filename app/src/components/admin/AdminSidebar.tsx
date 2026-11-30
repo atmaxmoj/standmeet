@@ -202,7 +202,7 @@ function GroupLinkHead(props: GroupProps) {
   const first = props.group.items[0]!;
   return (
     <Link
-      href={`/admin/${first.slug}`} className={GROUP_HEAD[String(props.here)]}
+      href={`/admin/${first.slug}`} className={GROUP_HEAD[String(props.open)]}
       aria-current={props.here ? 'page' : undefined}
     >
       <GroupLabel {...props} />
@@ -217,7 +217,7 @@ function GroupLinkHead(props: GroupProps) {
 function GroupButtonHead(props: GroupProps) {
   return (
     <button
-      type="button" className={`${GROUP_HEAD[String(props.here)]} w-full text-left`}
+      type="button" className={`${GROUP_HEAD[String(props.open)]} w-full text-left`}
       aria-current={CHOSEN[String(props.open)]}
       onClick={(e) => { e.stopPropagation(); props.onOpen(); }}
     >
@@ -236,7 +236,9 @@ const GROUP_HEAD_KIND: Record<string, (p: GroupProps) => ReactElement> = {
 const stay = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 // The open group's mark is an inset shadow, not a border: a border would push the words 2px off
-// column 1.
+// column 1. The mark follows the group the owner opened (the panel below shows it), not the group
+// of the page they are on: a click on a head moves it at once. Where they are is the underlined
+// section in the panel and the page's own heading.
 const GROUP_HEAD_BASE = 'sm-hit sm-admin-side-pad flex items-center gap-2 py-2 mono text-small tracking-[0.04em] transition-colors';
 const GROUP_HEAD: Record<string, string> = {
   true: `${GROUP_HEAD_BASE} text-(--color-ink) bg-(--color-surface) shadow-[inset_2px_0_0_0_var(--color-accent)]`,

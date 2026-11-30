@@ -283,9 +283,11 @@ async function sweepAdminSections(adminPage: Page): Promise<string[]> {
   // The slugs come from the fixture's mirror of nav.ts.
   const slugs = [...ADMIN_NAV_SLUGS];
   // The drawer collapses itself after a click (correct behavior on switching sections), so it
-  // needs to be pulled open again every time.
+  // needs to be pulled open again every time. Read open/closed from the toggle's aria-expanded:
+  // a head is still "visible" while the drawer slides away, and a click then chases a moving target.
   const openDrawer = async () => {
-    if (!(await adminPage.getByTestId('admin-nav-group-today').isVisible())) await toggle.click();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   };
 
   let i = 1;

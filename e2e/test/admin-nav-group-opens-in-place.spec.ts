@@ -7,7 +7,7 @@
 // unrelated specs went red on it: account-email-change, admin-data-store-policy, admin-roles #103.
 
 import { test, expect } from '@/fixtures/test';
-import type { Playwright } from '@playwright/test';
+import type { Page, Playwright } from '@playwright/test';
 
 import { claim } from '@/fixtures/admin';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
@@ -21,6 +21,12 @@ const OWNER = {
 };
 
 test.use({ ownerCredentials: { email: OWNER.email, password: OWNER.password } });
+
+// headMark —— the group head's accent mark (an inset box-shadow), as the browser paints it.
+function headMark(page: Page, group: string): Promise<string> {
+  return page.getByTestId(`admin-nav-group-${group}`).locator('..')
+    .evaluate((el) => getComputedStyle(el).boxShadow);
+}
 
 test.describe('admin sidebar · a group opens in place', () => {
   test.beforeAll(async ({ playwright }) => {
@@ -36,6 +42,9 @@ test.describe('admin sidebar · a group opens in place', () => {
       await expect(adminPage.getByTestId('admin-nav-account'), 'the group lists its sections').toBeVisible();
       await expect(adminPage, 'opening a group is not a navigation').toHaveURL(/\/admin\/dashboard$/);
       await expect(adminPage.getByTestId('today-verdict'), 'the page the owner was on stays').toBeVisible();
+      // The accent mark follows the click: the opened group carries it, the page's own group lets go.
+      await expect.poll(() => headMark(adminPage, 'settings'), 'the opened group is marked').not.toBe('none');
+      await expect.poll(() => headMark(adminPage, 'today'), 'the old group is not').toBe('none');
 
       await adminPage.getByTestId('admin-nav-account').click();
       await expect(adminPage).toHaveURL(/\/admin\/account$/);
