@@ -24,6 +24,7 @@ type (
 	DialogDeps              = usecase.DialogDeps
 	DialogGhost             = usecase.DialogGhost
 	Getter                  = usecase.Getter
+	Host                    = usecase.Host
 	GhostCandidate          = usecase.GhostCandidate
 	GhostDeps               = usecase.GhostDeps
 	IssueCodeSessionInput   = usecase.IssueCodeSessionInput

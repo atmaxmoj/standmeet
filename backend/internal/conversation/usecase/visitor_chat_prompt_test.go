@@ -23,7 +23,7 @@ func snapWithPrompts(rolePrompt, codePrompt string) *access.RoleSnapshot {
 func TestComposeDynamicPersona_AppendsCodePrompt(t *testing.T) {
 	t.Parallel()
 	out := ComposeDynamicPersona(
-		snapWithPrompts("You are Alice's assistant.", "For THIS code: focus on hiring."), "",
+		snapWithPrompts("You are Alice's assistant.", "For THIS code: focus on hiring."), Host{},
 	)
 	if !strings.Contains(out, "You are Alice's assistant.") {
 		t.Fatalf("role persona missing: %q", out)
@@ -41,7 +41,7 @@ func TestComposeDynamicPersona_NoCodePrompt_ByteForByteUnchanged(t *testing.T) {
 	t.Parallel()
 	// A code with no prompt (or any non-code session) must produce EXACTLY the role-only
 	// persona — no separator, no empty part — so existing sessions' system-prompt hash is stable.
-	out := ComposeDynamicPersona(snapWithPrompts("You are Alice's assistant.", ""), "")
+	out := ComposeDynamicPersona(snapWithPrompts("You are Alice's assistant.", ""), Host{})
 	if out != "You are Alice's assistant." {
 		t.Fatalf("empty code prompt must leave the persona byte-for-byte unchanged, got %q", out)
 	}
@@ -50,7 +50,7 @@ func TestComposeDynamicPersona_NoCodePrompt_ByteForByteUnchanged(t *testing.T) {
 func TestComposeDynamicPersona_CodePromptOnly(t *testing.T) {
 	t.Parallel()
 	// public role (empty persona) + a code prompt → just the code prompt, no leading separator.
-	out := ComposeDynamicPersona(snapWithPrompts("", "Only the code speaks."), "")
+	out := ComposeDynamicPersona(snapWithPrompts("", "Only the code speaks."), Host{})
 	if out != "Only the code speaks." {
 		t.Fatalf("code-prompt-only persona wrong: %q", out)
 	}
@@ -61,7 +61,7 @@ func TestComposeDynamicPersona_CodePromptOnly(t *testing.T) {
 // delivered **here**, not only in the base branch.
 func TestComposeDynamicPersona_OwnerIdentityLeads(t *testing.T) {
 	t.Parallel()
-	out := ComposeDynamicPersona(snapWithPrompts("Speak plainly.", ""), "Alice Zhang")
+	out := ComposeDynamicPersona(snapWithPrompts("Speak plainly.", ""), Host{Name: "Alice Zhang"})
 	if !strings.Contains(out, "Alice Zhang") {
 		t.Fatalf("the persona must say who the owner is: %q", out)
 	}

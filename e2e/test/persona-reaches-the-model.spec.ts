@@ -35,6 +35,7 @@ import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
 import { scriptMockReplyText } from '@/fixtures/mock-llm-script';
 import { enterCodeSession } from '@/fixtures/navigate';
+import { APP_BASE } from '@/fixtures/stack';
 
 const OWNER = {
   email: 'persona@example.com',
@@ -95,6 +96,25 @@ test.describe('F-A-36 · the persona the owner wrote reaches the model', () => {
       await expect(page.getByText(`You are ${OWNER.fullName}`, { exact: false }),
         'the prompt the model got says the owner is ' + OWNER.fullName)
         .toBeVisible({ timeout: 20_000 });
+      await request.dispose();
+    });
+
+  // A visitor asked "give me the wiki's address" and was told the notes do not hold it (sijie.xyz,
+  // 2026-11-30). The site's own addresses are facts of the system, not of the corpus: they come
+  // from the owner's public URL, whatever the notes say.
+  test('the model is told this site\'s own addresses, even though no note says so',
+    async ({ page, playwright }) => {
+      const request = await playwright.request.newContext();
+      const tag = await scriptMockReplyText(request, 'noted.');
+      await enterCodeSession(page, CODE, 'Reader');
+      await page.getByTestId('chat-input-field').fill(`where is the wiki ${tag}`);
+      await page.getByTestId('chat-input-field').press('Enter');
+
+      const site = APP_BASE.replace(/\/+$/, '');
+      for (const path of ['/wiki', '/writings']) {
+        await expect(page.getByText(`${site}${path}`, { exact: false }).first(),
+          `the prompt the model got gives ${site}${path}`).toBeVisible({ timeout: 20_000 });
+      }
       await request.dispose();
     });
 });

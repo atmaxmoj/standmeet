@@ -136,7 +136,7 @@ func composePrompt(
 	if src.override != "" {
 		return src.override
 	}
-	base := conversation.ComposeBasePersona(src.snapshot, src.ownerName)
+	base := conversation.ComposeBasePersona(src.snapshot, conversation.Host{Name: src.ownerName})
 	return reg.ComposeSystemPrompt(ctx, base, in)
 }
 

@@ -17,6 +17,7 @@ type (
 	OpsAccountDeps    = ops.AccountDeps
 	OpsAccessRequests = ops.AccessRequestsDeps
 	OpsHostLookup     = ops.MetaLookup
+	Host              = ops.Host
 	OpsBookings       = ops.BookingRecorder
 	OpsPage           = ops.PageOpsDeps
 	OpsSEO            = ops.SEODeps
@@ -34,8 +35,8 @@ var (
 	// PageStoreHostOps —— exposed to sandboxed blocks: read / search / append the store of the
 	// microsite a turn is asked on.
 	PageStoreHostOps = ops.PageStoreHostOps
-	// FullNameOf —— the name persona's opening "who are you" line needs (UX-66).
-	FullNameOf    = ops.FullNameOf
+	// HostOf —— the name and site URL persona's opening lines need (UX-66, site addresses).
+	HostOf        = ops.HostOf
 	AccountOps    = ops.Account
 	AppearanceOps = ops.Appearance
 	MicrositeOps  = ops.Microsites

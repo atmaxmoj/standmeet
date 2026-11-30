@@ -35,11 +35,37 @@ import (
 // instance was left with 1 entry that didn't mention him at all, so the AI would tell a
 // stranger "there's no one named Sijie in my notes." **A promise needs a mechanism to
 // back it**: the name comes from the owner's own field, independent of corpus scope.
-func ComposeBasePersona(snapshot *access.RoleSnapshot, ownerName string) string {
-	parts := appendTrimmed([]string{}, ownerIdentity(ownerName))
+func ComposeBasePersona(snapshot *access.RoleSnapshot, host Host) string {
+	parts := hostParts(host)
 	parts = append(parts, visitorHeader())
 	parts = append(parts, snapshotPromptParts(snapshot)...)
 	return strings.Join(parts, "\n\n---\n\n")
+}
+
+// Host —— who the owner is and where this site lives (owner.HostOf reads it).
+type Host = owner.Host
+
+// hostParts —— the identity sentence, then the site's addresses; each is left out when its field
+// is empty, so a prompt without them stays byte-identical.
+func hostParts(host Host) []string {
+	parts := appendTrimmed([]string{}, ownerIdentity(host.Name))
+	return appendTrimmed(parts, siteFacts(host.SiteURL))
+}
+
+// siteFacts —— this site's own public addresses. A visitor asked for the wiki's address and was
+// told the notes don't hold it (sijie.xyz, 2026-11-30): the addresses are facts of the system,
+// true whatever the notes say. Finished pieces have no listing page, only /output/<path>.
+func siteFacts(siteURL string) string {
+	site := strings.TrimRight(strings.TrimSpace(siteURL), "/")
+	if site == "" {
+		return ""
+	}
+	return "This site is " + site + ". Its public pages: " + site + "/ (your home page), " +
+		site + "/wiki (your notes), " + site + "/writings (your writings); " +
+		"a finished piece lives at " + site + "/output/<its path>. " +
+		"When a visitor asks where something on this site is, give these addresses — " +
+		"they are true whether or not a note mentions them. " +
+		"Which notes a visitor can open there depends on what you published."
 }
 
 // ownerIdentity —— the "who you are" sentence. When the name is empty (an instance
@@ -70,8 +96,8 @@ func ownerIdentity(ownerName string) string {
 // path, base only serves diag and standalone launch. The name can't be baked into a
 // static .md fragment (it has to be fetched per-owner), so it belongs to this inline
 // persona segment.
-func ComposeDynamicPersona(snapshot *access.RoleSnapshot, ownerName string) string {
-	parts := appendTrimmed([]string{}, ownerIdentity(ownerName))
+func ComposeDynamicPersona(snapshot *access.RoleSnapshot, host Host) string {
+	parts := hostParts(host)
 	parts = append(parts, snapshotPromptParts(snapshot)...)
 	if len(parts) == 0 {
 		return ""

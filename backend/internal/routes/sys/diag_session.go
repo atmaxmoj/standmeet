@@ -103,8 +103,8 @@ func writeDiagSession(
 	ctx context.Context, deps *DiagSessionDeps,
 	w http.ResponseWriter, data *access.VisitorSessionData,
 ) {
-	resp := buildDiagSessionResp(ctx, deps.Registry, data,
-		owner.FullNameOf(ctx, deps.Owners, data.OwnerID))
+	host := owner.HostOf(ctx, deps.Owners, data.OwnerID)
+	resp := buildDiagSessionResp(ctx, deps.Registry, data, host)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	if eerr := json.NewEncoder(w).Encode(&resp); eerr != nil {
@@ -116,15 +116,15 @@ func writeDiagSession(
 // Keeps the handler's own cyclo <= 3 by moving branching into this helper.
 // Goes through the same AssembleVisitor / ComposeSystemPrompt path as the real
 // SendMessage, so the hash reflects the actual outbound prompt.
-// ownerName falls back to an empty string when it can't be fetched: a diagnostic missing
-// one piece beats a 500, and `ComposeBasePersona`'s handling of an empty name is
-// byte-for-byte identical to its no-identity version.
+// host falls back to empty fields when it can't be fetched: a diagnostic missing one piece
+// beats a 500, and `ComposeBasePersona`'s handling of empty fields is byte-for-byte identical
+// to its no-identity version.
 func buildDiagSessionResp(
 	ctx context.Context, reg *registry.Registry,
-	data *access.VisitorSessionData, ownerName string,
+	data *access.VisitorSessionData, host conversation.Host,
 ) diagSessionResp {
 	in := assembleInputFor(data)
-	basePersona := conversation.ComposeBasePersona(data.RoleSnapshot, ownerName)
+	basePersona := conversation.ComposeBasePersona(data.RoleSnapshot, host)
 	return diagSessionResp{
 		Blocks:           reg.VisitorStates(ctx, in),
 		ToolSpecs:        toolSpecsFor(ctx, reg, in),

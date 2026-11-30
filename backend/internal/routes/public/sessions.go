@@ -294,7 +294,7 @@ func writeCreateSession(
 		MicrositeSlug:  res.MicrositeSlug,
 		Slug:           res.Slug,
 		SystemPromptPersona: conversation.ComposeDynamicPersona(res.Session.Data.RoleSnapshot,
-			owner.FullNameOf(ctx, h.Owners, res.Session.Data.OwnerID)),
+			owner.HostOf(ctx, h.Owners, res.Session.Data.OwnerID)),
 		Blocks:              bundle.States,
 		ToolSpecs:           bundle.ToolSpecs,
 		SystemPromptPartIDs: bundle.PromptPartIDs,

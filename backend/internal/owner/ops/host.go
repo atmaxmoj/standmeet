@@ -25,23 +25,31 @@ type MetaLookup interface {
 	GetByID(ctx context.Context, ownerID string) (entity.Owner, error)
 }
 
-// FullNameOf —— the owner's full name, best-effort: no lookup wired / lookup fails → empty
-// string.
+// HostOf —— the owner's full name and the site's public URL, best-effort: no lookup wired /
+// lookup fails → both empty.
 //
-// "Who is behind this instance" is persona's opening line (UX-66), and **every** path that
-// assembles a persona has to ask the same question: /sessions assembling the one for a real
-// visitor, /diag/session assembling the one it self-verifies against. It lives here so both
+// "Who is behind this instance" is persona's opening line (UX-66), and "where this site lives"
+// follows it (a visitor asking for the wiki's address was told the notes don't hold it). **Every**
+// path that assembles a persona has to ask the same question: /sessions assembling the one for a
+// real visitor, /diag/session assembling the one it self-verifies against. It lives here so both
 // sides ask the same thing — if one quietly swaps a field, the hash the other reports
 // stops matching what actually went out.
-func FullNameOf(ctx context.Context, owners MetaLookup, ownerID string) string {
+func HostOf(ctx context.Context, owners MetaLookup, ownerID string) Host {
 	if owners == nil || ownerID == "" {
-		return ""
+		return Host{}
 	}
 	row, err := owners.GetByID(ctx, ownerID)
 	if err != nil {
-		return ""
+		return Host{}
 	}
-	return row.FullName
+	return Host{Name: row.FullName, SiteURL: row.PublicURL}
+}
+
+// Host —— the facts of the system a visitor's persona speaks for, read from the owner's own
+// record and never from the corpus: who the owner is, and where this site lives.
+type Host struct {
+	Name    string
+	SiteURL string
 }
 
 // HostOps —— owner.meta.
