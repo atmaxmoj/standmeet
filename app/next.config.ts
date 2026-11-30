@@ -61,13 +61,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/render-tikz': ['../node_modules/.pnpm/node-tikzjax@*/node_modules/node-tikzjax/tex/**'],
   },
-  // 把 data-testid="..." attribute 在 production release build 里全删 ——
-  // dev 容器跑的也是 next build，但 e2e 依赖 testid 定位，所以默认不剥；
-  // 真正发布给访客的 build 设 STRIP_TEST_HOOKS=1 触发 SWC compile-time strip。
-  // 这是 dual-build：dev/CI 留 hook、prod release 干净 HTML。
-  compiler: process.env['STRIP_TEST_HOOKS'] === '1' ? {
-    reactRemoveProperties: { properties: ['^data-testid$'] },
-  } : undefined,
+  // No data-testid strip: the release app is the same build e2e verified. A stripped release hid
+  // prod-only breakage (focus-field, toasts, monitor clicks find their elements by testid).
   // rewrites: /p/:slug 反代到 backend microsite asset handler。
   // v1 单 owner instance —— URL 不带 handle。放 beforeFiles 让 Next dynamic
   // route 不抢匹配，避免 trailingSlash redirect 死循环。

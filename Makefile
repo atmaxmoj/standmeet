@@ -6,7 +6,7 @@
 # lefthook doesn't get blocked by a subproject that isn't wired up yet during early
 # incremental development.
 
-.PHONY: lint secrets secrets-image release-build release-assert-stripped release-assert-multiarch release-assert-version release-push release-gc release-repro release-repro-logs release-repro-down backend-lint backend-test ut-db ut-db-down backend-no-mock app-lint sdk-lint e2e-lint env-lint updater-e2e im-bridge-lint im-bridge-test im-bridge-up im-bridge-logs
+.PHONY: lint secrets secrets-image release-build release-assert-multiarch release-assert-version release-push release-gc release-repro release-repro-logs release-repro-down backend-lint backend-test ut-db ut-db-down backend-no-mock app-lint sdk-lint e2e-lint env-lint updater-e2e im-bridge-lint im-bridge-test im-bridge-up im-bridge-logs
 .PHONY: npm-stamp npm-pack npm-publish npm-publish-here npm-unstamp eval-speed eval-vet
 .PHONY: deps stackstack-init stack-ready stack-test stack-retire dev dev-up dev-rebuild dev-down dev-remove-orphans prod-up prod-down prod-logs build clean test test-fresh test-only test-asis dsh-plugin-test test-red test-boundary test-dsh-live mobile-shots mobile-shots-asis archive-failures sdk-build builder-vendor dev-rebuild-builder dev-restart-gotenberg app-build sqlc-gen gateway-up eval-smoke eval-ghost eval-ask eval-compaction eval-doc-context eval-cross-conversation eval-interview eval-summary eval-blocks eval-owner-mcp verify-round schema-drift i18n-keys
 
@@ -1627,19 +1627,12 @@ IMAGES := backend app builder im-bridge db updater
 # get an empty source (that's exactly how it blew up the first time). Releasing doesn't need any
 # container running.
 #
-# ── app-build isn't reused here, because the release app is **a different build** ──────────────────────────
+# ── The release app keeps its data-testid attributes ──────────────────────────
 #
-# `next.config.ts` already declares a dual-build: with `STRIP_TEST_HOOKS=1`, SWC strips every
-# `data-testid` at compile time; the comment there says it's "for the build actually shipped to
-# visitors."
-# And that variable **appears nowhere else in the whole repo** — nothing ever set it (F-A-45).
-# So to this day, every single app image has shipped all 804 testids to visitors unchanged: they
-# are documentation of internal component structure, and stable selectors for
-# scraping/automation — while the whole point of the captcha and rate-limiting machinery is to
-# make automation expensive.
-#
-# **Only strips on this path**: dev's e2e locates elements by testid, and the real-env audit on
-# the prod stack also drives by testid. Neither of those is "the build shipped to visitors."
+# It is the same build e2e verified. A testid-stripped release (F-A-45) hid prod-only breakage:
+# product code (focus-field, toasts, monitor clicks) finds elements by testid, and those lookups
+# returned nothing in prod while every test passed. The SDK still strips its own (tsup.config.ts);
+# its code finds elements by class.
 # RELEASE_PLATFORMS —— the release image must be **multi-architecture**.
 #
 # Learned the hard way: v0.0.3 was built on a Mac, all five images came out linux/arm64. Pushed
@@ -1664,8 +1657,7 @@ release-build: sdk-build builder-vendor
 	@# which is EXPORTED). Without this override the release app proxied to localhost:<port> = the app
 	@# container itself → every /api/* + /mcp answered 500 ECONNREFUSED in prod. Same override as
 	@# app-build; the dev-stack port parameterisation is deliberately left untouched.
-	@STRIP_TEST_HOOKS=1 BACKEND_URL=$(APP_BUILD_BACKEND_URL) pnpm -F standmeet-app build
-	@$(MAKE) release-assert-stripped
+	@BACKEND_URL=$(APP_BUILD_BACKEND_URL) pnpm -F standmeet-app build
 	@for svc in $(IMAGES); do \
 	  img=$(REGISTRY)/standmeet-$$svc:$(TAG); \
 	  echo "[release] building $$img"; \
@@ -1705,44 +1697,6 @@ release-assert-version:
 	    echo "         this is what happens when --build-arg STANDMEET_VERSION is missed — the image runs, the version is fake"; \
 	    exit 2; }; \
 	  echo "  backend self-reports $$got ✓"
-
-# release-assert-stripped —— **proves** the strip happened, rather than trusting that it did.
-#
-# This switch lives inside a string comparison in next.config.ts: rename it, upgrade Next,
-# touch that part of the compiler config, and it silently stops working — and a broken strip
-# looks exactly the same as a working one (the image still builds, still runs fine). So this
-# step judges both "did the strip actually happen" and "did I actually scan anything real":
-# with an empty artifact directory, "zero testids" would be a meaningless truth.
-# Four exemptions, each **mechanical**, never a hand-maintained testid list:
-#   · node_modules —— Next's own devtools package ships `data-testid="geist-icon"`. Someone
-#     else's code.
-#   · server.js / required-server-files.json —— those are **config echoed back**
-#     (`"reactRemoveProperties":{"properties":["^data-testid$"]}`), not an attribute on an
-#     element. Its presence there is exactly the proof the strip is wired up.
-#   · /admin/ —— this rule strips **JSX attributes**; an **object key** handed to a third-party
-#     library (Tiptap's `editorProps.attributes`) is structurally invisible to it. That spot
-#     lives in the owner's editor, and this switch's stated purpose is "clean HTML shipped to
-#     visitors" — visitors never reach /admin.
-#   · data-puck chunks —— @measured/puck's own bundled code carries `data-testid` as object keys
-#     (same unstrippable class as Tiptap). Puck is loaded ONLY by the owner's editor (/admin) and
-#     the internal print route (/print, gotenberg-only) — never a visitor route — so a chunk that
-#     is Puck's library code (contains `data-puck`) is exempt. A real leaked JSX testid lands in a
-#     non-Puck file and is still caught.
-release-assert-stripped:
-	@test -d app/.next/standalone || { echo "release: app/.next/standalone does not exist — nothing was scanned, 'zero testids' doesn't count"; exit 2; }
-	@files=$$(find app/.next/standalone -type f -not -path '*/node_modules/*' | wc -l | tr -d ' '); \
-	  test "$$files" -gt 100 || { echo "release: scan surface was only $$files files — that's wrong"; exit 2; }; \
-	  hits=$$(grep -rl "data-testid" app/.next/standalone 2>/dev/null \
-	    | grep -v '/node_modules/' \
-	    | grep -v '/server\.js$$' \
-	    | grep -v '/required-server-files\.json$$' \
-	    | grep -v '/app/admin/' \
-	    | while read -r f; do grep -q 'data-puck' "$$f" || echo "$$f"; done); \
-	  test -z "$$hits" || { \
-	    echo "release: data-testid still present in the visitor-facing build — either STRIP_TEST_HOOKS didn't fire,"; \
-	    echo "         or someone passed a testid as an object key to a library (that can't be stripped — move it to a JSX attribute):"; \
-	    echo "$$hits" | sed 's/^/           /'; exit 1; }; \
-	  echo "[release] visitor-side build has testids stripped (scanned $$files files)"
 
 # secrets-image —— scans **the filesystem of the exact image about to be shipped**.
 #
@@ -1919,8 +1873,7 @@ release-push-one:
 	  echo "[release] app: build the SDK (incl embed, needed by the prebuild) then the stripped .next"; \
 	  $(MAKE) sdk-build; \
 	  STRIP_TEST_HOOKS=1 pnpm -F @standmeet/sdk build; \
-	  STRIP_TEST_HOOKS=1 BACKEND_URL=$(APP_BUILD_BACKEND_URL) pnpm -F standmeet-app build; \
-	  $(MAKE) release-assert-stripped; \
+	  BACKEND_URL=$(APP_BUILD_BACKEND_URL) pnpm -F standmeet-app build; \
 	fi
 	@if [ "$(SVC)" = "builder" ]; then \
 	  echo "[release] builder: build the SDK and vendor it into the builder context (its Dockerfile COPYs vendor/@standmeet)"; \

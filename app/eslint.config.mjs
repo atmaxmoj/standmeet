@@ -222,9 +222,8 @@ export default tseslint.config(
       }],
 
       // Ban data-testid from leaking into a React component's prop API —— the test hook may
-      // only attach to native DOM elements (lowercase JSX like <button>/<div>/<input>), which
-      // the Next compiler then strips in prod builds. Components (uppercase JSX) shouldn't
-      // expose testid as a prop.
+      // only attach to native DOM elements (lowercase JSX like <button>/<div>/<input>).
+      // Components (uppercase JSX) shouldn't expose testid as a prop.
       'react/forbid-component-props': ['error', {
         forbid: [{
           propName: 'data-testid',
