@@ -291,6 +291,9 @@ func (s *server) routes(mux *http.ServeMux) {
 	// 补 base URL → 出候选 → 装配。
 	mux.HandleFunc("GET /vendor-openapi/no-servers.json", s.serveVendorSpecNoServers)
 	mux.HandleFunc("GET /vendor-openapi/too-big.json", s.serveVendorSpecTooBig)
+	// Client ID Metadata Documents for the MCP OAuth connector (oauth_client_doc.go).
+	mux.HandleFunc("GET /oauth-client/valid.json", s.serveOAuthClientValid)
+	mux.HandleFunc("GET /oauth-client/wrong-id.json", s.serveOAuthClientWrongID)
 
 	mux.HandleFunc("POST /__mock/set_day", s.adminSetDay)
 	mux.HandleFunc("POST /__mock/set_delay", s.adminSetDelay)

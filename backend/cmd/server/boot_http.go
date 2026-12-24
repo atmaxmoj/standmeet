@@ -167,6 +167,9 @@ func New(deps *Deps) http.Handler {
 	r.Mount("/mcp", mcphandle.New(&deps.MCP))
 	// The owner MCP client pulls its own updates from here (update_self), Sigv1-gated like /mcp.
 	r.Handle("/api/mcp-package", mcphandle.NewPackageHandler(&deps.MCP))
+	// OAuth on /mcp: discovery, registration, authorize, token — what a hosted client calls
+	// before it has a credential (docs/design/mcp-oauth-connector.md).
+	(&mcphandle.OAuthHandlers{Deps: deps.MCP.OAuth, Log: deps.Log}).Mount(r)
 	assertDispatcherConformance(deps)
 	return r
 }
@@ -266,6 +269,7 @@ func buildAdminHandlers(deps *Deps) *adminroutes.Handlers {
 			Login: deps.Admin.Login, Sessions: deps.Admin.Sessions, Refresh: deps.Admin.Refresh,
 		},
 		KeypairsAdmin: adminroutes.KeypairsAdminDeps{Face: wire.AdminFace(deps.Dispatch)},
+		OAuthAdmin:    adminroutes.OAuthAdminDeps{Face: wire.AdminFace(deps.Dispatch)},
 		Corpus:        adminroutes.CorpusDeps{Face: wire.AdminFace(deps.Dispatch)},
 		CodesAdmin:    adminroutes.CodesDeps{Face: wire.AdminFace(deps.Dispatch)},
 		// APIKeysAdmin —— outbound-key panel (F-K-1). Same AdminFace gates it by an op's reach;

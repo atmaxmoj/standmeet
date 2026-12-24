@@ -49,6 +49,7 @@ type repoSet struct {
 	instance       *owner.InstanceRepo
 	owner          *owner.Repo
 	keypair        *owner.KeypairRepo
+	oauth          *owner.OAuthRepo
 	raw            *corpus.RawRepo
 	wiki           *corpus.WikiRepo
 	subjectivity   *corpus.NoteRepo
@@ -92,6 +93,7 @@ func newRepos(db *pgstore.Pool, sessionKey string) *repoSet {
 		instance:       owner.NewInstanceRepo(db),
 		owner:          owner.NewRepo(db),
 		keypair:        owner.NewKeypairRepo(db),
+		oauth:          owner.NewOAuthRepo(db),
 		raw:            corpus.NewRawRepo(db),
 		wiki:           corpus.NewWikiRepo(db),
 		subjectivity:   corpus.NewNoteRepo(db, "subjectivity"),
@@ -221,6 +223,7 @@ func assembleRuntimeDeps(
 // under the function-length gate, each with one job.
 func setRuntimeRepos(rt *deps.Runtime, repos *repoSet) {
 	rt.InstanceRepo, rt.OwnerRepo, rt.KeypairRepo = repos.instance, repos.owner, repos.keypair
+	rt.OAuthRepo = repos.oauth
 	rt.WebhookSecrets = webhookSecrets(repos.owner)
 	rt.RawRepo, rt.WikiRepo, rt.SubjectivityRepo = repos.raw, repos.wiki, repos.subjectivity
 	rt.VaultSyncRepo, rt.NoteRefRepo, rt.OutputRepo = repos.vaultSync, repos.noteRef, repos.output

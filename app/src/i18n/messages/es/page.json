@@ -57,6 +57,7 @@
       "setup": "Claim this instance",
       "reset": "Reset your password",
       "confirmEmail": "Confirm your email",
+      "oauthConsent": "Connect an app",
       "writings": "Essays",
       "cue": "Interview cues",
       "live": "Live transcript",

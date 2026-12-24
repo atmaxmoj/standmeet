@@ -23,6 +23,7 @@ import { MCPClientPanel } from '@/components/admin/sections/api/MCPClientPanel';
 import { MCPDownloadPanel } from '@/components/admin/sections/api/MCPDownloadPanel';
 import { MCPServersPanel } from '@/components/admin/sections/api/MCPServersPanel';
 import { APIKeysPanel } from '@/components/admin/sections/api/APIKeysPanel';
+import { OAuthGrantsPanel } from '@/components/admin/sections/api/OAuthGrantsPanel';
 import { ListSkeleton } from '@/components/skeletons/ListSkeleton';
 import { useTokens, type TokenItem, type TokensHook } from '@/lib/admin/use-tokens';
 import { useRefocusOnChange } from '@/lib/ui/refocus-on-change';
@@ -69,6 +70,7 @@ function Ready({ hook }: { hook: TokensHook }) {
       <Intro />
       <Steps hook={hook} />
       <TokensBlock hook={hook} />
+      <OAuthGrantsPanel />
       <OtherWays />
     </div>
   );

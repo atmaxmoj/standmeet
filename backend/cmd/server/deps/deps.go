@@ -147,6 +147,7 @@ type Runtime struct {
 	WikiRepo          *corpus.WikiRepo
 	RawRepo           *corpus.RawRepo
 	KeypairRepo       *owner.KeypairRepo
+	OAuthRepo         *owner.OAuthRepo
 	PrintStore        *printsess.Store
 	MarketplaceClient *marketplace.Client
 	// BlockMarket — the npm-backed dsh block marketplace client (search + install download).

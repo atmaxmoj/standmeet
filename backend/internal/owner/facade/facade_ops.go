@@ -50,4 +50,5 @@ var (
 	SettingsOps      = ops.Settings
 	ProviderOps      = ops.Providers
 	KeypairOps       = ops.Keypairs
+	OAuthOps         = ops.OAuth
 )

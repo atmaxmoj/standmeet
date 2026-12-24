@@ -97,6 +97,9 @@ var allowed = map[string]string{
 		"its result is a new session",
 	"internal/routes/admin/obsidian.go": "vault import is a multipart upload and export a " +
 		"zip stream — bytes, not JSON",
+	"internal/routes/mcphandle/oauth.go": "OAuth protocol endpoints: a client calls them before " +
+		"any owner is known, and their shapes (query, form, redirect, RFC error object) are " +
+		"fixed by the RFCs, not JSON ops; the owner's half (consent, grants) is on ops",
 	"internal/routes/public/posts.go": "the public timeline answers as the caller's visitor " +
 		"session or as nobody; the convergence point invokes ops for an owner and has no " +
 		"visitor plane to carry that reader",

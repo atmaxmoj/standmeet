@@ -45,6 +45,9 @@ var (
 	ErrInstanceSettingsNotFound  = entity.ErrInstanceSettingsNotFound
 	ErrInvalidSetupToken         = entity.ErrInvalidSetupToken
 	ErrKeypairUnauthorized       = entity.ErrKeypairUnauthorized
+	ErrOAuthNotReady             = entity.ErrOAuthNotReady
+	ErrOAuthClient               = entity.ErrOAuthClient
+	ErrOAuthRequestGone          = entity.ErrOAuthRequestGone
 	ErrOwnerNotFound             = entity.ErrOwnerNotFound
 	ErrPromptBuiltinImmutable    = entity.ErrPromptBuiltinImmutable
 	ErrPromptFragmentNotFound    = entity.ErrPromptFragmentNotFound

@@ -38,7 +38,11 @@ var ctxKeyOwnerID = ctxKey{name: "mcpOwnerID"}
 //   - AgentSkills: the owner MCP facade's sole tool source (core caps + plugin
 //     owner tools converge into a single endpoint)
 type Deps struct {
-	Keypairs    owner.KeypairDeps
+	Keypairs owner.KeypairDeps
+	// OAuth —— the second credential on this endpoint: a Bearer access token a hosted client got
+	// through OAuth (docs/design/mcp-oauth-connector.md). It yields the same owner + scopes a
+	// Sigv1 key does, so tools/list and the call guard work unchanged.
+	OAuth       owner.OAuthDeps
 	AgentSkills *registry.Registry
 	// Dispatcher —— the outbound convergence point: every outbound-facing
 	// block (domain ops / supplier blocks / registry blocks) is declared here,
@@ -120,18 +124,23 @@ func New(deps *Deps) http.Handler {
 // ownerID into the request ctx, and HTTPContextFunc then propagates it to
 // the mcp ctx.
 //
-// Phase C: the legacy Bearer PAT path has been removed; only
-// `Authorization: Sigv1 keyId=X, ts=N,sig=base64` is recognized.
+// Two credentials are recognized: `Authorization: Sigv1 keyId=X, ts=N,sig=base64` (a local
+// program holding the owner's key) and `Authorization: Bearer <OAuth access token>` (a hosted
+// client; docs/design/mcp-oauth-connector.md). The legacy Bearer PAT is gone (Phase C) and stays
+// gone: a Bearer value is looked up as an OAuth token and nothing else.
+//
+// Every 401 carries WWW-Authenticate with the resource metadata URL: that header is how a hosted
+// client finds out where to sign in.
 func authMiddleware(deps *Deps, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		signed, berr := signedRequestOf(r)
 		if berr != nil {
-			http.Error(w, "unauthorized: unreadable request", http.StatusUnauthorized)
+			unauthorized(deps, w, r, "unauthorized: unreadable request")
 			return
 		}
-		key, err := owner.VerifySigv1(r.Context(), deps.Keypairs, signed)
+		key, err := owner.VerifyMCPCredential(r.Context(), deps.Keypairs, deps.OAuth, signed)
 		if err != nil {
-			http.Error(w, "unauthorized: invalid Sigv1", http.StatusUnauthorized)
+			unauthorized(deps, w, r, "unauthorized: sign in (OAuth) or sign the request (Sigv1)")
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxKeyOwnerID, key.OwnerID)
@@ -140,6 +149,12 @@ func authMiddleware(deps *Deps, next http.Handler) http.Handler {
 		extendMCPWriteDeadline(deps.Log, w)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// unauthorized —— the 401 of this endpoint, with the challenge that points at the metadata.
+func unauthorized(deps *Deps, w http.ResponseWriter, r *http.Request, msg string) {
+	w.Header().Set("WWW-Authenticate", owner.OAuthChallenge(r.Context(), deps.OAuth))
+	http.Error(w, msg, http.StatusUnauthorized)
 }
 
 // signedRequestOf —— the request as the signature check sees it. The body is read once and put

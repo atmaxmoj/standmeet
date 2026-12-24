@@ -227,6 +227,53 @@ CREATE TABLE owner_keypairs (
     created_at      timestamptz   NOT NULL DEFAULT now()
 );
 
+-- OAuth on the owner MCP endpoint (docs/design/mcp-oauth-connector.md, section 8). A hosted chat
+-- app holds no owner key; it gets a token through OAuth.
+--
+-- oauth_clients —— clients that registered themselves (Dynamic Client Registration). A registered
+-- client has no power until the owner consents.
+-- events: none (owner credentials; no consumer)
+CREATE TABLE oauth_clients (
+    id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id      uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    client_id     text        UNIQUE NOT NULL,
+    client_name   text        NOT NULL,
+    redirect_uris text[]      NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- oauth_grants —— one row per consent the owner gave. scopes are danger classes, as on a keypair;
+-- a connector's ceiling is read + write. revoked_at set = every token of the grant is dead.
+-- events: none (owner credentials; no consumer)
+CREATE TABLE oauth_grants (
+    id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id     uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    client_id    text        NOT NULL,
+    client_name  text        NOT NULL,
+    scopes       text[]      NOT NULL,
+    resource     text        NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    last_used_at timestamptz,
+    revoked_at   timestamptz
+);
+CREATE INDEX oauth_grants_owner_idx ON oauth_grants (owner_id, created_at DESC);
+
+-- oauth_tokens —— access and refresh tokens, stored as SHA-256 hashes (the plaintext is shown to
+-- the client once). used_at marks a refresh token that was exchanged; a second use revokes the
+-- grant.
+-- events: none (owner credentials; no consumer)
+CREATE TABLE oauth_tokens (
+    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id   uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    grant_id   uuid        NOT NULL REFERENCES oauth_grants(id) ON DELETE CASCADE,
+    kind       text        NOT NULL CHECK (kind IN ('access', 'refresh')),
+    token_hash text        UNIQUE NOT NULL,
+    expires_at timestamptz NOT NULL,
+    used_at    timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX oauth_tokens_grant_idx ON oauth_tokens (grant_id);
+
 -- raw_entries 已删除:raw 折进 corpus_notes(genre='raw'，#151)。inbox 语义(inbox_source /
 -- inbox_meta / flagged_private / archived / promoted_to)现是 corpus_notes 上的专属列;vault raw
 -- 幂等靠 corpus_notes_inbox_source_uniq(见下)。

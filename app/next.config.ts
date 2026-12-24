@@ -82,6 +82,15 @@ const nextConfig: NextConfig = {
       // unreachable behind the prod app and owners can't connect over MCP.
       { source: '/mcp', destination: `${BACKEND_URL}/mcp` },
       { source: '/mcp/:path*', destination: `${BACKEND_URL}/mcp/:path*` },
+      // OAuth on /mcp (docs/design/mcp-oauth-connector.md): what a hosted client (Claude, ChatGPT)
+      // calls before it has a credential. Their paths are fixed by the RFCs, so they are not under
+      // /api. /oauth/consent is NOT here: that one is this app's page.
+      { source: '/.well-known/oauth-protected-resource', destination: `${BACKEND_URL}/.well-known/oauth-protected-resource` },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: `${BACKEND_URL}/.well-known/oauth-protected-resource/:path*` },
+      { source: '/.well-known/oauth-authorization-server', destination: `${BACKEND_URL}/.well-known/oauth-authorization-server` },
+      { source: '/oauth/authorize', destination: `${BACKEND_URL}/oauth/authorize` },
+      { source: '/oauth/token', destination: `${BACKEND_URL}/oauth/token` },
+      { source: '/oauth/register', destination: `${BACKEND_URL}/oauth/register` },
       // The homepage-as-microsite (served at `/` by middleware) emits `<base href="/">`, so its
       // Vite bundle's `./assets/x` resolves to `/assets/x`. Those assets live under the homepage's
       // build dir on the backend — proxy them there. beforeFiles so this beats any app route; the

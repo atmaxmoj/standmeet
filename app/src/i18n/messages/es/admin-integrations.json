@@ -161,6 +161,14 @@
     "saveAs": "The key for “{name}” is ready. Save the block below as a file named",
     "saveHow": "Easiest: press download, then move credentials.json into a folder named .standmeet in your home folder. Step 2 points Claude at this file."
   },
+  "oauthGrants": {
+    "heading": "aplicaciones conectadas",
+    "intro": "Aplicaciones alojadas (Claude, ChatGPT y otras) que conectaste al iniciar sesión aquí. Para conectar una, añade un conector personalizado en la aplicación y dale la dirección de abajo; la aplicación te envía aquí para iniciar sesión y aprobar. Revoca una y pierde el acceso al instante.",
+    "addressLabel": "dirección para la aplicación",
+    "empty": "aún no hay aplicaciones conectadas",
+    "revoke": "revocar",
+    "revokedToast": "Aplicación desconectada"
+  },
   "tokenRow": {
     "meta": "creado {created} · usado por última vez {lastUsed}",
     "never": "nunca",

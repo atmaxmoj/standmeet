@@ -162,6 +162,14 @@
     "download": "download credentials.json",
     "dismiss": "I saved it"
   },
+  "oauthGrants": {
+    "heading": "connected apps",
+    "intro": "Hosted apps (Claude, ChatGPT and others) that you connected by signing in here. To connect one, add a custom connector in the app and give it the address below; the app sends you here to sign in and approve. Revoke one and it loses access at once.",
+    "addressLabel": "address to give the app",
+    "empty": "no apps connected yet",
+    "revoke": "revoke",
+    "revokedToast": "App disconnected"
+  },
   "tokenRow": {
     "meta": "created {created} · last used {lastUsed}",
     "never": "never",

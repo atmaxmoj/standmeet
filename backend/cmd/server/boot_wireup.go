@@ -333,6 +333,7 @@ func buildMCPDeps(d *deps.Runtime) mcphandle.Deps {
 		AgentSkills: d.AgentSkills,
 		Dispatcher:  d.Dispatch,
 		Keypairs:    port.KeypairDeps(d),
+		OAuth:       port.OAuthDeps(d),
 		Version:     port.AppVersion(),
 		Log:         d.Log,
 	}

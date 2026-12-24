@@ -8,6 +8,7 @@ type (
 	MicrositeRepo      = repo.MicrositeRepo
 	InstanceRepo       = repo.InstanceRepo
 	KeypairRepo        = repo.KeypairRepo
+	OAuthRepo          = repo.OAuthRepo
 	PromptRepo         = repo.PromptRepo
 	Repo               = repo.Repo
 	// ProviderRow —— one row from that ledger. KeyEnc stays ciphertext: **unsealing happens
@@ -22,6 +23,7 @@ var (
 	NewMicrositeRepo      = repo.NewMicrositeRepo
 	NewInstanceRepo       = repo.NewInstanceRepo
 	NewKeypairRepo        = repo.NewKeypairRepo
+	NewOAuthRepo          = repo.NewOAuthRepo
 	NewPromptRepo         = repo.NewPromptRepo
 	NewRepo               = repo.NewRepo
 )

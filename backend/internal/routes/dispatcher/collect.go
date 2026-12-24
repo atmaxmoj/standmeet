@@ -64,6 +64,7 @@ type Deps struct {
 	Conversations  conversation.OpsConversations
 	Providers      owner.OpsProviders
 	Keypairs       owner.KeypairDeps
+	OAuth          owner.OAuthDeps
 	Prompts        owner.PromptsDeps
 	Settings       owner.SettingsDeps
 }
@@ -93,6 +94,7 @@ func Collect(d *Deps) []Resource {
 		{Name: "providers", Ops: owner.ProviderOps(d.Providers)},
 		{Name: "account", Ops: owner.AccountOps(&d.Account)},
 		{Name: "keypairs", Ops: owner.KeypairOps(d.Keypairs)},
+		{Name: "oauth", Ops: owner.OAuthOps(d.OAuth)},
 		{Name: "microsites", Ops: owner.MicrositeOps(d.Microsites)},
 		{Name: "retention", Ops: owner.RetentionOps(d.Retention)},
 		{Name: "skill_handover", Ops: owner.SkillHandoverOps(d.SkillHandover)},

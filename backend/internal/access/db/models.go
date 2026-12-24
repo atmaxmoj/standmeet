@@ -587,6 +587,38 @@ type NotifyRuleMark struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type OauthClient struct {
+	ID           pgtype.UUID
+	OwnerID      pgtype.UUID
+	ClientID     string
+	ClientName   string
+	RedirectUris []string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type OauthGrant struct {
+	ID         pgtype.UUID
+	OwnerID    pgtype.UUID
+	ClientID   string
+	ClientName string
+	Scopes     []string
+	Resource   string
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	RevokedAt  pgtype.Timestamptz
+}
+
+type OauthToken struct {
+	ID        pgtype.UUID
+	OwnerID   pgtype.UUID
+	GrantID   pgtype.UUID
+	Kind      string
+	TokenHash string
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
 type Owner struct {
 	ID                     pgtype.UUID
 	Email                  string

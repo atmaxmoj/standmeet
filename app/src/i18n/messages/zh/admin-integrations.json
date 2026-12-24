@@ -161,6 +161,14 @@
     "saveAs": "The key for “{name}” is ready. Save the block below as a file named",
     "saveHow": "Easiest: press download, then move credentials.json into a folder named .standmeet in your home folder. Step 2 points Claude at this file."
   },
+  "oauthGrants": {
+    "heading": "已连接的应用",
+    "intro": "你在这里登录后连接的托管应用（Claude、ChatGPT 等）。要连接一个应用，在该应用里添加自定义连接器，把下面的地址填进去；应用会把你送到这里登录并批准。撤销其中一个，它立即失去访问权限。",
+    "addressLabel": "填给应用的地址",
+    "empty": "还没有连接任何应用",
+    "revoke": "撤销",
+    "revokedToast": "应用已断开"
+  },
   "tokenRow": {
     "meta": "创建于 {created} · 最近使用 {lastUsed}",
     "never": "从未",

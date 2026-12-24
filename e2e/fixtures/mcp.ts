@@ -57,19 +57,25 @@ function parseCreds(blob: string): Creds {
   }
 }
 
+// authorizationFor —— the two credentials /mcp takes. A creds blob (JSON, from createAPIToken) is
+// Sigv1-signed over the exact bytes sent (the bound `v=2` form the shipped client uses; the
+// unbound form is still exercised by c1-keypair-auth.spec.ts). Anything else is an OAuth access
+// token a hosted client holds (fixtures/oauth.ts) and goes out as a Bearer.
+function authorizationFor(bearer: string, raw: string): string {
+  if (!bearer.trimStart().startsWith('{')) return `Bearer ${bearer}`;
+  const creds = parseCreds(bearer);
+  return signBound(creds.privateKeyPem, creds.keyId, { method: 'POST', path: '/mcp', body: raw });
+}
+
 async function mcpCall(
   request: APIRequestContext,
   body: unknown,
   bearer: string,
   sessionId?: string,
 ): Promise<MCPCallResult> {
-  const creds = parseCreds(bearer);
-  // Signed over the exact bytes sent (the bound `v=2` form the shipped client uses); the unbound
-  // form is still exercised by c1-keypair-auth.spec.ts.
   const raw = JSON.stringify(body);
-  const auth = signBound(creds.privateKeyPem, creds.keyId, { method: 'POST', path: '/mcp', body: raw });
   const headers: Record<string, string> = {
-    Authorization: auth,
+    Authorization: authorizationFor(bearer, raw),
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
   };
