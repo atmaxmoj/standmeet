@@ -24,16 +24,13 @@
    of a line reads as a stray dot, so the group's separators go. */
 .sm-session-strip { padding: 8px max(var(--grid-margin), calc((100vw - var(--grid-w)) / 2)); }
 .sm-session-strip-right { gap: 16px; }
-@media (max-width: 639px) {
-  .sm-session-strip-right > .sm-session-strip-sep,
-  .sm-session-strip-left > .sm-session-strip-sep { display: none; }
-}
+@media (max-width: 639px) { .sm-session-strip { padding-block: 4px; } }
 /* Visitor pages: an in-page jump (#heading, a toc link, focus moving by Tab) must not land a target
    under the sticky session strip at the top or under the composer dock at the bottom. Each padding
-   applies only while its bar is on the page. The strip is ~32px tall (two rows, ~56px, on a phone);
+   applies only while its bar is on the page. The strip is ~32px tall (one 44px row on a phone);
    the composer with its starters is ~150px. */
 html:has(.sm-session-strip) { scroll-padding-top: 48px; }
-@media (max-width: 639px) { html:has(.sm-session-strip) { scroll-padding-top: 64px; } }
+@media (max-width: 639px) { html:has(.sm-session-strip) { scroll-padding-top: 56px; } }
 html:has(.smc-composer) { scroll-padding-bottom: 160px; }
 /* The docked consent sheet (and the reader's chat bar it stacks on): ConsentBanner publishes its
    height as --sm-consent-h, ReaderChat the bar's as --sm-dock-h. A control reached by Tab scrolls

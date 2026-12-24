@@ -16,37 +16,42 @@ html, body { overflow-x: clip; }
 body { padding-bottom: env(safe-area-inset-bottom, 0); }
 
 @media (max-width: 639px) {
-  /* ── session strip · stacks on phones, gauge wraps (padding and size: grid-public.css) ── */
-  .sm-session-strip {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  /* ── the visitor bars · one line on a phone ──
+     The brand at the left, "menu" at the right; the chat room keeps the question count between them.
+     The rest is in the menu (PhoneMenu.tsx). */
+  .sm-topbar { flex-wrap: nowrap; padding-block: 4px; }
+  .sm-topbar-brand { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .sm-session-strip { gap: 12px; } /* padding: grid-public.css */
+  /* On a reader page the site bar is that one line, and its menu says which code is in use. */
+  .sm-session-strip:not(:has(.sm-strip-brand)) { display: none; }
+  .sm-session-strip-left { flex: 1; flex-wrap: nowrap; }
+  .sm-session-strip-left > :not(.sm-strip-brand), .sm-strip-brand-sep { display: none; }
+  .sm-strip-brand { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .sm-session-strip-right { flex-wrap: nowrap; flex-shrink: 0; gap: 12px; }
+  .sm-session-strip-gauge { white-space: nowrap; }
+  .sm-session-strip-gauge-bar, .sm-session-strip-right > .sm-session-strip-byoai-unlimited { display: none; }
+  /* "3 / 50" alone on the line; the word stays for a screen reader. */
+  .sm-session-strip-gauge .sm-session-strip-turns-suffix {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
-  .sm-session-strip-left,
-  .sm-session-strip-right { width: 100%; gap: 8px; }
-  .sm-session-strip-right { justify-content: space-between; }
-  .sm-session-strip-gauge-bar { width: 64px; }
-  .sm-session-strip-meta { display: none; }
 
-  /* ── chat room strip (it carries the brand and the site nav, ChatRoom.tsx) ──
-     Stacked like the strip above it was six rows. Now its groups dissolve (display: contents) into
-     one wrapping row set in this order: the brand alone, the site nav right under it at the same
-     place as on home (16px top, a 24/44px brand row, an 8px gap: SiteTopBar's pt-4 + gap-y-2), then
-     the code with LEAVE and FULL PAGE on one row, then the quota. "invited" drops on a phone: the
-     code beside it already says so. */
-  .sm-session-strip:has(.sm-strip-brand) {
-    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px;
+  /* The menu's list: under the button, right-aligned (the button is its implicit anchor); without
+     anchor positioning it pins under the bar at the window's right edge. */
+  .sm-phone-menu {
+    position: fixed; inset: 56px var(--grid-margin) auto auto; margin: 0;
+    min-width: 12rem; max-width: calc(100vw - 2 * var(--grid-margin)); max-height: calc(100dvh - 72px); overflow: auto;
+    padding: 8px 16px; color: var(--color-ink);
+    background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: 4px;
+    font-family: var(--font-mono); font-size: var(--text-meta); letter-spacing: 0.06em; text-transform: uppercase;
   }
-  .sm-session-strip:has(.sm-strip-brand) :is(.sm-session-strip-left, .sm-session-strip-right, .sm-strip-trailing) {
-    display: contents;
+  @supports (position-area: block-end) {
+    .sm-phone-menu { inset: auto; margin-top: 4px; position-area: block-end span-inline-start; }
   }
-  .sm-strip-brand { order: -2; flex-basis: 100%; min-height: 24px; align-items: center; }
-  .sm-strip-brand-sep { display: none; }
-  /* The nav is one row at 390: five 44px-tall entries (287px) with SiteNav's 16px phone gaps fill
-     351 of 358px, the same as on every other public page. */
-  .sm-strip-trailing > nav { order: -1; flex-basis: 100%; }
-  .sm-session-strip:has(.sm-strip-brand) .sm-session-strip-label { display: none; }
-  .sm-session-strip:has(.sm-strip-brand) :is(.sm-session-strip-gauge, .sm-session-strip-gauge-text) { order: 1; }
+  .sm-phone-menu:popover-open { display: flex; flex-direction: column; align-items: flex-start; }
+  /* :not([popover]): the language list is a nav too, and shut until its own button opens it. */
+  .sm-phone-menu :is(nav:not([popover]), .sm-strip-trailing) { display: flex; flex-flow: column nowrap; align-items: flex-start; gap: 0; }
+  .sm-phone-menu .sm-session-strip-sep { display: none; }
+  .sm-phone-menu-status { margin: 0; padding-block: 8px; color: var(--color-muted); overflow-wrap: anywhere; }
 
   /* ── composer · safer bottom inset ── */
   .sm-composer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0)); }
@@ -67,11 +72,17 @@ body { padding-bottom: env(safe-area-inset-bottom, 0); }
     gap: 8px !important;
   }
 
-  /* ── topbar labels: tighter tracking on phones ── the chat room's strip carries the same site nav,
-     so it wraps where home's does. */
+  /* ── topbar labels: tighter tracking on phones ── */
   header .mono, .sm-session-strip .mono { font-size: var(--text-meta) !important; letter-spacing: 0.06em !important; }
 }
-/* The brand row is as tall as home's (its links carry sm-hit: 44px under a coarse pointer). */
-@media (max-width: 639px) and (pointer: coarse) {
-  .sm-strip-brand { min-height: 44px; }
+.sm-phone-menu-button {
+  align-items: center; justify-content: flex-end; flex-shrink: 0; padding: 0; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-mono); font-size: var(--text-meta); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--color-ink); display: inline-flex;
+}
+.sm-phone-menu-button:has(+ .sm-phone-menu:popover-open) .sm-g-menu::after { content: "\00a0▴"; content: "\00a0▴" / ""; }
+/* From 640px up there is no menu: its children sit in the bar itself, as if unwrapped. */
+@media (min-width: 640px) {
+  .sm-phone-menu-button, .sm-phone-menu-status { display: none; }
+  .sm-phone-menu { display: contents; }
 }

@@ -152,7 +152,7 @@ function BookTimeButton({ who, onAsk }: { who: string; onAsk: (q: string) => voi
   const t = useTranslations('visitor.chatRoom');
   return useCanBook() ? (
     // Its own row, one spacing step (16px) above and below: clear of the answer and of the input's rule.
-    <div className="flex justify-end py-4">
+    <div className="flex justify-end py-4 max-sm:py-2">
       <button type="button" onClick={() => onAsk(t('bookAsk', { who }))} className="sm-btn sm-btn-outline">
         <span data-testid="chat-book-time">{t('bookTime', { who })}</span>
       </button>
@@ -160,8 +160,8 @@ function BookTimeButton({ who, onAsk }: { who: string; onAsk: (q: string) => voi
   ) : null;
 }
 
-// sm-strip-brand / sm-strip-trailing: hooks for the phone layout (sm-mobile.css), which puts the
-// brand on its own row, the site nav under it where home has it, and LEAVE + FULL PAGE on the code row.
+// sm-strip-brand / sm-strip-trailing: hooks for the phone layout (sm-mobile.css): one line with the
+// brand, the question count and the menu that holds everything else.
 function BrandMark({ handle }: { handle: string }) {
   const t = useTranslations('visitor.chatRoom');
   return (

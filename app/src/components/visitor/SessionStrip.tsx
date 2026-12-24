@@ -23,6 +23,7 @@ import {
   useVisitorSessionStore,
   type VisitorSession,
 } from '@standmeet/sdk';
+import { PhoneMenu } from '@/components/page/PhoneMenu';
 import { validateVisitorSession } from '@/lib/visitor/validate-session';
 import { cssVars } from '@/lib/ui/css-vars';
 import { presetLabel } from '@/lib/inference/preset-label';
@@ -159,13 +160,15 @@ function StripRight({ s, pct, warn, trailing }: {
   return (
     <div className="sm-session-strip-right">
       <StripQuotaSlot s={s} pct={pct} />
-      <StripNamesSlot s={s} />
-      {/* No separator before "leave": with no gauge in front of it, it stood alone as a bare "·". */}
-      <StripWarnAction visible={warn && !s.byoai} />
-      <Link href="/gate" className="sm-hit inline-flex items-center sm-session-strip-link is-exit">
-        <span data-testid="session-strip-exit">{t('exit')}</span>
-      </Link>
-      {trailing}
+      <PhoneMenu>
+        <StripNamesSlot s={s} />
+        {/* No separator before "leave": with no gauge in front of it, it stood alone as a bare "·". */}
+        <StripWarnAction visible={warn && !s.byoai} />
+        <Link href="/gate" className="sm-hit inline-flex items-center sm-session-strip-link is-exit">
+          <span data-testid="session-strip-exit">{t('exit')}</span>
+        </Link>
+        {trailing}
+      </PhoneMenu>
     </div>
   );
 }

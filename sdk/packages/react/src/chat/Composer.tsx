@@ -208,6 +208,8 @@ function useEmptyAsk(field: RefObject<HTMLTextAreaElement | null>, input: string
     (tried > 0) && el?.focus();
     setEchoAt(had ? tried : 0);
   }, [tried, field]);
+  // Typing settles it: the box emptying on send is not a new empty ASK.
+  useEffect(() => { (input.trim() !== '') && setTried(0); }, [input]);
   return {
     tried, show: tried > 0 && input.trim() === '', echo: tried > 0 && echoAt === tried,
     nudge: () => setTried((n) => n + 1),
