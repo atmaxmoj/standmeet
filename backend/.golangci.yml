@@ -418,6 +418,10 @@ linters:
         linters: [gosmopolitan]
       - path: internal/corpus/i18n/
         linters: [gosmopolitan]
+      # The bundled format skill teaches an agent the multilingual pane shape, and carries the
+      # corpus's own minimal example of it (a test at the composition root holds the two equal).
+      - path: internal/owner/skills/bundled_format\.go$
+        linters: [gosmopolitan]
       # A test that proves a caller refuses (nil, nil) has to build one — effect's Definition 8
       # test hands Scope.Effect a setup with no inverse and asserts ErrNoInverse.
       - path: _test\.go$

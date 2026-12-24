@@ -14,7 +14,7 @@ export type AdminSlug =
   | 'dashboard' | 'sources' | 'listings' | 'system'
   | 'preview' | 'obsidian' | 'embeds' | 'assets' | 'data'
   | 'roles' | 'prompts' | 'ip-bans' | 'monitor' | 'tasks' | 'webhooks' | 'notify' | 'blocks'
-  | 'blockMap' | 'advanced';
+  | 'blockMap' | 'advanced' | 'rules';
 
 // The groups are the things an owner comes here to do, in their words, plus the job-search
 // extension. A section's group is the answer to "what does this act on": what I wrote (corpus), who
@@ -59,6 +59,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { slug: 'output', advanced: true },
       { slug: 'subjectivity', advanced: true },
       { slug: 'assets', advanced: true },
+      // rules —— what the instance checks on each write to the corpus. With what the owner wrote,
+      // because it acts on that; behind "more", because the corpus works with no rule at all.
+      { slug: 'rules', advanced: true },
     ],
   },
   {

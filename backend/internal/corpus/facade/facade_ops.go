@@ -29,6 +29,8 @@ var (
 	CorpusNavOps    = ops.CorpusNav
 	CorpusWriteOps  = ops.CorpusWrites
 	CorpusI18nOps   = ops.I18nOps
+	CorpusRuleOps   = ops.RuleOps
+	RuleAuditOps    = ops.RuleAuditOps
 	SubjectivityOps = ops.Subjectivity
 	WritingOps      = ops.Writings
 	ObsidianSyncOps = ops.ObsidianSync

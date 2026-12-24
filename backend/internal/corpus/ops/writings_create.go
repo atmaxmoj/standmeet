@@ -126,26 +126,37 @@ type writingCreateArgs struct {
 
 func createWriting(deps WritingsDeps) fp.Invoke {
 	return func(ctx context.Context, ownerID string, raw json.RawMessage) (json.RawMessage, error) {
-		args, perr := parseWritingCreate(raw)
-		if perr != nil {
-			return nil, perr
-		}
-		in, ferr := saveInputWithFiles(ctx, &args, ownerID)
-		if ferr != nil {
-			return nil, ferr
-		}
-		wg, err := usecase.SaveWriting(ctx, deps.Tx, in)
-		if err != nil {
-			return nil, writingCreateErr(deps.Log, err)
-		}
-		// Returns the **full view** (byte-for-byte the same shape as writings.list), not a
-		// three-field receipt. The panel needs to render this entry the instant it's saved —
-		// an incomplete response would force it to either fire a second read request or
-		// assemble a view of its own, and that's exactly where the two surfaces start
-		// diverging into two different shapes.
-		out := deps.toWritingOut(ctx, &wg)
-		return marshalWritingSaved(&out)
+		return saveWritingOp(ctx, &deps, ownerID, raw)
 	}
+}
+
+// saveWritingOp — parse, pass the pane check and the owner's writing rules, then save.
+func saveWritingOp(
+	ctx context.Context, deps *WritingsDeps, ownerID string, raw json.RawMessage,
+) (json.RawMessage, error) {
+	args, perr := parseWritingCreate(raw)
+	if perr != nil {
+		return nil, perr
+	}
+	gate, gerr := gatedWriting(ctx, deps, ownerID, &args)
+	if gerr != nil {
+		return nil, gerr
+	}
+	in, ferr := saveInputWithFiles(ctx, &args, ownerID)
+	if ferr != nil {
+		return nil, ferr
+	}
+	wg, err := usecase.SaveWriting(ctx, deps.Tx, in)
+	if err != nil {
+		return nil, writingCreateErr(deps.Log, err)
+	}
+	// Returns the **full view** (byte-for-byte the same shape as writings.list), not a
+	// three-field receipt. The panel needs to render this entry the instant it's saved —
+	// an incomplete response would force it to either fire a second read request or
+	// assemble a view of its own, and that's exactly where the two surfaces start
+	// diverging into two different shapes.
+	out := deps.toWritingOut(ctx, &wg)
+	return marshalWritingSaved(&out, gate.stored(ctx, out.ID))
 }
 
 // saveInputWithFiles —— assembles the args into a save input, gathering up the inline
@@ -209,7 +220,7 @@ func carriedFiles(ctx context.Context) []usecase.FileInput {
 // must come first" or "a blank line is required between an embedded field and a regular
 // one" — two lint rules biting each other. What's wanted here is exactly "that shape, plus
 // one more key".
-func marshalWritingSaved(out *writingOut) (json.RawMessage, error) {
+func marshalWritingSaved(out *writingOut, rules *usecase.RulesReceipt) (json.RawMessage, error) {
 	b, err := json.Marshal(out)
 	if err != nil {
 		return nil, fp.OpErr("encode writing", err)
@@ -219,6 +230,7 @@ func marshalWritingSaved(out *writingOut) (json.RawMessage, error) {
 		return nil, fp.OpErr("encode writing", uerr)
 	}
 	fields["writing_id"] = json.RawMessage(strconv.Quote(out.ID))
+	addRulesReceipt(fields, rules)
 	merged, merr := json.Marshal(fields)
 	if merr != nil {
 		return nil, fp.OpErr("encode writing", merr)

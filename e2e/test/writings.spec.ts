@@ -96,7 +96,9 @@ test.describe('writings: editor flow + rich render + XSS', () => {
         .toBeVisible({ timeout: 5_000 });
 
       await openReader(page, '/writings');
-      await page.locator('a[href="/writings/editor-flow"]').first().click();
+      // The essay's link in the list. The tree rail holds the same link and comes first in the
+      // document, but it is hidden below 1500px: a reader at this width clicks the list.
+      await page.locator('main a[href="/writings/editor-flow"]').first().click();
       const body = page.getByTestId('writing-article-body');
       await expect(body.locator('h2')).toHaveText('A heading');
       await expect(body.locator('p').first()).toContainText('First paragraph.');

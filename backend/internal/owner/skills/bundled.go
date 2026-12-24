@@ -20,6 +20,12 @@ var bundled = []NewInput{{
 	Source:      SourceBundled,
 	Description: interviewLoopDesc,
 	Body:        interviewLoopBody,
+}, {
+	Slug:        "writing-format",
+	Name:        "Writing format",
+	Source:      SourceBundled,
+	Description: writingFormatDesc,
+	Body:        WritingFormatBody,
 }}
 
 // interviewLoopBody —— the interview-loop playbook. One instruction per line; it points at the

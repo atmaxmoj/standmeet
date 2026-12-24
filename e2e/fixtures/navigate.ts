@@ -150,7 +150,7 @@ export const BLOCKS_SECTION = 'blocks';
 const NAV_GROUP_OF: Record<string, string> = {
   dashboard: 'today',
   wiki: 'corpus', raw: 'corpus', writings: 'corpus', posts: 'corpus', output: 'corpus',
-  subjectivity: 'corpus', assets: 'corpus', trash: 'corpus',
+  subjectivity: 'corpus', assets: 'corpus', trash: 'corpus', rules: 'corpus',
   codes: 'doors', requests: 'doors', microsites: 'pages', data: 'pages', embeds: 'pages', preview: 'pages',
   conversations: 'visits', monitor: 'visits', notify: 'visits',
   providers: 'settings', 'api-mcp': 'settings', suppliers: 'settings', account: 'settings',
@@ -159,7 +159,7 @@ const NAV_GROUP_OF: Record<string, string> = {
   sources: 'jobs', listings: 'jobs', drafts: 'jobs', applications: 'jobs', 'screen-assistant': 'jobs',
 };
 const NAV_ADVANCED = new Set([
-  'posts', 'output', 'subjectivity', 'assets', 'advanced',
+  'posts', 'output', 'subjectivity', 'assets', 'advanced', 'rules',
   'roles', 'prompts', 'skills', 'blocks', 'blockMap', 'webhooks', 'tasks', 'ip-bans', 'obsidian', 'system',
 ]);
 

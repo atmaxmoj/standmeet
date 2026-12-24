@@ -1,5 +1,6 @@
 {
   "errors": {
+    "ruleViolation": "有一條寫作規則拒絕了這次儲存。要改的地方在表單下方。",
     "generic": "That did not work. Try again.",
     "network": "Couldn't reach the instance. Check your connection and try again.",
     "refused": "That request was refused. Check the values and try again.",

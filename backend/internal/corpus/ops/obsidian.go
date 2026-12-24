@@ -16,7 +16,9 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/atmaxmoj/standmeet/internal/corpus/usecase"
 	fp "github.com/atmaxmoj/standmeet/internal/infra/facadeparity"
+	"github.com/atmaxmoj/standmeet/internal/infra/textrules"
 )
 
 // VaultFile — one vault file for the sync op: a path relative to the vault (top folder = genre)
@@ -43,7 +45,7 @@ type VaultIngest func(
 
 // ObsidianSync — the vault-sync ops on the owner surface. A nil ingest (the domain was not wired)
 // yields an empty slice, never nil.
-func ObsidianSync(ingest VaultIngest) []fp.Op {
+func ObsidianSync(ingest VaultIngest, deps usecase.Deps) []fp.Op {
 	if ingest == nil {
 		return []fp.Op{}
 	}
@@ -59,7 +61,7 @@ func ObsidianSync(ingest VaultIngest) []fp.Op {
 			// MCP-owned: the admin surface is the bespoke multipart vault upload (a browser folder
 			// picker, not a dispatched op); this is its MCP twin, same SyncIngester, files as JSON.
 			Reach:  fp.Only("admin twin is the multipart upload route", "mcp"),
-			Invoke: importVault(ingest),
+			Invoke: importVault(ingest, deps),
 		},
 	}
 }
@@ -115,16 +117,18 @@ func toVaultFiles(in []obsidianImportFile) []VaultFile {
 	return out
 }
 
-// obsidianImportOut — owner-facing sync counts (json-tagged for the wire).
-type obsidianImportOut struct {
-	Errors  []string `json:"errors"`
-	Created int      `json:"created"`
-	Updated int      `json:"updated"`
-	Skipped int      `json:"skipped"`
-	Deleted int      `json:"deleted"`
+// obsidianImportReport — the owner-facing sync counts, plus what the owner's writing rules found
+// in the files. The files are stored whatever the rules found (obsidian_rules.go).
+type obsidianImportReport struct {
+	Errors       []string            `json:"errors"`
+	RuleFindings []textrules.Finding `json:"rule_findings"`
+	Created      int                 `json:"created"`
+	Updated      int                 `json:"updated"`
+	Skipped      int                 `json:"skipped"`
+	Deleted      int                 `json:"deleted"`
 }
 
-func importVault(ingest VaultIngest) fp.Invoke {
+func importVault(ingest VaultIngest, deps usecase.Deps) fp.Invoke {
 	return func(ctx context.Context, ownerID string, raw json.RawMessage) (json.RawMessage, error) {
 		args, derr := decodeVaultArgs(raw)
 		if derr != nil {
@@ -134,6 +138,10 @@ func importVault(ingest VaultIngest) fp.Invoke {
 		if err != nil {
 			return nil, fp.OpErr("obsidian import", err)
 		}
-		return json.Marshal(obsidianImportOut(res))
+		return json.Marshal(obsidianImportReport{
+			Errors: res.Errors, Created: res.Created, Updated: res.Updated,
+			Skipped: res.Skipped, Deleted: res.Deleted,
+			RuleFindings: importRuleFindings(ctx, deps, ownerID, args.Files),
+		})
 	}
 }

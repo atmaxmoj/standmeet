@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "規則是本實例在每次寫入時執行的檢查。硬規則會拒絕寫入，並說明要改甚麼。軟規則照常儲存，並報告問題。規則對所有用戶端生效：你的 AI、已連接的應用程式，以及這個後台。",
+    "new": "新增規則",
+    "empty": "還沒有規則。每段文字都按寫入的樣子儲存。",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleted": "規則已刪除",
+    "on": "適用於 {list}",
+    "refused": "拒絕了 {n, plural, other {# 次寫入}}",
+    "letThrough": "放行了 {n, plural, other {# 個問題}}",
+    "days": "最近 30 天",
+    "strength": { "hard": "硬", "soft": "軟" },
+    "log": {
+      "show": "最近的問題",
+      "empty": "這條規則還沒有發現問題。",
+      "rejected": "已拒絕",
+      "stored": "已儲存"
+    },
+    "form": {
+      "id": "標識",
+      "kind": "類型",
+      "level": "強度",
+      "levelHint": "hard 拒絕寫入。soft 儲存並報告。",
+      "message": "要做甚麼",
+      "messagePlaceholder": "給寫作者的一條指令。",
+      "surfaces": "適用於",
+      "scope": "檢查",
+      "lang": "語言",
+      "langPlaceholder": "所有語言",
+      "enabled": "啟用",
+      "phrases": "詞語，每行一個",
+      "pattern": "正則",
+      "unit": "計數單位",
+      "per": "範圍",
+      "min": "至少",
+      "max": "至多",
+      "check": "檢查項",
+      "style": "格式",
+      "save": "儲存規則",
+      "cancel": "取消",
+      "saved": "規則已儲存",
+      "needId": "先給規則一個標識。",
+      "needMessage": "先寫明寫作者要做甚麼。"
+    },
+    "try": {
+      "heading": "試一段文字",
+      "surface": "作為",
+      "title": "標題",
+      "body": "正文",
+      "run": "檢查",
+      "clean": "沒有發現問題。"
+    },
+    "audit": {
+      "heading": "不符合規則的條目",
+      "intro": "今天加的規則不會改動之前儲存的條目。這裏列出這些條目。",
+      "surface": "範圍",
+      "run": "列出",
+      "clean": "這裏沒有不符合規則的條目。"
+    },
+    "finding": { "line": "第 {n} 行" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

@@ -54,6 +54,20 @@ func (h *Handlers) MountCorpus(r chi.Router) {
 	// because it changes anything). The panel's editor calls this once before saving, and
 	// gets back the same diagnostics the MCP write entrypoint would reject on.
 	r.Post("/corpus/check-i18n", h.dispatchOp(face, "corpus.check_i18n", bodyArgs, jsonOK))
+	h.mountWriteRules(r)
+}
+
+// mountWriteRules — the owner's writing rules (docs/design/writing-guides-and-rules.md): the
+// rules page lists and edits them, tries a text against them, and reads what the gate did.
+// check is a POST because the text goes in the body; it writes nothing.
+func (h *Handlers) mountWriteRules(r chi.Router) {
+	face := h.Corpus.Face
+	r.Get("/rules", h.dispatchOp(face, "rules.list", pagedQueryArgs("surface"), jsonOK))
+	r.Post("/rules", h.dispatchOp(face, "rules.set", bodyArgs, jsonOK))
+	r.Delete("/rules/{id}", h.dispatchOp(face, "rules.delete", urlParamArgs("id"), jsonOK))
+	r.Post("/rules/check", h.dispatchOp(face, "rules.check", bodyArgs, jsonOK))
+	r.Get("/rules/log", h.dispatchOp(face, "rules.log", pagedQueryArgs("rule"), jsonOK))
+	r.Get("/rules/audit", h.dispatchOp(face, "rules.audit", pagedQueryArgs("surface"), jsonOK))
 }
 
 // corpusSearchArgs — genre in the path, the query term and pagination in the query

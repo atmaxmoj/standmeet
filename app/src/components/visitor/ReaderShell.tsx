@@ -21,10 +21,15 @@ import type { ReactNode } from 'react';
 import { ConsentBanner } from '@/components/monitor/ConsentBanner';
 import { SiteTopBar, type Section } from '@/components/page/SiteTopBar';
 import { ReaderChat } from '@/components/visitor/ReaderChat';
+import { ReaderScrollKeeper } from '@/components/visitor/ReaderScrollKeeper';
 import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { fetchInstance } from '@/lib/api/instance';
 
 import styles from '@/components/visitor/ReaderShell.module.css';
+
+// READER_SCROLLER —— the id of the one element a reader scrolls: the article column. The scroll
+// keeper records and restores its position (a reload keeps the place).
+const READER_SCROLLER = 'reader-scroll';
 
 // tree —— the section's left tree; a section without one (/output: no index lists finished pieces)
 // passes none, and the body stays centered on the viewport either way.
@@ -43,7 +48,12 @@ export async function ReaderShell({ section, tree, children }: {
         {tree === undefined ? null : <aside className={styles['rail']} data-testid="wiki-toc">{tree}</aside>}
         {/* pb clears the chat bar pinned to the viewport bottom on a narrow screen; on a wide one the
             chat is the right rail (not a bottom bar), so no bottom padding is needed. */}
-        <main className="sm-wiki-scroll flex-1 min-w-0 overflow-y-auto" data-testid="wiki-scroll">
+        <ReaderScrollKeeper scrollerId={READER_SCROLLER} />
+        <main
+          id={READER_SCROLLER}
+          className="sm-wiki-scroll flex-1 min-w-0 overflow-y-auto"
+          data-testid="wiki-scroll"
+        >
           <div className="sm-span-10 max-[1699px]:pb-24 min-[1700px]:pb-0">{children}</div>
         </main>
         {/* Right rail "ask the AI," symmetric with the tree on the left (ReaderChat: wide → this rail;

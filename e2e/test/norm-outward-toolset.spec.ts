@@ -152,6 +152,9 @@ const GOLDEN_TOOLSET: readonly string[] = [
   'providers.list_models',
   'role_create', 'role_list', 'role_delete', 'role_update', 'roles.get',
   'roles.set_dock_buttons',
+  // writing rules -- what the instance checks on each write, the dry run, the log of what the
+  // gate did, and the audit of entries stored before a rule (docs/design/writing-guides-and-rules.md)
+  'rules.list', 'rules.check', 'rules.log', 'rules.audit', 'rules.set', 'rules.delete',
   // mcp servers / skills / blocks
   // mcp_server_check -- the only thing you can ask once registered: does that
   // server respond, and what tools does it have. Without it, the only

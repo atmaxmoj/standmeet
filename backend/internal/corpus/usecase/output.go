@@ -27,7 +27,9 @@ type PromoteToOutputInput struct {
 	ParentID *string
 	// ShowAsSource — nil = referenceable (default). See the same-named field on PromoteInput.
 	ShowAsSource *bool
-	Tags         []string
+	// Gate — the owner's writing rules for the entry this promotion creates (see TextGate).
+	Gate TextGate
+	Tags []string
 }
 
 // PromoteWikiToOutput distills the given wiki into a new output entry: read the wiki → create
@@ -39,7 +41,7 @@ func PromoteWikiToOutput(
 	if err := validatePromoteToOutputInput(in); err != nil {
 		return entity.Output{}, err
 	}
-	wiki, err := loadWikiForPromote(ctx, deps, in.OwnerID, in.WikiID)
+	wiki, err := gatedWiki(ctx, deps, in)
 	if err != nil {
 		return entity.Output{}, err
 	}

@@ -888,6 +888,36 @@ type WebhookEndpoint struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type WriteRule struct {
+	OwnerID   pgtype.UUID
+	ID        string
+	Kind      string
+	Surfaces  []string
+	Scope     string
+	Lang      string
+	Level     string
+	Message   string
+	Spec      []byte
+	Enabled   bool
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type WriteRuleLog struct {
+	ID        pgtype.UUID
+	OwnerID   pgtype.UUID
+	At        pgtype.Timestamptz
+	Rule      string
+	Level     string
+	Operation string
+	Surface   string
+	Client    string
+	Outcome   string
+	Found     string
+	Line      int32
+	Entry     string
+}
+
 type WritingRef struct {
 	SrcWritingID pgtype.UUID
 	DstWritingID pgtype.UUID

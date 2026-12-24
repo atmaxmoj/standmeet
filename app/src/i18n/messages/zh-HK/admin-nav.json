@@ -9,6 +9,7 @@
     "pages": "your pages"
   },
   "section": {
+    "rules": "寫作規則",
     "dashboard": "今日",
     "raw": "收件箱",
     "wiki": "筆記",

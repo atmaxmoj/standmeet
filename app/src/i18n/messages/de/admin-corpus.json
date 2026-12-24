@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "Eine Regel ist eine Prüfung, die diese Instanz bei jedem Schreiben ausführt. Eine harte Regel lehnt das Schreiben ab und sagt, was zu ändern ist. Eine weiche Regel speichert den Text und meldet den Befund. Die Regeln gelten für jeden Client: deine KI, eine verbundene App und dieses Panel.",
+    "new": "neue Regel",
+    "empty": "Noch keine Regel. Jeder Text wird so gespeichert, wie er geschrieben wurde.",
+    "edit": "bearbeiten",
+    "delete": "löschen",
+    "deleted": "Regel gelöscht",
+    "on": "für {list}",
+    "refused": "{n, plural, one {# Schreibvorgang} other {# Schreibvorgänge}} abgelehnt",
+    "letThrough": "{n, plural, one {# Befund} other {# Befunde}} durchgelassen",
+    "days": "letzte 30 Tage",
+    "strength": { "hard": "hart", "soft": "weich" },
+    "log": {
+      "show": "letzte Befunde",
+      "empty": "Diese Regel hat noch nichts gefunden.",
+      "rejected": "abgelehnt",
+      "stored": "gespeichert"
+    },
+    "form": {
+      "id": "Kennung",
+      "kind": "Art",
+      "level": "Stärke",
+      "levelHint": "hard lehnt das Schreiben ab. soft speichert und meldet.",
+      "message": "was zu tun ist",
+      "messagePlaceholder": "Eine Anweisung für den Schreibenden.",
+      "surfaces": "gilt für",
+      "scope": "liest",
+      "lang": "Sprache",
+      "langPlaceholder": "jede Sprache",
+      "enabled": "ausführen",
+      "phrases": "Phrasen, eine pro Zeile",
+      "pattern": "Muster",
+      "unit": "zählt",
+      "per": "je",
+      "min": "mindestens",
+      "max": "höchstens",
+      "check": "Prüfung",
+      "style": "Stil",
+      "save": "Regel speichern",
+      "cancel": "abbrechen",
+      "saved": "Regel gespeichert",
+      "needId": "Gib der Regel eine Kennung.",
+      "needMessage": "Sag, was der Schreibende tun muss."
+    },
+    "try": {
+      "heading": "einen Text prüfen",
+      "surface": "als",
+      "title": "Titel",
+      "body": "Text",
+      "run": "prüfen",
+      "clean": "Kein Befund."
+    },
+    "audit": {
+      "heading": "Einträge, die gegen die Regeln verstoßen",
+      "intro": "Eine heute hinzugefügte Regel ändert keinen zuvor gespeicherten Eintrag. Hier stehen diese Einträge.",
+      "surface": "in",
+      "run": "auflisten",
+      "clean": "Kein Eintrag hier verstößt gegen eine Regel."
+    },
+    "finding": { "line": "Zeile {n}" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

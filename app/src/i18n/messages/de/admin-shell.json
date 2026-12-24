@@ -1,5 +1,6 @@
 {
   "errors": {
+    "ruleViolation": "Eine Schreibregel hat dieses Speichern abgelehnt. Was zu ändern ist, steht unter dem Formular.",
     "generic": "That did not work. Try again.",
     "network": "Couldn't reach the instance. Check your connection and try again.",
     "refused": "That request was refused. Check the values and try again.",

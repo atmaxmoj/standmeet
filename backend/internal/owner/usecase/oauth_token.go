@@ -246,7 +246,9 @@ func VerifyBearer(ctx context.Context, deps OAuthDeps, token string) (VerifiedKe
 		deps.Log.Warn("oauth: touch grant (non-fatal)", "err", uerr)
 	}
 	grant := live.Grant
-	return VerifiedKey{OwnerID: grant.OwnerID, Scopes: grant.Scopes, Tools: []string{}}, nil
+	return VerifiedKey{
+		OwnerID: grant.OwnerID, Client: grant.ClientName, Scopes: grant.Scopes, Tools: []string{},
+	}, nil
 }
 
 // VerifyMCPCredential —— the one check on the owner MCP endpoint: a Bearer token is an OAuth

@@ -82,7 +82,9 @@ type PromoteInput struct {
 	// ShowAsSource — nil = citable (default). A promoted entry is citable by
 	// default; hiding it (the meta/persona kind) must be an explicit caller request.
 	ShowAsSource *bool
-	Tags         []string
+	// Gate — the owner's writing rules for the entry this promotion creates (see TextGate).
+	Gate TextGate
+	Tags []string
 }
 
 // PromoteToWiki promotes the given raw entry into a new wiki entry: read the
@@ -94,7 +96,7 @@ func PromoteToWiki(
 	if err := preflightPromote(ctx, deps, in); err != nil {
 		return entity.Wiki{}, err
 	}
-	raw, err := loadRawForPromote(ctx, deps, in)
+	raw, err := gatedRaw(ctx, deps, in)
 	if err != nil {
 		return entity.Wiki{}, err
 	}

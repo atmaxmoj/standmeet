@@ -49,6 +49,8 @@ components:
     in: internal/infra/sqltext                   # the one way a runtime name enters SQL text (quoted identifier); domain-less leaf
   paging:
     in: internal/infra/paging                    # the one keyset paginator every owner list uses (docs/design/paging.md); domain-less leaf
+  textrules:
+    in: internal/infra/textrules                 # checks a text against rules that are data (docs/design/writing-guides-and-rules.md); pure function, stdlib only
   sse:
     in: internal/infra/sse                        # Server-Sent Events plumbing (headers, anti-buffering pad, flush); domain-less leaf
   snowflake:
@@ -1187,6 +1189,7 @@ deps:
       - apierr
       - corpusi18n
       - paging      # list ops take cursor/limit and answer the page envelope
+      - textrules   # a rule and a finding on the wire (rules.*), and the receipt of a write
     anyVendorDeps: true
   # corpusentity — a document carries where it came from (integration.Integrations). That value
   # object used to live on the supplier side; it belongs to corpus, and moved there with the domain
@@ -1217,11 +1220,13 @@ deps:
       # textcut — raw's derived title is truncated by character; truncating by byte would make postgres reject the whole write.
       - textcut
       - paging   # list queries fetch one page and cut it (docs/design/paging.md)
+      - textrules   # a stored write rule is a textrules.Rule
     anyVendorDeps: true
   corpususecase:
     mayDependOn:
       - corpusentity
       - corpusrepo
+      - textrules   # the gate: the owner's rules checked at each write entry
       - search
       - access
       - corpusi18n

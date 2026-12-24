@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "规则是本实例在每次写入时运行的检查。硬规则会拒绝写入，并说明要改什么。软规则照常保存，并报告问题。规则对所有客户端生效：你的 AI、已连接的应用，以及这个后台。",
+    "new": "新建规则",
+    "empty": "还没有规则。每段文字都按写入的样子保存。",
+    "edit": "编辑",
+    "delete": "删除",
+    "deleted": "规则已删除",
+    "on": "适用于 {list}",
+    "refused": "拒绝了 {n, plural, other {# 次写入}}",
+    "letThrough": "放行了 {n, plural, other {# 个问题}}",
+    "days": "最近 30 天",
+    "strength": { "hard": "硬", "soft": "软" },
+    "log": {
+      "show": "最近的问题",
+      "empty": "这条规则还没有发现问题。",
+      "rejected": "已拒绝",
+      "stored": "已保存"
+    },
+    "form": {
+      "id": "标识",
+      "kind": "类型",
+      "level": "强度",
+      "levelHint": "hard 拒绝写入。soft 保存并报告。",
+      "message": "要做什么",
+      "messagePlaceholder": "给写作者的一条指令。",
+      "surfaces": "适用于",
+      "scope": "检查",
+      "lang": "语言",
+      "langPlaceholder": "所有语言",
+      "enabled": "启用",
+      "phrases": "词语，每行一个",
+      "pattern": "正则",
+      "unit": "计数单位",
+      "per": "范围",
+      "min": "至少",
+      "max": "至多",
+      "check": "检查项",
+      "style": "格式",
+      "save": "保存规则",
+      "cancel": "取消",
+      "saved": "规则已保存",
+      "needId": "先给规则一个标识。",
+      "needMessage": "先写明写作者要做什么。"
+    },
+    "try": {
+      "heading": "试一段文字",
+      "surface": "作为",
+      "title": "标题",
+      "body": "正文",
+      "run": "检查",
+      "clean": "没有发现问题。"
+    },
+    "audit": {
+      "heading": "不符合规则的条目",
+      "intro": "今天加的规则不会改动之前保存的条目。这里列出这些条目。",
+      "surface": "范围",
+      "run": "列出",
+      "clean": "这里没有不符合规则的条目。"
+    },
+    "finding": { "line": "第 {n} 行" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

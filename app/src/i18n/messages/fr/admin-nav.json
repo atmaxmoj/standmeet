@@ -9,6 +9,7 @@
     "pages": "your pages"
   },
   "section": {
+    "rules": "règles d'écriture",
     "dashboard": "aujourd'hui",
     "raw": "boîte de réception",
     "wiki": "notes",

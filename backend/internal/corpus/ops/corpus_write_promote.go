@@ -31,7 +31,7 @@ func promoteCorpus(deps usecase.Deps) fp.Invoke {
 		}
 		item, err := promoteByGenre(ctx, deps, ownerID, &in)
 		if err != nil {
-			return nil, corpusErr(err)
+			return nil, writeErr(err)
 		}
 		// A promotion writes a new wiki / output entry: the same index receipt as a create.
 		withIndexReceipt(ctx, deps, &item)
@@ -39,25 +39,49 @@ func promoteCorpus(deps usecase.Deps) fp.Invoke {
 	}
 }
 
+// promotedGenre — the genre a promotion creates: the owner's rules are those of the new entry.
+func promotedGenre(source string) string {
+	if source == genreRaw {
+		return genreWiki
+	}
+	return genreOutput
+}
+
 func promoteByGenre(
 	ctx context.Context, deps usecase.Deps, ownerID string, in *corpusWriteArgs,
+) (corpusItemOut, error) {
+	if in.Genre == genreOutput {
+		return corpusItemOut{}, fp.BadInput("output is the last step; nothing to promote it to")
+	}
+	gate := newRuleGate(ctx, deps, ownerID, "corpus.promote", promotedGenre(in.Genre))
+	check := func(ctx context.Context, title, body string) error {
+		return gate.check(ctx, ruleText{Title: title, Body: body})
+	}
+	item, err := promoteTo(ctx, deps, ownerID, in, check)
+	if err != nil {
+		return corpusItemOut{}, err
+	}
+	item.Rules = gate.stored(ctx, item.ID)
+	return item, nil
+}
+
+func promoteTo(
+	ctx context.Context, deps usecase.Deps, ownerID string, in *corpusWriteArgs,
+	check usecase.TextGate,
 ) (corpusItemOut, error) {
 	if in.Genre == genreRaw {
 		row, err := usecase.PromoteToWiki(ctx, deps, &usecase.PromoteInput{
 			OwnerID: ownerID, RawID: in.ID, ParentID: parentOrNil(in.ParentID),
-			Title: in.Title, Tags: in.Tags, ShowAsSource: in.ShowAsSource,
+			Title: in.Title, Tags: in.Tags, ShowAsSource: in.ShowAsSource, Gate: check,
 		})
 		if err != nil {
 			return corpusItemOut{}, err
 		}
 		return wikiItem(&row, entryPath(ctx, deps, genreWiki, ownerID, row.ID())), nil
 	}
-	if in.Genre == genreOutput {
-		return corpusItemOut{}, fp.BadInput("output is the last step; nothing to promote it to")
-	}
 	row, err := usecase.PromoteWikiToOutput(ctx, deps, &usecase.PromoteToOutputInput{
 		OwnerID: ownerID, WikiID: in.ID, ParentID: parentOrNil(in.ParentID),
-		Title: in.Title, Tags: in.Tags, ShowAsSource: in.ShowAsSource,
+		Title: in.Title, Tags: in.Tags, ShowAsSource: in.ShowAsSource, Gate: check,
 	})
 	if err != nil {
 		return corpusItemOut{}, err

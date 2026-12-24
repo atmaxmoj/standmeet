@@ -274,6 +274,45 @@ CREATE TABLE oauth_tokens (
 );
 CREATE INDEX oauth_tokens_grant_idx ON oauth_tokens (grant_id);
 
+-- The owner's writing rules (docs/design/writing-guides-and-rules.md, section 4). A rule is data
+-- the instance checks on each write to the corpus.
+--
+-- write_rules —— one row per rule; the current state only.
+-- events: none (the rule log is this table's own record; no consumer)
+CREATE TABLE write_rules (
+    owner_id   uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    id         text        NOT NULL,
+    kind       text        NOT NULL,
+    surfaces   text[]      NOT NULL,
+    scope      text        NOT NULL DEFAULT 'body',
+    lang       text        NOT NULL DEFAULT '',
+    level      text        NOT NULL,
+    message    text        NOT NULL,
+    spec       jsonb       NOT NULL DEFAULT '{}',
+    enabled    boolean     NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (owner_id, id)
+);
+
+-- write_rule_log —— one row per finding at a write entry: what the owner watches the gate by.
+-- events: none (a log; nothing reacts to it)
+CREATE TABLE write_rule_log (
+    id        uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id  uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    at        timestamptz NOT NULL DEFAULT now(),
+    rule      text        NOT NULL,
+    level     text        NOT NULL,
+    operation text        NOT NULL,
+    surface   text        NOT NULL,
+    client    text        NOT NULL DEFAULT '',
+    outcome   text        NOT NULL,
+    found     text        NOT NULL DEFAULT '',
+    line      integer     NOT NULL DEFAULT 0,
+    entry     text        NOT NULL DEFAULT ''
+);
+CREATE INDEX write_rule_log_owner_at ON write_rule_log (owner_id, at DESC, id DESC);
+
 -- raw_entries 已删除:raw 折进 corpus_notes(genre='raw'，#151)。inbox 语义(inbox_source /
 -- inbox_meta / flagged_private / archived / promoted_to)现是 corpus_notes 上的专属列;vault raw
 -- 幂等靠 corpus_notes_inbox_source_uniq(见下)。

@@ -157,15 +157,15 @@ func createCorpus(deps usecase.Deps) fp.Invoke {
 		if perr != nil {
 			return nil, perr
 		}
-		// Don't persist a broken multilingual structure: the symptom on the
-		// reader's side is "half the article is missing", with no hint why.
-		if gerr := guardI18n(in.Body); gerr != nil {
+		gate, gerr := gatedEntry(ctx, deps, ownerID, "corpus.create", &in)
+		if gerr != nil {
 			return nil, gerr
 		}
 		item, err := createByGenre(ctx, deps, ownerID, &in)
 		if err != nil {
 			return nil, corpusErr(err)
 		}
+		item.Rules = gate.stored(ctx, item.ID)
 		withIndexReceipt(ctx, deps, &item)
 		return json.Marshal(item)
 	}
@@ -200,28 +200,21 @@ func createByGenre(
 	}
 }
 
-// checkUpdatable — two checks before updating an entry: the required id, and
-// the body's multilingual structure.
-func checkUpdatable(in *corpusWriteArgs) error {
-	if err := fp.RequireArgs([2]string{"id", in.ID}); err != nil {
-		return err
-	}
-	return guardI18n(in.Body)
-}
-
 func updateCorpus(deps usecase.Deps) fp.Invoke {
 	return func(ctx context.Context, ownerID string, raw json.RawMessage) (json.RawMessage, error) {
 		in, perr := decodeCorpusWrite(raw)
 		if perr != nil {
 			return nil, perr
 		}
-		if err := checkUpdatable(&in); err != nil {
-			return nil, err
+		gate, gerr := gatedUpdate(ctx, deps, ownerID, &in)
+		if gerr != nil {
+			return nil, gerr
 		}
 		item, err := applyCorpusUpdate(ctx, deps, ownerID, &in)
 		if err != nil {
 			return nil, corpusErr(err)
 		}
+		item.Rules = gate.stored(ctx, in.ID)
 		fillMedia(ctx, deps, ownerID, in.ID, &item)
 		withIndexReceipt(ctx, deps, &item)
 		return json.Marshal(item)

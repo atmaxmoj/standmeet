@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "Una regla es una comprobación que esta instancia ejecuta en cada escritura. Una regla estricta rechaza la escritura y dice qué cambiar. Una regla flexible guarda el texto e informa del hallazgo. Las reglas valen para cualquier cliente: tu IA, una aplicación conectada y este panel.",
+    "new": "nueva regla",
+    "empty": "Aún no hay reglas. Cada texto se guarda tal como se escribe.",
+    "edit": "editar",
+    "delete": "eliminar",
+    "deleted": "Regla eliminada",
+    "on": "en {list}",
+    "refused": "{n, plural, one {# escritura rechazada} other {# escrituras rechazadas}}",
+    "letThrough": "{n, plural, one {# hallazgo permitido} other {# hallazgos permitidos}}",
+    "days": "últimos 30 días",
+    "strength": { "hard": "estricta", "soft": "flexible" },
+    "log": {
+      "show": "últimos hallazgos",
+      "empty": "Esta regla aún no ha encontrado nada.",
+      "rejected": "rechazado",
+      "stored": "guardado"
+    },
+    "form": {
+      "id": "identificador",
+      "kind": "tipo",
+      "level": "fuerza",
+      "levelHint": "hard rechaza la escritura. soft la guarda e informa.",
+      "message": "qué hacer",
+      "messagePlaceholder": "Una instrucción para quien escribe.",
+      "surfaces": "se aplica a",
+      "scope": "lee",
+      "lang": "idioma",
+      "langPlaceholder": "todos los idiomas",
+      "enabled": "ejecutarla",
+      "phrases": "frases, una por línea",
+      "pattern": "patrón",
+      "unit": "cuenta",
+      "per": "por",
+      "min": "como mínimo",
+      "max": "como máximo",
+      "check": "comprobación",
+      "style": "estilo",
+      "save": "guardar regla",
+      "cancel": "cancelar",
+      "saved": "Regla guardada",
+      "needId": "Dale un identificador a la regla.",
+      "needMessage": "Di qué debe hacer quien escribe."
+    },
+    "try": {
+      "heading": "probar un texto",
+      "surface": "como",
+      "title": "título",
+      "body": "texto",
+      "run": "comprobar",
+      "clean": "Ningún hallazgo."
+    },
+    "audit": {
+      "heading": "entradas que incumplen las reglas",
+      "intro": "Una regla añadida hoy no cambia una entrada guardada antes. Aquí se listan esas entradas.",
+      "surface": "en",
+      "run": "listarlas",
+      "clean": "Ninguna entrada aquí incumple una regla."
+    },
+    "finding": { "line": "línea {n}" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

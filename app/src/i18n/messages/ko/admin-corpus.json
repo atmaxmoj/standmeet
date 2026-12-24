@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "A rule is a check this instance runs on each write. A hard rule refuses the write and says what to change. A soft rule stores the text and reports. The rules apply to every client: your AI, a connected app, and this panel.",
+    "new": "new rule",
+    "empty": "No rule yet. Every text is stored as it is written.",
+    "edit": "edit",
+    "delete": "delete",
+    "deleted": "Rule deleted",
+    "on": "on {list}",
+    "refused": "refused {n, plural, one {# write} other {# writes}}",
+    "letThrough": "let {n, plural, one {# finding} other {# findings}} through",
+    "days": "last 30 days",
+    "strength": { "hard": "hard", "soft": "soft" },
+    "log": {
+      "show": "last findings",
+      "empty": "This rule has found nothing yet.",
+      "rejected": "refused",
+      "stored": "stored"
+    },
+    "form": {
+      "id": "id",
+      "kind": "kind",
+      "level": "strength",
+      "levelHint": "hard refuses the write. soft stores it and reports.",
+      "message": "what to do",
+      "messagePlaceholder": "One instruction for the writer.",
+      "surfaces": "applies to",
+      "scope": "reads",
+      "lang": "language",
+      "langPlaceholder": "every language",
+      "enabled": "run it",
+      "phrases": "phrases, one per line",
+      "pattern": "pattern",
+      "unit": "counts",
+      "per": "in each",
+      "min": "at least",
+      "max": "at most",
+      "check": "check",
+      "style": "style",
+      "save": "save rule",
+      "cancel": "cancel",
+      "saved": "Rule saved",
+      "needId": "Give the rule an id.",
+      "needMessage": "Say what the writer must do."
+    },
+    "try": {
+      "heading": "try a text",
+      "surface": "as",
+      "title": "title",
+      "body": "text",
+      "run": "check",
+      "clean": "No finding."
+    },
+    "audit": {
+      "heading": "entries that break the rules",
+      "intro": "A rule added today does not change an entry stored before it. This lists those entries.",
+      "surface": "in",
+      "run": "list them",
+      "clean": "No entry here breaks a rule."
+    },
+    "finding": { "line": "line {n}" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

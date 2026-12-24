@@ -1,5 +1,6 @@
 {
   "errors": {
+    "ruleViolation": "Una regla de escritura rechazó este guardado. Lo que hay que cambiar está bajo el formulario.",
     "generic": "That did not work. Try again.",
     "network": "Couldn't reach the instance. Check your connection and try again.",
     "refused": "That request was refused. Check the values and try again.",

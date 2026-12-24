@@ -79,6 +79,9 @@ func Collect(d *Deps) []Resource {
 			corpus.CorpusWriteOps(d.Corpus), corpus.CorpusI18nOps(),
 			corpus.CorpusTreeOps(d.Corpus),
 		), d.Posts)},
+		{Name: "rules", Ops: slices.Concat(
+			corpus.CorpusRuleOps(d.Corpus), corpus.RuleAuditOps(d.Corpus),
+		)},
 		{Name: "corpus_nav", Ops: corpus.CorpusNavOps(d.CorpusIndex)},
 		{Name: "assets", Ops: corpus.AssetOps(d.Corpus)},
 		{Name: "ip_bans", Ops: security.IPBanOps(d.BannedIPs)},
@@ -99,7 +102,7 @@ func Collect(d *Deps) []Resource {
 		{Name: "retention", Ops: owner.RetentionOps(d.Retention)},
 		{Name: "skill_handover", Ops: owner.SkillHandoverOps(d.SkillHandover)},
 		{Name: "writings", Ops: corpus.WritingOps(d.Writings)},
-		{Name: "obsidian", Ops: corpus.ObsidianSyncOps(d.ObsidianIngest)},
+		{Name: "obsidian", Ops: corpus.ObsidianSyncOps(d.ObsidianIngest, d.Corpus)},
 		// The two upgrade endpoints belong to instance too -- one resource, two
 		// declaration groups.
 		{Name: "instance", Ops: append(

@@ -144,7 +144,12 @@ func TestBundledSeedIsIdempotent(t *testing.T) {
 
 	list, err := svc.List(ctx, owner)
 	require.NoError(t, err)
-	require.Len(t, list, 1)
-	require.Equal(t, "interview-loop", list[0].Slug)
-	require.Equal(t, skills.SourceBundled, list[0].Source)
+	// Seeding twice leaves each bundled skill once, at version 1: the two that ship.
+	slugs := make([]string, 0, len(list))
+	for i := range list {
+		slugs = append(slugs, list[i].Slug)
+		require.Equal(t, skills.SourceBundled, list[i].Source)
+		require.Equal(t, 1, list[i].Version, "a second seed of the same body adds no version")
+	}
+	require.ElementsMatch(t, []string{"interview-loop", "writing-format"}, slugs)
 }

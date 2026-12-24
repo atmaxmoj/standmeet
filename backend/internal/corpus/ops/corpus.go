@@ -18,13 +18,10 @@ package ops
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
-	"github.com/atmaxmoj/standmeet/internal/corpus/entity"
 	"github.com/atmaxmoj/standmeet/internal/corpus/repo"
 	"github.com/atmaxmoj/standmeet/internal/corpus/usecase"
-	"github.com/atmaxmoj/standmeet/internal/infra/apierr"
 	fp "github.com/atmaxmoj/standmeet/internal/infra/facadeparity"
 	"github.com/atmaxmoj/standmeet/internal/infra/paging"
 )
@@ -103,6 +100,9 @@ type corpusItemOut struct {
 	// indexed=true: search already finds this write. false: not yet — IndexJobID is the job
 	// carrying it (tasks.get reads its state). Absent: this genre is not indexed, or no Meili.
 	Indexed *bool `json:"indexed,omitempty"`
+	// Rules —— the write receipt of the owner's writing rules (create / update / promote): how
+	// many rules read the text, and the finding of each soft rule it breaks (rules_gate.go).
+	Rules *usecase.RulesReceipt `json:"rules,omitempty"`
 	// The hero block — image + the headline overlaid on it + a hue. All three live on the
 	// shared table, so **any genre can have them**.
 	CoverImageAssetID *string           `json:"cover_image_asset_id,omitempty"`
@@ -306,44 +306,6 @@ func toRefOuts(refs []repo.NoteRef) []refOut {
 		out = append(out, refOut{ID: refs[i].ID, Title: refs[i].Title})
 	}
 	return out
-}
-
-// corpusErr —— domain sentinel → protocol-agnostic category. The code strings are an already
-// shipped contract, so each one is pinned explicitly.
-func corpusErr(err error) error {
-	for _, c := range corpusErrClasses {
-		if errors.Is(err, c.sentinel) {
-			return c.as()
-		}
-	}
-	return fp.OpErr("corpus op", err)
-}
-
-// The codes are all **already shipped** (the panel branches on raw_not_found /
-// sibling_name_taken), so each one is pinned individually — before normalization, MCP just
-// returned one blanket "corpus entry not found", which was the worse version.
-var corpusErrClasses = []struct {
-	sentinel error
-	as       func() error
-}{
-	{apierr.ErrEmptyField, func() error { return fp.BadInput("required field is empty") }},
-	{paging.ErrBadCursor, func() error { return fp.BadInput("bad cursor") }},
-	{entity.ErrParentNotFound, func() error { return fp.BadInput("parent entry not found") }},
-	{entity.ErrParentCycle, func() error { return fp.BadInput("parent would create a cycle") }},
-	{entity.ErrSiblingSlugTaken, func() error {
-		return fp.Coded(
-			fp.Conflict("an entry with the same name already exists here"), "sibling_name_taken",
-		)
-	}},
-	{entity.ErrRawNotFound, func() error {
-		return fp.Coded(fp.NotFound("raw entry not found"), "raw_not_found")
-	}},
-	{entity.ErrWikiNotFound, func() error {
-		return fp.Coded(fp.NotFound("wiki entry not found"), "wiki_not_found")
-	}},
-	{entity.ErrOutputNotFound, func() error {
-		return fp.Coded(fp.NotFound("output entry not found"), "output_not_found")
-	}},
 }
 
 // nowRFC3339 —— outbound timestamps are uniformly UTC + RFC3339.

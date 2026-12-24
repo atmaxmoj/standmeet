@@ -76,6 +76,10 @@ func ServerInstructions(version string) string {
 		"- Write raw first; promote deliberately. Prefer promote over re-creating — it keeps the " +
 		"pipeline link.\n" +
 		"- Keep each item single-topic; give sibling items distinct slugs.\n" +
+		"- Before you write or edit a wiki entry, an output or a writing, call skills.list. " +
+		"Read each skill whose description covers the work (skills.get).\n" +
+		"- The instance checks each write against the owner's rules. A rejected write lists " +
+		"each finding and how to fix it. To check a text and write nothing, call rules.check.\n" +
 		"- writings.* manage long-form published pieces; page.* manage the public page (pins, " +
 		"handle, URL).\n" +
 		"- microsite.* build hosted React pages. Before authoring one, call microsite.guide " +
@@ -146,6 +150,7 @@ func authMiddleware(deps *Deps, next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ctxKeyOwnerID, key.OwnerID)
 		reach := fp.KeyReach{Scopes: key.Scopes, Tools: key.Tools}
 		ctx = context.WithValue(ctx, ctxKeyScopes, reach)
+		ctx = fp.WithClient(ctx, key.Client)
 		extendMCPWriteDeadline(deps.Log, w)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -203,6 +208,7 @@ func propagateOwnerCtx(ctx context.Context, r *http.Request) context.Context {
 		return ctx
 	}
 	ctx = context.WithValue(ctx, ctxKeyScopes, reachFrom(r.Context()))
+	ctx = fp.WithClient(ctx, fp.ClientFrom(r.Context()))
 	return context.WithValue(ctx, ctxKeyOwnerID, v)
 }
 

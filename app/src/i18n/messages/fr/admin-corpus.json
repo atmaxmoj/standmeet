@@ -1,4 +1,65 @@
 {
+  "rules": {
+    "intro": "Une règle est une vérification que cette instance exécute à chaque écriture. Une règle stricte refuse l'écriture et dit quoi changer. Une règle souple enregistre le texte et signale le constat. Les règles valent pour tout client : votre IA, une application connectée et ce panneau.",
+    "new": "nouvelle règle",
+    "empty": "Aucune règle pour l'instant. Chaque texte est enregistré tel qu'il est écrit.",
+    "edit": "modifier",
+    "delete": "supprimer",
+    "deleted": "Règle supprimée",
+    "on": "sur {list}",
+    "refused": "{n, plural, one {# écriture refusée} other {# écritures refusées}}",
+    "letThrough": "{n, plural, one {# constat laissé passer} other {# constats laissés passer}}",
+    "days": "30 derniers jours",
+    "strength": { "hard": "stricte", "soft": "souple" },
+    "log": {
+      "show": "derniers constats",
+      "empty": "Cette règle n'a encore rien trouvé.",
+      "rejected": "refusé",
+      "stored": "enregistré"
+    },
+    "form": {
+      "id": "identifiant",
+      "kind": "type",
+      "level": "force",
+      "levelHint": "hard refuse l'écriture. soft l'enregistre et signale.",
+      "message": "quoi faire",
+      "messagePlaceholder": "Une consigne pour l'auteur.",
+      "surfaces": "s'applique à",
+      "scope": "lit",
+      "lang": "langue",
+      "langPlaceholder": "toutes les langues",
+      "enabled": "l'exécuter",
+      "phrases": "expressions, une par ligne",
+      "pattern": "motif",
+      "unit": "compte",
+      "per": "par",
+      "min": "au moins",
+      "max": "au plus",
+      "check": "vérification",
+      "style": "style",
+      "save": "enregistrer la règle",
+      "cancel": "annuler",
+      "saved": "Règle enregistrée",
+      "needId": "Donnez un identifiant à la règle.",
+      "needMessage": "Dites ce que l'auteur doit faire."
+    },
+    "try": {
+      "heading": "essayer un texte",
+      "surface": "en tant que",
+      "title": "titre",
+      "body": "texte",
+      "run": "vérifier",
+      "clean": "Aucun constat."
+    },
+    "audit": {
+      "heading": "entrées qui enfreignent les règles",
+      "intro": "Une règle ajoutée aujourd'hui ne modifie pas une entrée enregistrée avant elle. Ces entrées sont listées ici.",
+      "surface": "dans",
+      "run": "les lister",
+      "clean": "Aucune entrée ici n'enfreint une règle."
+    },
+    "finding": { "line": "ligne {n}" }
+  },
   "editorToolbar": {
     "bold": "bold",
     "italic": "italic",

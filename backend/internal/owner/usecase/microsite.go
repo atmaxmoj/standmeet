@@ -131,14 +131,14 @@ type WriteFileInput struct {
 
 const (
 	maxFiles        = 32
-	maxFileBytes    = 64 * 1024
-	maxTotalBytes   = 512 * 1024
+	maxFileBytes    = 1 << 20 // 1 MiB: a long essay written as one page (owner, 2026-12-24)
+	maxTotalBytes   = 4 << 20 // room for one full-size file and the rest of a page
 	maxPathLen      = 256
 	maxSlugLen      = 64
 	maxErrorMessage = 2000
 )
 
-// WriteFile — path must not contain '..' / be absolute; content <= 64KB; total <= 512KB. Merges
+// WriteFile — path must not contain '..' / be absolute; content <= 1 MiB; total <= 4 MiB. Merges
 // the new path/content into the previous build's source_files and persists a new pending build.
 func WriteFile(
 	ctx context.Context, deps MicrositeDeps, in *WriteFileInput,

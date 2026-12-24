@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { FieldReason } from '@/components/admin/atoms/FieldReason';
+import { RuleRefusal } from '@/components/admin/sections/corpus/RuleRefusal';
 import { joinIds, reasonAria, useFieldError, useTakeFailure, type FieldError } from '@/components/admin/sections/field-error';
 import { SelectField } from '@/components/atoms/SelectField';
 import { PickerSearchField } from '@/components/admin/PickerSearchField';
@@ -92,9 +93,9 @@ export function CorpusEntryForm(props: CorpusEntryFormProps) {
       <MoreFields form={form} testid={props.testidPrefix} withCover={bodyVisible} />
       <CitableField form={form} testid={props.testidPrefix} />
       <ParentSlot form={form} testid={props.testidPrefix} listPath={props.parentList} err={parentErr} />
+      <RuleRefusal failure={props.failure} testid={`${props.testidPrefix}-rule-refusal`} />
       <FormActions
-        form={form} busy={props.busy} bodyVisible={bodyVisible}
-        submitLabel={props.submitLabel} testid={props.testidPrefix}
+        form={form} busy={props.busy} bodyVisible={bodyVisible} submitLabel={props.submitLabel} testid={props.testidPrefix}
         onSubmit={() => props.onSubmit(form.toEntryInput(bodyVisible))}
         onCancel={props.onCancel}
       />

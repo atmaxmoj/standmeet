@@ -20,7 +20,7 @@ type CodedKey =
   | 'unknownScope' | 'storePolicyInvalid' | 'roleBuiltinImmutable' | 'promptBuiltinImmutable'
   | 'skillBuiltinImmutable' | 'providerIsDefault' | 'publicUrlInvalid' | 'mcpServerRefusedAuth'
   | 'mcpServerNoAnswer' | 'installFailed' | 'notInTrash' | 'i18nInvalid' | 'invalidManifest'
-  | 'gone' | 'invalidBody' | 'recoverySendFailed' | 'unknownGenre';
+  | 'gone' | 'invalidBody' | 'recoverySendFailed' | 'unknownGenre' | 'ruleViolation';
 
 // BY_CODE —— the backend's pinned machine codes (fp.Coded in backend/internal/**/ops) that reach an
 // owner flow. A code says precisely what clashed, so it wins over the status bucket (Nielsen #9:
@@ -39,6 +39,8 @@ const BY_CODE: Partial<Record<string, CodedKey>> = {
   mcp_server_no_answer: 'mcpServerNoAnswer', install_failed: 'installFailed', not_in_trash: 'notInTrash',
   i18n_invalid: 'i18nInvalid', invalid_manifest: 'invalidManifest',
   invalid_body: 'invalidBody', recovery_send_failed: 'recoverySendFailed', unknown_genre: 'unknownGenre',
+  // One of the owner's hard writing rules refused the save; the findings are next to the editor.
+  rule_violation: 'ruleViolation',
   // Every "<thing>_not_found" is the same situation for the owner, the item went away under them.
   not_found: 'gone', build_not_found: 'gone', code_not_found: 'gone', embed_not_found: 'gone',
   keypair_not_found: 'gone', mcp_server_not_found: 'gone', output_not_found: 'gone',

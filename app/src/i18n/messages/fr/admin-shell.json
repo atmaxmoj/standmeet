@@ -1,5 +1,6 @@
 {
   "errors": {
+    "ruleViolation": "Une règle d'écriture a refusé cet enregistrement. Ce qu'il faut changer est sous le formulaire.",
     "generic": "That did not work. Try again.",
     "network": "Couldn't reach the instance. Check your connection and try again.",
     "refused": "That request was refused. Check the values and try again.",

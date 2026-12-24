@@ -1,5 +1,6 @@
 {
   "errors": {
+    "ruleViolation": "A writing rule refused this save. What to change is under the form.",
     "generic": "That did not work. Try again.",
     "network": "Couldn't reach the instance. Check your connection and try again.",
     "refused": "That request was refused. Check the values and try again.",

@@ -121,7 +121,7 @@ var (
 		"properties":{
 			"slug":{"type":"string"},
 			"path":{"type":"string","description":"Relative path, e.g. 'App.tsx'."},
-			"content":{"type":"string","description":"File body. Max 64 KiB."}
+			"content":{"type":"string","description":"File body. Max 1 MiB."}
 		},
 		"required":["slug","path","content"]
 	}`)

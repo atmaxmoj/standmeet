@@ -20,8 +20,10 @@ var ErrUnknownScope = errors.New("keypair: unknown scope")
 // only tools (job-loop roadmap 8.5.a).
 type VerifiedKey struct {
 	OwnerID string
-	Scopes  []string
-	Tools   []string
+	// Client —— the key's label or the connected app's name: a label for the owner's records.
+	Client string
+	Scopes []string
+	Tools  []string
 }
 
 // normalizeTools —— trimmed, without blanks or repeats, in the order given; never nil (the column

@@ -113,19 +113,31 @@ func (in *subjectivityArgs) hero() usecase.HeroPatch {
 
 func writeSubjectivity(deps usecase.Deps) fp.Invoke {
 	return func(ctx context.Context, ownerID string, raw json.RawMessage) (json.RawMessage, error) {
-		args, perr := decodeSubjectivityArgs(raw)
-		if perr != nil {
-			return nil, perr
-		}
-		res, err := usecase.WriteSubjectivity(ctx, deps, args.toInput(ownerID))
-		if err != nil {
-			return nil, subjectivityErr(err)
-		}
-		if herr := applySubjectivityHero(ctx, deps, ownerID, res.ID, &args); herr != nil {
-			return nil, herr
-		}
-		return json.Marshal(subjectivityOut{ID: res.ID, Path: res.Path})
+		return writeSubjectivityNote(ctx, deps, ownerID, raw)
 	}
+}
+
+// writeSubjectivityNote — decode, pass the owner's writing rules, write, then the hero fields.
+func writeSubjectivityNote(
+	ctx context.Context, deps usecase.Deps, ownerID string, raw json.RawMessage,
+) (json.RawMessage, error) {
+	args, perr := decodeSubjectivityArgs(raw)
+	if perr != nil {
+		return nil, perr
+	}
+	gate := newRuleGate(ctx, deps, ownerID, "subjectivity_write", genreSubjectivity)
+	if rerr := gate.check(ctx, ruleText{Title: args.Title, Body: args.Body}); rerr != nil {
+		return nil, writeErr(rerr)
+	}
+	res, err := usecase.WriteSubjectivity(ctx, deps, args.toInput(ownerID))
+	if err != nil {
+		return nil, subjectivityErr(err)
+	}
+	gate.stored(ctx, res.ID)
+	if herr := applySubjectivityHero(ctx, deps, ownerID, res.ID, &args); herr != nil {
+		return nil, herr
+	}
+	return json.Marshal(subjectivityOut{ID: res.ID, Path: res.Path})
 }
 
 // applySubjectivityHero — the hero fields are written **after** the corpus

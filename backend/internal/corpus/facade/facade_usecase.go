@@ -102,7 +102,10 @@ var (
 	I18nViewFor                 = usecase.ViewFor
 	// I18nLabel —— what a language code displays as in the switcher (owner's
 	// lang-labels take priority).
-	I18nLabel                      = i18n.Label
+	I18nLabel = i18n.Label
+	// I18nMinimalExample —— the pane shape a write is checked against; the bundled format skill
+	// must carry the same text (cmd/server/port/writing_format_test.go).
+	I18nMinimalExample             = i18n.MinimalExample
 	GrepBody                       = usecase.GrepBody
 	RebuildMicrositeAssetRefs      = usecase.RebuildMicrositeAssetRefs
 	ResolveByName                  = usecase.ResolveByName
