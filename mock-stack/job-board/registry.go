@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -39,7 +40,25 @@ func (s *server) serveRegistryTags(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	writeRegistryJSON(s.log, w, map[string]any{"name": "standmeet", "tags": mockRegistryTags})
+	writeRegistryJSON(s.log, w, map[string]any{"name": "standmeet", "tags": registryPage(r)})
+}
+
+// registryPageSize —— 真 ghcr 不带 `n` 时一页只给 100 个 tag,按字典序;第 101 个起要靠 `n` 或
+// Link 翻页才拿得到。v0.1.218 上线时线上就是这样把"最新版"答成了 v0.1.94。
+const registryPageSize = 100
+
+// registryPage —— 一百个旧版本排在前面,真正的 tag 在它们之后:不要够数的客户端只看得到旧的。
+func registryPage(r *http.Request) []string {
+	all := make([]string, 0, registryPageSize+len(mockRegistryTags))
+	for i := range registryPageSize {
+		all = append(all, "v0.0.0-old"+strconv.Itoa(i))
+	}
+	all = append(all, mockRegistryTags...)
+	n, err := strconv.Atoi(r.URL.Query().Get("n"))
+	if err != nil || n <= 0 {
+		n = registryPageSize
+	}
+	return all[:min(n, len(all))]
 }
 
 func writeRegistryJSON(log *slog.Logger, w http.ResponseWriter, body map[string]any) {

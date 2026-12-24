@@ -100,3 +100,23 @@ test.describe('MCP OAuth token on /mcp', () => {
     expect(res.status).toBe(401);
   });
 });
+
+// A hosted app asks for exactly the scope the 401 names (MCP authorization, scope selection).
+// Whatever that names is all the app ever gets, so it must name everything a connector may hold.
+test.describe('MCP OAuth scope a hosted app asks for', () => {
+  test.beforeAll(async ({ playwright }) => {
+    await claimFreshOwner(playwright, OWNER);
+  });
+
+  test('asking for the scope the 401 names gives a connection that can write', async ({ adminPage, request }) => {
+    const { challenge } = await mcpStatus(request, {});
+    const named = /scope="([^"]*)"/.exec(challenge)?.[1] ?? '';
+
+    const { tokens } = await connect(adminPage, request, named);
+
+    const names = (await listTools(request, tokens.access_token, await initMCP(request, tokens.access_token)))
+      .map((t) => t.name);
+    expect(names).toContain('corpus.list');
+    expect(names).toContain('corpus.create');
+  });
+});

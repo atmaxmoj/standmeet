@@ -94,7 +94,9 @@ func (c *ReleaseChannel) pullToken(ctx context.Context) (string, error) {
 }
 
 func (c *ReleaseChannel) tags(ctx context.Context, token string) ([]string, error) {
-	res, err := c.okBody(ctx, c.base+"/v2/"+c.repo+"/tags/list", token)
+	// ponytail: one page of 1000. Without `n` ghcr answers the first 100 tags in lexical order,
+	// so past 100 releases the newest was never on the page. Follow the Link header past 1000.
+	res, err := c.okBody(ctx, c.base+"/v2/"+c.repo+"/tags/list?n=1000", token)
 	if err != nil {
 		return nil, err
 	}

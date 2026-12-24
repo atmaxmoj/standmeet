@@ -141,13 +141,16 @@ func OAuthServerMetadata(
 
 // OAuthChallenge —— the WWW-Authenticate value of a 401 from /mcp: where the resource metadata
 // is. Before the claim there is no metadata to point at, so it is the bare scheme.
+// The scope it names is everything a connector may hold: a client asks for exactly what the
+// challenge names, and the owner narrows it on the consent page. Naming only "read" here made
+// every hosted app a read-only connection (v0.1.218).
 func OAuthChallenge(ctx context.Context, deps OAuthDeps) string {
 	iss, err := loadIssuer(ctx, deps)
 	if err != nil {
 		return "Bearer"
 	}
 	return `Bearer resource_metadata="` + iss.URL + oauthPathResource + `", scope="` +
-		string(fp.DangerRead) + `"`
+		strings.Join(connectorScopes(), " ") + `"`
 }
 
 // randomOAuthSecret —— prefix + 32 random bytes, URL-safe.

@@ -86,7 +86,7 @@ The app proxies the protocol paths (`/.well-known/oauth-*`, `/oauth/authorize`, 
 A request to `/mcp` with no valid credential returns `401` with:
 
 ```
-WWW-Authenticate: Bearer resource_metadata="<public-url>/.well-known/oauth-protected-resource/mcp", scope="read"
+WWW-Authenticate: Bearer resource_metadata="<public-url>/.well-known/oauth-protected-resource/mcp", scope="read write"
 ```
 
 The status must be 401: Claude does not read this header on a 200. An invalid or expired token
