@@ -155,6 +155,10 @@ const GOLDEN_TOOLSET: readonly string[] = [
   // writing rules -- what the instance checks on each write, the dry run, the log of what the
   // gate did, and the audit of entries stored before a rule (docs/design/writing-guides-and-rules.md)
   'rules.list', 'rules.check', 'rules.log', 'rules.audit', 'rules.set', 'rules.delete',
+  // a long text in parts -- a hosted model cannot send one whole in a call: outline, one section,
+  // and a patch that carries only what changes (corpus entries and writings, one flow)
+  'corpus.outline', 'corpus.get_section', 'corpus.patch',
+  'writings.outline', 'writings.get_section', 'writings.patch',
   // mcp servers / skills / blocks
   // mcp_server_check -- the only thing you can ask once registered: does that
   // server respond, and what tools does it have. Without it, the only

@@ -38,7 +38,7 @@ type WritingsDeps struct {
 
 // Writings — create / list / publish / unpublish / delete.
 func Writings(deps WritingsDeps) []fp.Op {
-	return []fp.Op{
+	return append(writingPatchOps(&deps), []fp.Op{
 		writingsCreateOp(deps),
 		writingsTreeOp(deps),
 		{
@@ -75,7 +75,7 @@ func Writings(deps WritingsDeps) []fp.Op {
 			Reach:       fp.OwnerAction(),
 			Invoke:      deleteWriting(deps),
 		},
-	}
+	}...)
 }
 
 var writingIDSchema = json.RawMessage(`{
@@ -103,11 +103,13 @@ type writingOut struct {
 	LockedBody        string            `json:"locked_body"`
 	ParentID          string            `json:"parent_id"`
 	Path              string            `json:"path"`
-	Tags              []string          `json:"tags"`
-	CrossRefs         []string          `json:"cross_refs"`
-	ReadMinutes       int32             `json:"read_minutes"`
-	Published         bool              `json:"published"`
-	HasChildren       bool              `json:"has_children,omitempty"` // tree rows only
+	// Version — a short hash of title, excerpt and body: what writings.patch takes as base_version.
+	Version     string   `json:"version"`
+	Tags        []string `json:"tags"`
+	CrossRefs   []string `json:"cross_refs"`
+	ReadMinutes int32    `json:"read_minutes"`
+	Published   bool     `json:"published"`
+	HasChildren bool     `json:"has_children,omitempty"` // tree rows only
 }
 
 func (d WritingsDeps) toWritingOut(ctx context.Context, wg *entity.Writing) writingOut {
@@ -115,6 +117,7 @@ func (d WritingsDeps) toWritingOut(ctx context.Context, wg *entity.Writing) writ
 	return writingOut{
 		ID: wg.ID(), Slug: wg.Slug(), Title: wg.Title(), Excerpt: wg.Excerpt(),
 		BodyMD:        wg.Body(),
+		Version:       usecase.TextVersion(wg.Title(), wg.Excerpt(), wg.Body()),
 		Preview:       usecase.LeadLine(wg.Body(), writingPreviewMaxLen),
 		CoverHeadline: wg.CoverHeadline(), CoverHue: wg.CoverHue(),
 		CoverImageAssetID: wg.CoverImageAssetID(),

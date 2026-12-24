@@ -80,6 +80,9 @@ func ServerInstructions(version string) string {
 		"Read each skill whose description covers the work (skills.get).\n" +
 		"- The instance checks each write against the owner's rules. A rejected write lists " +
 		"each finding and how to fix it. To check a text and write nothing, call rules.check.\n" +
+		"- Do not send a long text whole. To change one: corpus.outline or writings.outline, " +
+		"then get_section, then patch with the parts that change. To write a long new one: " +
+		"create it with its first part, then add each section with patch (insert_section).\n" +
 		"- writings.* manage long-form published pieces; page.* manage the public page (pins, " +
 		"handle, URL).\n" +
 		"- microsite.* build hosted React pages. Before authoring one, call microsite.guide " +

@@ -1,6 +1,6 @@
 # Writing guides and writing rules
 
-Status: design, 2026-12-24. Nothing is built. Design calls in this file are the designer's unless a line quotes the owner.
+Status: sections 1 to 12 are built and released in v0.1.220 (2026-12-24). Section 13 is built after that release. Design calls in this file are the designer's unless a line quotes the owner.
 
 The owner's request (2026-12-24): the instance needs a place for agent files such as writing style and writing format, and the instance should run gates on writing format that the owner defines. The readers of these files are agents.
 
@@ -379,3 +379,78 @@ Each phase is releasable alone.
 - The panel has no page for the `skills.*` text yet. Those operations reach MCP only; a page needs them on the admin face.
 - The citation check matches `(Capitalised-word Year)`. A sentence such as "(Founded 2019)" is a finding under `chicago-notes` and `mla`.
 - The guide text and the rules can state the same thing twice and then disagree. Convention: a guide does not restate a rule; it says "the instance checks the mechanical rules; read them with `rules.list`".
+
+## 13. A long text in parts
+
+### 13.1 The problem
+
+A hosted model cannot put a long text in one tool call. The limit is the model's, about 64 KB for one argument. The owner, 2026-12-24: "其实是各大模型的自己啥想限制有64kb". The instance stores a long text without trouble. The client cannot send one.
+
+A second cost is the answer. `writing_create` answers with the whole text.
+
+The owner pasted a proposal from a hosted Claude that had hit the limit. This section is that proposal, checked against the code, with the changes in 13.6.
+
+### 13.2 Operations
+
+Six operations, on the MCP face only. The panel's editor holds the whole text and does not need them.
+
+| Operation | Kind | What it does |
+|---|---|---|
+| `corpus.outline` | read | Version, size, and for each language the section headings with sizes. No text. |
+| `corpus.get_section` | read | The text of one section, without pane prefixes. |
+| `corpus.patch` | write | Applies operations to the stored text. |
+| `writings.outline`, `writings.get_section`, `writings.patch` | | The same three for a writing. |
+
+`corpus.*` takes `genre` + `id` (raw, wiki, output, subjectivity). `writings.*` takes `writing_id`. One flow serves both (`ops/text_patch.go`).
+
+### 13.3 A patch
+
+```
+corpus.patch { genre, id, base_version, ops: [...], dry_run? }
+  → { version, changed: [{op, lang, heading}], bytes, rules }
+```
+
+| `op` | Fields | Rule |
+|---|---|---|
+| `replace_text` | `lang`, `old`, `new` | `old` is in that language's text one time. |
+| `replace_section` | `lang`, `heading`, `body` | `body` is the whole new section, heading line first. |
+| `insert_section` | `lang`, `after`, `body` | Goes after the section `after`. No `after` = the end of that language's text. |
+| `delete_section` | `lang`, `heading` | |
+
+- `lang` names a pane. The client sends text without the `> > ` prefix. The instance finds the text in that pane and writes the prefix. A text with panes refuses an operation with no `lang`: text outside the panes shows under every language.
+- A section runs from its heading to the next heading of the same or a higher level, inside its pane. A `## ` line inside a code fence is not a heading.
+- `occurrence` picks one section when a heading is there more than once.
+- All operations of one call apply, or none does. Each operation sees the text the operation before it left.
+- A match count that is not one is refused. The refusal states the count.
+- A patch is the same write as an update. It passes the pane check and the owner's rules. It keeps every field it does not name (tags, parent, cover, published state).
+- The answer never holds the text.
+
+### 13.4 The version
+
+The version is a short hash, as the owner asked ("writing的版本可以用一个短哈希吧，像是git的一样"): the first 12 hex characters of SHA-256 over title, excerpt and body. The instance computes it on read and does not store it. No migration.
+
+`corpus.get`, `writings.list`, `writing_create`, `outline`, `get_section` and each patch receipt carry `version`. A patch must carry the version the client read as `base_version`. If the text changed since, the patch is refused with code `stale_version` and the current version. An edit the owner made in the panel is therefore not overwritten by a client that holds an older text.
+
+### 13.5 A long new text
+
+Create the entry with its first part. Add each section with `insert_section`. No upload-in-chunks operation exists: it would send the whole text again and only move the limit.
+
+### 13.6 Changes to the proposal
+
+- The proposal named `writings.*` only. A long wiki entry or output has the same limit, so `corpus.*` has the same three operations.
+- Chunked upload: not built (13.5).
+- "Draft and publish apart": not built. A writing has one body and a `published` switch. A second body is a schema change and changes the panel's editor. It is a separate design.
+- "Warn when the two panes have different section counts": not a patch feature. It belongs in the rules as a builtin check, so the owner chooses soft or hard. Not built.
+
+### 13.7 Code and tests
+
+- `backend/internal/corpus/i18n/lines.go` — each line of a body with its place in the pane structure, by the grammar of `Parse`.
+- `backend/internal/corpus/usecase/text_patch.go`, `text_patch_ops.go` — version, outline, section, and the operations, in memory.
+- `backend/internal/corpus/ops/text_patch.go`, `corpus_patch.go`, `writings_patch.go` — the flow and the two targets.
+- `e2e/test/text-patch.spec.ts` — 11 tests. They failed on the code before this section (no `version` field).
+
+### 13.8 Known ceilings
+
+- The schema names four genres. A post is short and is not tested as a patch target.
+- `replace_text` matches inside one pane's run of text. It does not match across two `[!i18n]` blocks.
+- A dry run that breaks a hard rule writes a `rejected` line to the rules log, as `rules.check` does not.

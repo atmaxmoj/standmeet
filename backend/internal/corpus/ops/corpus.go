@@ -111,15 +111,17 @@ type corpusItemOut struct {
 	ID                string            `json:"id"`
 	Title             string            `json:"title"`
 	Body              string            `json:"body,omitempty"`
-	Preview           string            `json:"preview"`
-	Excerpt           string            `json:"excerpt"`
-	Source            string            `json:"source,omitempty"`
-	Status            string            `json:"status,omitempty"`
-	CreatedAt         string            `json:"created_at"`
-	UpdatedAt         string            `json:"updated_at"`
-	CoverHeadline     string            `json:"cover_headline,omitempty"`
-	CoverHue          string            `json:"cover_hue,omitempty"`
-	Tags              []string          `json:"tags"`
+	// Version —— corpus.get only: a short hash of title and body, the base_version of a patch.
+	Version       string   `json:"version,omitempty"`
+	Preview       string   `json:"preview"`
+	Excerpt       string   `json:"excerpt"`
+	Source        string   `json:"source,omitempty"`
+	Status        string   `json:"status,omitempty"`
+	CreatedAt     string   `json:"created_at"`
+	UpdatedAt     string   `json:"updated_at"`
+	CoverHeadline string   `json:"cover_headline,omitempty"`
+	CoverHue      string   `json:"cover_hue,omitempty"`
+	Tags          []string `json:"tags"`
 	// CSSClasses —— wiki's per-note presentation classes. The owner surface used to never send
 	// this back, while **the visitor side depends on it** (`WikiReaderClient` renders by it) —
 	// so the regression of "edit the body once, and this silently gets cleared" only showed up
@@ -236,6 +238,7 @@ func getCorpus(deps usecase.Deps) fp.Invoke {
 		// it as none — that shouldn't block the whole detail view from opening.
 		refs := noteRefsOf(ctx, deps, ownerID, in.ID)
 		item.Outbound, item.Backlinks = refs.Outbound, refs.Backlinks
+		item.Version = textEntry{Title: item.Title, Body: item.Body}.version()
 		fillMedia(ctx, deps, ownerID, in.ID, &item)
 		return json.Marshal(item)
 	}

@@ -69,7 +69,7 @@ func CorpusWrites(deps usecase.Deps) []fp.Op {
 			Reach:       fp.OwnerAction(),
 			Invoke:      promoteCorpus(deps),
 		},
-	}, trashOps(&deps)...)
+	}, append(trashOps(&deps), textPatchOps(deps)...)...)
 }
 
 var (
