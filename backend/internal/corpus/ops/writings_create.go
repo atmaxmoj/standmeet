@@ -58,7 +58,7 @@ func writingsCreateOp(deps WritingsDeps) fp.Op {
 			"passing writing_id. body_md is GitHub-flavored markdown; publish=true makes it " +
 			"visible immediately, otherwise draft. Inline images go in `files` as " +
 			"{pending_id, url}; body_md and cover_image_asset_id reference them as " +
-			"'standmeet-asset:pending-<id>'.",
+			"'standmeet-asset:pending-<id>'. " + longTextHint + "writings.patch.",
 		InputSchema: writingCreateSchema,
 		Kind:        fp.Action,
 		// Both surfaces owed this. It used to be fp.Only(..., "mcp"): the panel's path used

@@ -11,7 +11,7 @@ import type { APIRequestContext } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { findSetupToken, resetInstance } from '@/fixtures/instance';
-import { callTool, initMCP, serverInstructions } from '@/fixtures/mcp';
+import { callTool, initMCP, listTools, serverInstructions } from '@/fixtures/mcp';
 
 const OWNER = {
   email: 'guides@example.com', password: 'correct-horse-battery-staple',
@@ -43,6 +43,25 @@ test.describe('writing guides · an agent learns the rules from the instance', (
 
     expect(told, 'names the tool that lists the guides').toContain('skills.list');
     expect(told, 'says the instance checks a write').toContain('rules.check');
+  });
+
+  // A client that sends a long text whole fails at its own limit, with an error that does not
+  // say what to do. So each place an agent reads before a write names the way that works: the
+  // server instructions, the whole-text tools themselves (a client may drop the instructions),
+  // and the format guide.
+  test('an agent is told to send a long text in parts, in each place it reads', async () => {
+    const told = await serverInstructions(api, token);
+    expect(told, 'the instructions name the first call').toContain('corpus.outline');
+    expect(told, 'and how a long new text is written').toContain('insert_section');
+
+    const tools = await listTools(api, token, sid);
+    const says = (name: string): string => tools.find((t) => t.name === name)?.description ?? '';
+    expect(says('writing_create'), 'the whole-text tool points at the patch').toContain('writings.patch');
+    expect(says('corpus.update')).toContain('corpus.patch');
+    expect(says('corpus.create')).toContain('corpus.patch');
+
+    const guide = await callTool<Skill>(api, token, sid, 'skills.get', { slug: 'writing-format' });
+    expect(guide.body ?? '', 'the guide states the steps').toContain('get_section');
   });
 
   test('a fresh instance ships the format guide, with the pane shape to copy', async () => {

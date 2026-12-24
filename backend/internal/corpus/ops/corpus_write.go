@@ -32,7 +32,8 @@ func CorpusWrites(deps usecase.Deps) []fp.Op {
 				"title); 'wiki' and 'output' take a title plus body, and their address is " +
 				"derived from the title and the tree — never set by hand. 'post' is a short " +
 				"untitled update on the owner's timeline: a body and its audience — visibility " +
-				"'private' (default), 'public', or 'roles' with visible_role_ids.",
+				"'private' (default), 'public', or 'roles' with visible_role_ids. " +
+				longTextHint + "corpus.patch.",
 			InputSchema: corpusCreateSchema,
 			Kind:        fp.Action,
 			Reach:       fp.OwnerAction(),
@@ -43,7 +44,8 @@ func CorpusWrites(deps usecase.Deps) []fp.Op {
 			Description: "Update a corpus entry in place: body, tags, title, parent, and the " +
 				"show_as_source switch. Omitted fields are replaced, so send the whole entry — " +
 				"except parent_id and the cover_* fields, which are left alone when omitted " +
-				"(omitting a parent must not move the note, because its address is its parent).",
+				"(omitting a parent must not move the note, because its address is its parent). " +
+				longTextHint + "corpus.patch.",
 			InputSchema: corpusUpdateSchema,
 			Kind:        fp.Action,
 			Reach:       fp.OwnerAction(),

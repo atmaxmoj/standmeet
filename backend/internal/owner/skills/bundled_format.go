@@ -65,4 +65,23 @@ Put each language in a pane. This is the minimum form:
 Write a diagram as a code fence with the language ` + "`mermaid`" + `.
 Write a formula between ` + "`$$`" + ` lines.
 In a note with panes, put a diagram in each pane with labels in the language of that pane.
+
+## 6. A long text
+Do not send a long text in one call. Your client limits the size of one argument.
+To change a stored text:
+1. Call ` + "`corpus.outline`" + `. For a writing, call ` + "`writings.outline`" + `.
+   It returns the version and the section headings of each language.
+2. Call ` + "`get_section`" + ` for the section you change.
+3. Call ` + "`patch`" + ` with ` + "`base_version`" + ` and the operations.
+   Send only the text that changes.
+
+In an operation, name the pane with ` + "`lang`" + `.
+Write the text without the ` + "`> > `" + ` prefix.
+A patch in one language does not change the other language.
+Send an operation for each pane.
+A patch with an old version is refused. Read the section again.
+Then send the patch with the new version.
+
+To write a long new text, create it with its first part.
+Then add each section with the operation ` + "`insert_section`" + `.
 `

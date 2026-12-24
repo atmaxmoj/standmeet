@@ -212,6 +212,11 @@ func patchedBody(cur textEntry, in *patchArgs) (usecase.Patched, error) {
 	return done, nil
 }
 
+// longTextHint — the sentence a whole-text tool ends its description with; the tool's own patch
+// operation follows it. A client may drop the server instructions, so the tool says it too.
+const longTextHint = "Do not send a long text whole: your client limits the size of one " +
+	"argument. Send the first part here, then add or change sections with "
+
 const patchDescription = "Change parts of a stored text and send only those parts. Use it in " +
 	"place of a whole-text update when the text is long. Each operation names its language " +
 	"pane with lang (leave lang out for a text with no panes) and gives text without the pane " +
