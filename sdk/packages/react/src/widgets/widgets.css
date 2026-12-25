@@ -1,0 +1,56 @@
+/* widgets.css —— the look of the site widgets (CorpusWidget, GateWidget, PageNavWidget), shipped in
+   @standmeet/sdk/styles.css. They were styled with the host's Tailwind utilities, which exist only if
+   the host's build has scanned this SDK: a microsite built before a widget changed had no rule for the
+   new class. The site serves this sheet together with the widgets, so the two always match.
+   Type steps (.smw-t-*) and glyphs (.smc-g-*) are in chat.css. */
+
+.smw-widget { width: 100%; }
+.smw-widget-label, .smw-card-no, .smw-card-reading, .smw-corpus-open, .smw-gate-kicker, .smw-gate-sub {
+  font-family: var(--smc-mono); font-feature-settings: 'ss02';
+}
+.smw-widget-label, .smw-corpus-open, .smw-gate-kicker { letter-spacing: .14em; text-transform: uppercase; }
+.smw-widget-label { color: var(--color-faint); margin: 0 0 1.5rem; }
+.smw-nav .smw-widget-label { margin-bottom: 1rem; }
+
+/* CorpusWidget: a card is a button that opens the note under it. */
+.smw-card { padding: 1.5rem 0; }
+.smw-card + .smw-card { border-top: 1px solid var(--color-rule); }
+.smw-card-toggle {
+  display: block; width: 100%; text-align: left;
+  background: none; border: 0; padding: 0; font: inherit; color: inherit;
+}
+.smw-card-row { display: flex; align-items: baseline; gap: .75rem; }
+.smw-card-no { flex-shrink: 0; color: var(--color-faint); font-variant-numeric: tabular-nums; }
+.smw-card-title {
+  margin: 0; font-family: var(--smc-serif); font-weight: 500; letter-spacing: -.006em;
+  color: var(--color-ink); text-underline-offset: 4px;
+}
+.smw-card-excerpt { margin: .5rem 0 0; color: var(--color-muted); max-width: 42ch; }
+.smw-card-body { margin-top: 1rem; }
+.smw-card-reading { margin: 0; color: var(--color-faint); }
+.smw-card-para { margin: 0 0 .75rem; color: var(--color-ink); max-width: 54ch; }
+.smw-corpus-open { margin-top: .25rem; color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* GateWidget: a rule above, no box — side padding would start the words off the page's column line. */
+.smw-gate-widget {
+  display: block; border-top: 1px solid var(--color-rule); padding: 1rem 0;
+  text-decoration: none; transition: border-color var(--smc-ease);
+}
+.smw-gate-kicker { color: var(--color-faint); margin-bottom: .25rem; transition: color var(--smc-ease); }
+.smw-gate-label { font-family: var(--smc-serif); color: var(--color-ink); }
+.smw-gate-sub { color: var(--color-muted); margin-top: .25rem; transition: color var(--smc-ease); }
+
+/* PageNavWidget: a list of the owner's other pages. */
+.smw-nav-link { display: inline-flex; align-items: baseline; text-decoration: none; color: var(--color-faint); }
+.smw-nav-title { font-family: var(--smc-serif); color: var(--color-ink); text-underline-offset: 4px; }
+
+@media (hover: hover) {
+  .smw-card-toggle:hover .smw-card-title, .smw-nav-link:hover .smw-nav-title { text-decoration: underline; }
+  .smw-corpus-open:hover { text-decoration-thickness: 2px; letter-spacing: .2em; }
+  .smw-gate-widget:hover { border-color: var(--color-ink); }
+  .smw-gate-widget:hover .smw-gate-kicker, .smw-gate-widget:hover .smw-gate-sub,
+  .smw-nav-link:hover { color: var(--color-ink); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smw-corpus-open { transition: letter-spacing var(--smc-ease); }
+}

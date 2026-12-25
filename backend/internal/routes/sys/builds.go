@@ -12,7 +12,7 @@
 // Two rules keep a build from being lost with its builder (prod, 2026-09-26 upgrade):
 //   - Version: a builder only gets work from a backend of its own version (X-Builder-Version).
 //     During an upgrade the old builder outlives the old backend by tens of seconds; without this
-//     it built pages with the old SDK and marked them built.
+//     it built pages with the old template and marked them built.
 //   - Lease: a `building` build whose builder stopped renewing is claimable again. Without it a
 //     builder killed mid-build left the build `building` forever.
 //
@@ -48,9 +48,8 @@ type BuilderDeps struct {
 	// Packages —— the page owner's blocks carrying an npm package; the builder copies their
 	// wrapped trees into the build's node_modules.
 	Packages func(ctx context.Context, pageID string) []string
-	// Version —— this backend's release version; a builder of any other version gets no work.
-	// Last: its length word is the only non-pointer data here (govet fieldalignment).
-	Version string
+	// Own —— this backend's release; a builder of any other version gets no work.
+	Own *owner.MicrositeRelease
 }
 
 // MountBuilds mounts /internal/builds/* —— the caller has already added the /internal
@@ -83,7 +82,7 @@ type claimResponse struct {
 func claimBuild(deps BuilderDeps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		build, err := owner.ClaimBuildForBuilder(
-			r.Context(), deps.Builds, r.Header.Get("X-Builder-Version"), deps.Version, buildLease,
+			r.Context(), deps.Builds, r.Header.Get("X-Builder-Version"), *deps.Own, buildLease,
 		)
 		if err != nil {
 			respondClaim(deps, w, err, &build)

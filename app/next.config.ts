@@ -136,6 +136,20 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      // The SDK as this instance's microsites import it. The names are stable, so the browser asks
+      // every time and an upgrade shows at once; the chunks behind them carry a content hash. CORS:
+      // the admin's preview frame is sandboxed (no origin), and module scripts and fonts need it.
+      source: '/sdk/:path*',
+      headers: [
+        { key: 'Access-Control-Allow-Origin', value: '*' },
+        { key: 'Cache-Control', value: 'no-cache' },
+      ],
+    },
+    {
+      source: '/sdk/:chunk(chunk-.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
+    {
       // 访问码坐在 URL 的 query 里（简历 QR = `/<handle>?code=ABC`）。入口 hook 会立刻
       // history.replaceState 把它抹掉（use-absorb-code.ts），但首屏那一瞬 JS 还没跑，
       // 跨源子资源请求会把含码的完整 URL 放进 Referer 头。strict-origin-when-cross-origin：

@@ -75,6 +75,7 @@ export default tseslint.config(
       'public/tikz-fonts/**',
       'public/embed.js',
       'public/embed/**',
+      'public/sdk/**',
       '**/*.test.ts',
       // Root-level config files aren't in tsconfig; typescript-eslint's typed-rules can't run
       // on them, so they're ignored separately to avoid a 'not found by project service' error.

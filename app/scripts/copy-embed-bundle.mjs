@@ -29,3 +29,10 @@ await rm(join(PUBLIC, 'embed'), { recursive: true, force: true });
 await cp(join(DIST, 'esm'), join(PUBLIC, 'embed'), { recursive: true });
 
 console.log(`[embed] ${DIST} → public/embed.js + public/embed/`);
+
+// /sdk/ —— the SDK and React as this instance's microsites import them (sdk/packages/react/site/build.mjs).
+const SITE = join(APP_DIR, '..', 'sdk', 'packages', 'react', 'dist-site');
+await rm(join(PUBLIC, 'sdk'), { recursive: true, force: true });
+await cp(SITE, join(PUBLIC, 'sdk'), { recursive: true });
+
+console.log(`[sdk] ${SITE} → public/sdk/`);

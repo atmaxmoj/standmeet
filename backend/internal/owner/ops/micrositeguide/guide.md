@@ -27,6 +27,10 @@ Type:
 
 ## Widgets — prefer these, don't hand-write the blocks
 
+What you import from `@standmeet/sdk` (or `@standmeet/sdk-core`) follows the site: the page loads it
+from this instance when it opens, so an upgrade changes the widgets on every page with no rebuild.
+Your own code stays as you built it.
+
 There is ONE managed set of site widgets. Compose them; do not re-implement a chat, a corpus
 browser, or a nav by hand. `import { CorpusWidget, AgentWidget, GateWidget, PageNavWidget,
 AssetWidget, BlockWidget } from '@standmeet/sdk'`:

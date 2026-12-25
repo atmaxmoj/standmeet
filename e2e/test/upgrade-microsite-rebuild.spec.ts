@@ -1,8 +1,9 @@
-// upgrade-microsite-rebuild.spec.ts — an upgraded instance rebuilds its own live microsites
-// (`2026-12-25-microsite-rebuild.sql`: microsite_builds.builder_version, .rebuild_of).
+// upgrade-microsite-rebuild.spec.ts — an upgraded instance rebuilds the live microsites that are in
+// an older page shell (`2026-12-25-microsite-rebuild.sql`: microsite_builds.rebuild_of, and
+// `2026-12-25-microsite-shell.sql`: .shell).
 //
-// A microsite bundles the SDK it was built with. Until this, a chat fix reached a live page only
-// after someone rebuilt it: 194 pages by hand for v0.1.227 (owner, 2026-12-25).
+// The SDK is not part of it: a page follows the site's (microsite-follows-the-site.spec.ts). This is
+// for what a build still carries of ours, and for every page built before pages followed the site.
 //
 // Method (as upgrade-microsite-build-lease): publish pages, roll back to the pre-upgrade shape, then
 // do exactly one thing: restart the backend (= deploy). Nobody asks for a build.
@@ -18,7 +19,7 @@ import { initMCP } from '@/fixtures/mcp';
 import { buildSettled, publishPage } from '@/fixtures/microsite-rig';
 import { runPeriodicNow } from '@/fixtures/periodic';
 
-const MIGRATION = '2026-12-25-microsite-rebuild.sql';
+const MIGRATIONS = "'2026-12-25-microsite-rebuild.sql', '2026-12-25-microsite-shell.sql'";
 const JOB = 'microsite rebuild';
 const OWNER = {
   email: 'rebuild-upgrader@example.com', password: 'correct-horse-battery-staple',
@@ -63,8 +64,8 @@ test.describe('upgrade · live microsites are rebuilt by the instance itself', (
 
   test('old volume + a deploy → every live page is built again and served; a draft stays a draft', async () => {
     const before = { plain: liveBuild(PLAIN), drafted: liveBuild(DRAFTED) };
-    execSQL('ALTER TABLE microsite_builds DROP COLUMN IF EXISTS rebuild_of, DROP COLUMN IF EXISTS builder_version');
-    execSQL(`DELETE FROM schema_migrations WHERE name = '${MIGRATION}'`);
+    execSQL('ALTER TABLE microsite_builds DROP COLUMN IF EXISTS rebuild_of, DROP COLUMN IF EXISTS shell');
+    execSQL(`DELETE FROM schema_migrations WHERE name IN (${MIGRATIONS})`);
 
     restartBackend();
 
@@ -91,7 +92,7 @@ test.describe('upgrade · live microsites are rebuilt by the instance itself', (
     const [live, count] = [liveBuild(PLAIN), builds(PLAIN)];
 
     await runPeriodicNow(mcp, JOB);
-    expect(builds(PLAIN), 'same release: nothing queued, nothing removed yet').toBe(count);
+    expect(builds(PLAIN), 'same shell: nothing queued, nothing removed yet').toBe(count);
 
     execSQL("UPDATE microsite_builds SET built_at = built_at - interval '2 days' WHERE rebuild_of IS NOT NULL");
     await runPeriodicNow(mcp, JOB);

@@ -17,19 +17,14 @@ export interface GateWidgetProps {
 export function GateWidget({ label, sublabel }: GateWidgetProps): React.ReactElement {
   const t = useT();
   return (
-    <a
-      href="/gate"
-      data-testid="gate-widget"
-      // A rule above, no box: side padding would start the words off the page's column line.
-      className="smw-gate-widget group block border-t border-(--color-rule) hover:border-(--color-ink) transition-colors py-4 no-underline"
-    >
-      <div className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) group-hover:text-(--color-ink) transition-colors mb-1">
+    <a href="/gate" data-testid="gate-widget" className="smw-gate-widget">
+      <div className="smw-gate-kicker smw-t-meta">
         {t('gateKicker')}
       </div>
-      <div className="font-serif text-(--color-ink) smw-t-lead">
+      <div className="smw-gate-label smw-t-lead">
         {label ?? t('gateLabel')}
       </div>
-      <div className="smc-g-next mono smw-t-meta text-(--color-muted) mt-1 group-hover:text-(--color-ink) transition-colors">
+      <div className="smw-gate-sub smc-g-next smw-t-meta">
         {sublabel ?? t('gateSublabel')}
       </div>
     </a>

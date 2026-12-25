@@ -45,14 +45,13 @@ function CorpusList({ heading, limit, query, lang }: CorpusWidgetProps): React.R
   const shown = selectCards(cards, limit, query);
   const noteLang = resolveLang(lang);
   return (
-    <section data-testid="corpus-widget" className="w-full">
-      <div className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) mb-6">
+    <section data-testid="corpus-widget" className="smw-widget">
+      <div className="smw-widget-label smw-t-meta">
         {heading ?? t('corpusHeading')}
       </div>
-      {/* Structural layout is INLINE, not Tailwind utilities: a consumer whose Tailwind does not scan
-          the SDK (the microsite builder, a third-party embed) never compiles `flex-col`, so `flex`
-          alone fell back to flex-direction:row and the cards ran horizontally. A widget must own its
-          own layout — inline styles always apply, no matter the consumer's CSS pipeline. */}
+      {/* Structural layout is INLINE: it applies even on a page that does not load the SDK's
+          stylesheet. Everything else is in widgets.css — never the host's Tailwind utilities, which
+          exist only if the host's build scanned this SDK. */}
       <ol style={{ display: 'flex', flexDirection: 'column', listStyle: 'none', margin: 0, padding: 0 }}>
         {shown.map((c, i) => <CorpusNote key={c.path} card={c} index={i} lang={noteLang} />)}
       </ol>
@@ -87,19 +86,19 @@ function CorpusNote({ card, index, lang }: { card: CorpusCard; index: number; la
   };
 
   return (
-    <li className={index === 0 ? 'py-6' : 'py-6 border-t border-(--color-rule)'}>
+    <li className="smw-card">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
         data-testid={`corpus-widget-card-${card.path}`}
-        className="smw-card-toggle group block w-full text-left"
+        className="smw-card-toggle"
       >
-        <div className="flex items-baseline gap-3">
-          <span className="mono smw-t-meta text-(--color-faint) shrink-0 tabular-nums">
+        <div className="smw-card-row">
+          <span className="smw-card-no smw-t-meta">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <p className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors smw-t-lead font-medium tracking-[-0.006em]">
+          <p className="smw-card-title smw-t-lead">
             {/* The one disclosure marker: smc-g-more after the title, ▸ / ▾ from the button's aria-expanded. */}
             <span className="smc-g-more">{card.title}</span>
           </p>
@@ -107,24 +106,24 @@ function CorpusNote({ card, index, lang }: { card: CorpusCard; index: number; la
         {/* The excerpt and the opened body start on the row's left edge, under the number: an indent
             under the title would start them on no column line of the page. */}
         {card.excerpt !== '' && !open && (
-          <p className="mt-2 text-(--color-muted) smw-t-body max-w-[42ch]">
+          <p className="smw-card-excerpt smw-t-body">
             {card.excerpt}
           </p>
         )}
       </button>
       {open && (
-        <div data-testid={`corpus-widget-body-${card.path}`} className="mt-4">
+        <div data-testid={`corpus-widget-body-${card.path}`} className="smw-card-body">
           {loading && paras === null && (
-            <p className="mono smw-t-meta text-(--color-faint)">{t('corpusReading')}</p>
+            <p className="smw-card-reading smw-t-meta">{t('corpusReading')}</p>
           )}
           {paras !== null && paras.map((p, i) => (
-            <p key={i} className="text-(--color-ink) smw-t-body mb-3 max-w-[54ch]">
+            <p key={i} className="smw-card-para smw-t-body">
               {p}
             </p>
           ))}
           <a
             href={`/wiki/${card.path}`}
-            className="smw-corpus-open smc-g-next mono smw-t-meta tracking-[0.14em] uppercase text-(--color-ink) underline underline-offset-4 hover:decoration-2 hover:tracking-[0.2em] motion-safe:transition-[letter-spacing] mt-1"
+            className="smw-corpus-open smc-g-next smw-t-meta"
           >
             {t('corpusOpen')}
           </a>

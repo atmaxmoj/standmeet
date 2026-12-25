@@ -58,6 +58,15 @@ var appVersion = "dev"
 // hand-typed constant (F-C-10).
 func AppVersion() string { return appVersion }
 
+// micrositeShell — a hash of the microsite builder's template (builder/template, package.json,
+// runner.mjs), written by the image build (backend/Dockerfile) from the files the builder image of
+// the same release is built from. A var for the same reason as appVersion.
+var micrositeShell = "dev"
+
+// MicrositeShell — which page template this release builds microsites into. A live page in another
+// one is rebuilt (owner/usecase/microsite_rebuild.go).
+func MicrositeShell() string { return micrositeShell }
+
 const bytesPerMB = 1024 * 1024
 
 // hostDiskPath — the mount point host resource monitoring watches (under

@@ -79,15 +79,20 @@ ARG BUILDARCH
 # at a glance that "this build was never stamped".
 ARG STANDMEET_VERSION=dev
 ENV CGO_ENABLED=1 GOOS=linux
+# The microsite builder's template, only to be hashed into the binary (port.micrositeShell): a live
+# page built into another template is rebuilt after the upgrade. A hash, so nobody has to remember to
+# bump anything when the template changes.
+COPY builder /srv/microsite-shell
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    case "$TARGETARCH" in \
+    shell=$(cd /srv/microsite-shell && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12) \
+    && case "$TARGETARCH" in \
       "$BUILDARCH") cc=gcc ;; \
       amd64) cc=x86_64-linux-gnu-gcc ;; \
       arm64) cc=aarch64-linux-gnu-gcc ;; \
     esac \
     && CC=$cc GOARCH=$TARGETARCH go build \
     -trimpath \
-    -ldflags="-s -w -X github.com/atmaxmoj/standmeet/cmd/server/port.appVersion=${STANDMEET_VERSION}" \
+    -ldflags="-s -w -X github.com/atmaxmoj/standmeet/cmd/server/port.appVersion=${STANDMEET_VERSION} -X github.com/atmaxmoj/standmeet/cmd/server/port.micrositeShell=${shell}" \
     -o /out/standmeet \
     ./cmd/server
 # The two shared libraries the binary links (sherpa-onnx's C API + onnxruntime), for the target arch.

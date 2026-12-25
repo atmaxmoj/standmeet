@@ -138,14 +138,14 @@ func (r *MicrositeBuildRepo) GetByID(
 
 // ClaimPending atomically takes one claimable build — pending, or `building` whose lease is older
 // than `lease` (its builder is gone) — marks it 'building' and starts its lease. One statement, so
-// two builders never take the same row. builderVersion is recorded on the row: a live build of
-// another release is what QueueRebuilds looks for. Returns ErrMicrositeBuildNotFound when there is
-// nothing to take, so the caller can translate that to 204.
+// two builders never take the same row. shell is recorded on the row: a live build in another shell
+// is what QueueRebuilds looks for. Returns ErrMicrositeBuildNotFound when there is nothing to take,
+// so the caller can translate that to 204.
 func (r *MicrositeBuildRepo) ClaimPending(
-	ctx context.Context, builderVersion string, lease time.Duration,
+	ctx context.Context, shell string, lease time.Duration,
 ) (entity.MicrositeBuild, error) {
 	row, err := db.New(r.conn()).ClaimBuild(ctx, db.ClaimBuildParams{
-		BuilderVersion: builderVersion, LeaseSecs: lease.Seconds(),
+		Shell: shell, LeaseSecs: lease.Seconds(),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -57,7 +57,10 @@ func buildServerDeps(d *deps.Runtime) *Deps {
 			Log:    d.Log,
 		},
 		Builds: sysroutes.BuilderDeps{
-			Log: d.Log, Builds: d.MicrositeBuildRepo, Version: port.AppVersion(),
+			Log: d.Log, Builds: d.MicrositeBuildRepo,
+			Own: &owner.MicrositeRelease{
+				Version: port.AppVersion(), Shell: port.MicrositeShell(),
+			},
 			Packages: blockwire.WrappedPackages(d),
 			Settle: owner.BuildSettleDeps{
 				Builds: d.MicrositeBuildRepo, Pages: d.MicrositeRepo, Events: d.Events.Recorder(),

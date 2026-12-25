@@ -8,6 +8,7 @@
 import './chat/chat.css';
 import './lang-switch.css';
 import './posts/posts.css';
+import './widgets/widgets.css';
 
 export { StandMeetProvider, useStandMeet } from './provider.js';
 

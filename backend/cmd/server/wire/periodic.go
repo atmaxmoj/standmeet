@@ -207,7 +207,7 @@ func collectPeriodicJobs(d *deps.Runtime) []periodic.Job {
 		owner.MicrositeDeps{Pages: d.MicrositeRepo, Docs: d.MicrositeDocs}, d.BuildsRoot, d.Log)...)
 	out = append(out, owner.MicrositeRebuildPeriodicJobs(owner.MicrositeRebuildDeps{
 		Builds: d.MicrositeBuildRepo, Log: d.Log,
-		Version: port.AppVersion(), BuildsRoot: d.BuildsRoot,
+		Shell: port.MicrositeShell(), BuildsRoot: d.BuildsRoot,
 	})...)
 	if d.SandboxWorkspaces != nil {
 		out = append(out, d.SandboxWorkspaces.PeriodicJobs()...)

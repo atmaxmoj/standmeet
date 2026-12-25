@@ -308,26 +308,35 @@ so. Mounting is a page property the owner sets alongside the source:
 
 Each of these looked like an owner call. Reading the code settled all but one.
 
-**A. How the SDK reaches the page — bundled.**
+**A. How the SDK reaches the page — the page follows the site (since v0.1.230).**
 
-Add the SDK to the builder image and let vite bundle it into `dist`.
+`import … from '@standmeet/sdk'` in a page is its declaration that it follows the site. The build
+leaves that import in place. An import map in the built page resolves it (and React, which the two
+must share) to `/sdk/*.js` on the instance, and the page links the SDK's stylesheet from there too.
+So an upgrade reaches every page the next time it is opened, with nothing built.
 
-Evidence for rejecting the alternative: externalising needs the host to serve a shared SDK
-asset, and **the host serves no such asset today**. When the audit drove `sdk-embed`, the rig
-built `dist/embed.global.js` and served it from a separate static server on another origin
-(`e2e/manual-runs/2026-08-07T0027/trajectory/sdk-embed/sdk-embed.md`). So "reuse what is
-already served" is not available; externalising means building a new served path and a
-version-skew story, while bundling means adding one workspace dependency beside `react` in
-`builder/package.json`.
+- `sdk/packages/react/site/build.mjs` makes the modules. The app serves them at `/sdk/`.
+- `builder/template/vite.config.ts` leaves them out of a page and writes the import map.
+- The prerendered HTML is from the SDK of the build. `main.tsx` hydrates it only if the site still
+  serves that SDK (`@standmeet/site`'s id); otherwise it renders the page fresh.
 
-Bundling also preserves the current serving model exactly: a built page stays a self-contained
-directory of static files, with no runtime dependency on a host asset path.
+What a build still carries of ours is its *shell*: the builder's template (entry, theme, traffic
+script). When a release changes the template, the "microsite rebuild" job builds each live page again
+from its own source and puts the result live in the old one's place
+(`backend/internal/owner/usecase/microsite_rebuild.go`). Drafts are not touched. A page that fails to
+build keeps its old build.
 
-*The cost:* an SDK fix does not reach an already-built page by itself. So the instance rebuilds
-every live page after an upgrade (since v0.1.229): the "microsite rebuild" job builds each live
-build of another release again from its own source, and puts it live in the old one's place
-(`backend/internal/owner/usecase/microsite_rebuild.go`). Drafts are not touched. A page that fails
-to build keeps its old build.
+*The costs:*
+
+- **An SDK export is a contract.** A page that imports a name the SDK no longer has does not start.
+  `sdk/packages/react/site/exports.json` lists the names, and the SDK's site build fails when they
+  differ. Removing a prop or changing what it means breaks live pages in the same way, and only
+  review catches that.
+- A page cannot stay on an older SDK, and an SDK bug is on every page at once.
+- Going back to a release before v0.1.230 leaves the pages built since then without `/sdk/`.
+
+It was bundled before. That kept a page self-contained, but an SDK fix reached no live page until
+somebody built it again (v0.1.229 made the instance do it: ~200 builds, 35 minutes, per release).
 
 **B. How the grant reaches the page — the page issues a session, like every other client.**
 

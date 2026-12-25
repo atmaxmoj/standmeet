@@ -29,21 +29,20 @@ export function PageNavWidget(
   const others = pages.filter((p) => p.slug !== exclude);
   if (others.length === 0) return null;
   return (
-    <nav data-testid="page-nav-widget" className="w-full" aria-labelledby={headingId}>
-      <div id={headingId} className="mono smw-t-meta tracking-[0.14em] uppercase text-(--color-faint) mb-4">
+    <nav data-testid="page-nav-widget" className="smw-widget smw-nav" aria-labelledby={headingId}>
+      <div id={headingId} className="smw-widget-label smw-t-meta">
         {heading ?? t('pageNavHeading')}
       </div>
-      {/* Inline structural layout (see CorpusWidget): a consumer that doesn't compile `flex-col`
-          would otherwise run the nav links horizontally. */}
+      {/* Inline structural layout (see CorpusWidget). */}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', listStyle: 'none', margin: 0, padding: 0 }}>
         {others.map((p) => (
           <li key={p.slug}>
             <a
               href={`/p/${p.slug}/`}
               data-testid={`page-nav-widget-link-${p.slug}`}
-              className="smw-nav-link smc-g-next group inline-flex items-baseline no-underline text-(--color-faint) hover:text-(--color-ink)"
+              className="smw-nav-link smc-g-next"
             >
-              <span className="font-serif text-(--color-ink) group-hover:underline underline-offset-4 transition-colors smw-t-lead">
+              <span className="smw-nav-title smw-t-lead">
                 {p.title}
               </span>
             </a>

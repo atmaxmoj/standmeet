@@ -13,7 +13,7 @@ import (
 
 const claimBuild = `-- name: ClaimBuild :one
 UPDATE microsite_builds
-SET status = 'building', claimed_at = now(), builder_version = $1
+SET status = 'building', claimed_at = now(), shell = $1
 WHERE id = (
     SELECT id FROM microsite_builds
     WHERE status = 'pending'
@@ -24,20 +24,20 @@ WHERE id = (
     FOR UPDATE SKIP LOCKED
 )
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of
 `
 
 type ClaimBuildParams struct {
-	BuilderVersion string
-	LeaseSecs      float64
+	Shell     string
+	LeaseSecs float64
 }
 
 // One statement, so the pick and the lease are atomic: two builders can never take the same row.
 // Claimable = pending, or `building` whose lease ran out (its builder is gone). $1 is the lease
-// length in seconds. The owner's own builds go first: after an upgrade every live page is queued for a
+// length in seconds. The owner's own builds go first: a new shell queues every live page for a
 // rebuild, and the owner must not wait behind them.
 func (q *Queries) ClaimBuild(ctx context.Context, arg ClaimBuildParams) (MicrositeBuild, error) {
-	row := q.db.QueryRow(ctx, claimBuild, arg.BuilderVersion, arg.LeaseSecs)
+	row := q.db.QueryRow(ctx, claimBuild, arg.Shell, arg.LeaseSecs)
 	var i MicrositeBuild
 	err := row.Scan(
 		&i.ID,
@@ -49,7 +49,7 @@ func (q *Queries) ClaimBuild(ctx context.Context, arg ClaimBuildParams) (Microsi
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -157,7 +157,7 @@ const createMicrositeBuild = `-- name: CreateMicrositeBuild :one
 INSERT INTO microsite_builds (page_id, source_files)
 VALUES ($1, $2)
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of
 `
 
 type CreateMicrositeBuildParams struct {
@@ -178,7 +178,7 @@ func (q *Queries) CreateMicrositeBuild(ctx context.Context, arg CreateMicrositeB
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -249,7 +249,7 @@ func (q *Queries) ExpiredTrashedMicrosites(ctx context.Context, before pgtype.Ti
 
 const getLatestBuiltMicrositeBuild = `-- name: GetLatestBuiltMicrositeBuild :one
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE page_id = $1 AND status = 'built'
 ORDER BY created_at DESC
@@ -276,7 +276,7 @@ func (q *Queries) GetLatestBuiltMicrositeBuild(ctx context.Context, pageID pgtyp
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -284,7 +284,7 @@ func (q *Queries) GetLatestBuiltMicrositeBuild(ctx context.Context, pageID pgtyp
 
 const getLatestMicrositeBuild = `-- name: GetLatestMicrositeBuild :one
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE page_id = $1
 ORDER BY created_at DESC
@@ -304,7 +304,7 @@ func (q *Queries) GetLatestMicrositeBuild(ctx context.Context, pageID pgtype.UUI
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -312,7 +312,7 @@ func (q *Queries) GetLatestMicrositeBuild(ctx context.Context, pageID pgtype.UUI
 
 const getMicrositeBuild = `-- name: GetMicrositeBuild :one
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE id = $1
 `
@@ -330,7 +330,7 @@ func (q *Queries) GetMicrositeBuild(ctx context.Context, id pgtype.UUID) (Micros
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -751,20 +751,20 @@ const queueMicrositeRebuilds = `-- name: QueueMicrositeRebuilds :execrows
 INSERT INTO microsite_builds (page_id, source_files, created_at, rebuild_of)
 SELECT b.page_id, b.source_files, b.created_at + interval '1 microsecond', b.id
 FROM microsites m JOIN microsite_builds b ON b.id = m.live_build_id
-WHERE m.status != 'deleted' AND b.builder_version != $1
+WHERE m.status != 'deleted' AND b.shell != $1
   AND NOT EXISTS (
       SELECT 1 FROM microsite_builds r
       WHERE r.rebuild_of = b.id
-        AND (r.status IN ('pending', 'building') OR r.builder_version = $1))
+        AND (r.status IN ('pending', 'building') OR r.shell = $1))
 `
 
-// One rebuild of every live build that another release built, from that build's own source. Not again
-// while one is waiting, nor after this release already tried (a page the new SDK breaks fails once
-// per release, not once per run).
+// One rebuild of every live build that carries another shell, from that build's own source. Not again
+// while one is waiting, nor after this shell was already tried (a page it breaks fails once per
+// shell, not once per run).
 // created_at is the live build's, one tick later: "the latest build" is where the owner's next edit
 // starts, so a draft written after the live build must stay the latest.
-func (q *Queries) QueueMicrositeRebuilds(ctx context.Context, builderVersion string) (int64, error) {
-	result, err := q.db.Exec(ctx, queueMicrositeRebuilds, builderVersion)
+func (q *Queries) QueueMicrositeRebuilds(ctx context.Context, shell string) (int64, error) {
+	result, err := q.db.Exec(ctx, queueMicrositeRebuilds, shell)
 	if err != nil {
 		return 0, err
 	}
@@ -936,7 +936,7 @@ WHERE r.id = $1 AND m.id = r.page_id AND m.live_build_id = r.rebuild_of
 
 // A finished rebuild takes the place of the build it repeats, only if that one is still live (the
 // owner may have published or rolled back meanwhile). previous_live_build_id stays: rolling back
-// goes to the owner's previous version, not to the same page on the old SDK. No row changes for the
+// goes to the owner's previous version, not to the same page in the old shell. No row changes for the
 // owner's own build.
 func (q *Queries) ServeMicrositeRebuild(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, serveMicrositeRebuild, id)
@@ -950,7 +950,7 @@ SET status      = 'built',
     built_at    = now()
 WHERE id = $1
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of
 `
 
 type SetMicrositeBuildBuiltParams struct {
@@ -971,7 +971,7 @@ func (q *Queries) SetMicrositeBuildBuilt(ctx context.Context, arg SetMicrositeBu
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err
@@ -984,7 +984,7 @@ SET status        = 'failed',
     built_at      = now()
 WHERE id = $1
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of
 `
 
 type SetMicrositeBuildFailedParams struct {
@@ -1005,7 +1005,7 @@ func (q *Queries) SetMicrositeBuildFailed(ctx context.Context, arg SetMicrositeB
 		&i.CreatedAt,
 		&i.BuiltAt,
 		&i.ClaimedAt,
-		&i.BuilderVersion,
+		&i.Shell,
 		&i.RebuildOf,
 	)
 	return i, err

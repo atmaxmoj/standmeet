@@ -21,6 +21,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "build:site": "node site/build.mjs",
     "dev": "tsup --watch",
     "lint": "eslint src/ && tsc --noEmit",
     "test": "vitest run"

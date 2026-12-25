@@ -344,6 +344,9 @@ sdk-build: deps
 	@pnpm -F @standmeet/sdk-core build
 	@pnpm -F @standmeet/agent-core build
 	@pnpm -F @standmeet/sdk build
+	@# The SDK as the instance serves it to its microsites. Built here only: the release's later
+	@# STRIP_TEST_HOOKS rebuild of the SDK is the app's; a microsite's traffic rules need the testids.
+	@pnpm -F @standmeet/sdk build:site
 	@pnpm -F @standmeet/embed build
 	@# Stamp the mcp-client version from the SAME git tag the server uses (never a frozen 0.0.0), so
 	@# the version-skew advisory is meaningful. Then assert the built client self-reports it — the

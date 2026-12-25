@@ -12,6 +12,7 @@ import (
 type (
 	VaultImports         = usecase.VaultImports
 	MicrositeRebuildDeps = usecase.MicrositeRebuildDeps
+	MicrositeRelease     = usecase.MicrositeRelease
 )
 
 // Declarations.

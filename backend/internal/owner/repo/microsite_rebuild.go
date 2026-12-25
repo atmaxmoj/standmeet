@@ -1,4 +1,4 @@
-// microsite_rebuild.go —— the rows behind "an upgraded instance rebuilds its live microsites"
+// microsite_rebuild.go —— the rows behind "the instance rebuilds its live pages into a new shell"
 // (usecase/microsite_rebuild.go). The rules are in the queries.
 
 package repo
@@ -15,10 +15,10 @@ import (
 	"github.com/atmaxmoj/standmeet/internal/owner/entity"
 )
 
-// QueueRebuilds —— one pending rebuild for every live build that a release other than version
-// built. Returns how many it queued.
-func (r *MicrositeBuildRepo) QueueRebuilds(ctx context.Context, version string) (int64, error) {
-	n, err := db.New(r.conn()).QueueMicrositeRebuilds(ctx, version)
+// QueueRebuilds —— one pending rebuild for every live build in a shell other than this one. Returns
+// how many it queued.
+func (r *MicrositeBuildRepo) QueueRebuilds(ctx context.Context, shell string) (int64, error) {
+	n, err := db.New(r.conn()).QueueMicrositeRebuilds(ctx, shell)
 	if err != nil {
 		return 0, fmt.Errorf("queue microsite rebuilds: %w", err)
 	}

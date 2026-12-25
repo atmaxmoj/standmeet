@@ -1063,10 +1063,11 @@ CREATE TABLE microsite_builds (
     -- claimed_at —— the lease of the builder working on this row; refreshed while it builds. A
     -- `building` row whose lease ran out belongs to a builder that is gone and is claimable again.
     claimed_at      timestamptz,
-    -- builder_version —— the release that built this row, stamped at claim; '' = before this column.
-    -- A live build of another release carries an old SDK and is rebuilt by the instance itself.
-    builder_version text          NOT NULL DEFAULT '',
-    -- rebuild_of —— the live build this row builds again, from the same source, after an upgrade.
+    -- shell —— the page template this row was built into (a hash of it), stamped at claim; '' = before
+    -- this column. The SDK is the site's and never in a build. A live build in another shell is
+    -- rebuilt by the instance itself.
+    shell           text          NOT NULL DEFAULT '',
+    -- rebuild_of —— the live build this row builds again, from the same source, into a new shell.
     -- NULL = the owner's own build.
     rebuild_of      uuid          REFERENCES microsite_builds(id) ON DELETE SET NULL
 );

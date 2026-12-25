@@ -212,15 +212,15 @@ DELETE FROM microsites WHERE id = $1 AND status = 'deleted';
 INSERT INTO microsite_builds (page_id, source_files)
 VALUES ($1, $2)
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of;
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of;
 
 -- name: ClaimBuild :one
 -- One statement, so the pick and the lease are atomic: two builders can never take the same row.
 -- Claimable = pending, or `building` whose lease ran out (its builder is gone). $1 is the lease
--- length in seconds. The owner's own builds go first: after an upgrade every live page is queued for a
+-- length in seconds. The owner's own builds go first: a new shell queues every live page for a
 -- rebuild, and the owner must not wait behind them.
 UPDATE microsite_builds
-SET status = 'building', claimed_at = now(), builder_version = sqlc.arg(builder_version)
+SET status = 'building', claimed_at = now(), shell = sqlc.arg(shell)
 WHERE id = (
     SELECT id FROM microsite_builds
     WHERE status = 'pending'
@@ -231,7 +231,7 @@ WHERE id = (
     FOR UPDATE SKIP LOCKED
 )
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of;
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of;
 
 -- name: RenewBuildLease :execrows
 -- The builder is still working on this build. 0 rows = it is no longer `building` (settled, or
@@ -242,13 +242,13 @@ WHERE id = $1 AND status = 'building';
 
 -- name: GetMicrositeBuild :one
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE id = $1;
 
 -- name: GetLatestMicrositeBuild :one
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE page_id = $1
 ORDER BY created_at DESC
@@ -261,7 +261,7 @@ SET status      = 'built',
     built_at    = now()
 WHERE id = $1
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of;
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of;
 
 -- name: SetMicrositeBuildFailed :one
 UPDATE microsite_builds
@@ -270,7 +270,7 @@ SET status        = 'failed',
     built_at      = now()
 WHERE id = $1
 RETURNING id, page_id, status, source_files, output_path,
-          error_message, created_at, built_at, claimed_at, builder_version, rebuild_of;
+          error_message, created_at, built_at, claimed_at, shell, rebuild_of;
 
 -- name: GetLatestBuiltMicrositeBuild :one
 -- The one the preview should show: this page's **most recent successful build**.
@@ -281,31 +281,31 @@ RETURNING id, page_id, status, source_files, output_path,
 -- Nor staging_build_id: that requires the agent to remember an extra promote_to_staging call, and
 -- forgetting it shows nothing -- but the owner wants to "see what it just did".
 SELECT id, page_id, status, source_files, output_path,
-       error_message, created_at, built_at, claimed_at, builder_version, rebuild_of
+       error_message, created_at, built_at, claimed_at, shell, rebuild_of
 FROM microsite_builds
 WHERE page_id = $1 AND status = 'built'
 ORDER BY created_at DESC
 LIMIT 1;
 
 -- name: QueueMicrositeRebuilds :execrows
--- One rebuild of every live build that another release built, from that build's own source. Not again
--- while one is waiting, nor after this release already tried (a page the new SDK breaks fails once
--- per release, not once per run).
+-- One rebuild of every live build that carries another shell, from that build's own source. Not again
+-- while one is waiting, nor after this shell was already tried (a page it breaks fails once per
+-- shell, not once per run).
 -- created_at is the live build's, one tick later: "the latest build" is where the owner's next edit
 -- starts, so a draft written after the live build must stay the latest.
 INSERT INTO microsite_builds (page_id, source_files, created_at, rebuild_of)
 SELECT b.page_id, b.source_files, b.created_at + interval '1 microsecond', b.id
 FROM microsites m JOIN microsite_builds b ON b.id = m.live_build_id
-WHERE m.status != 'deleted' AND b.builder_version != sqlc.arg(builder_version)
+WHERE m.status != 'deleted' AND b.shell != sqlc.arg(shell)
   AND NOT EXISTS (
       SELECT 1 FROM microsite_builds r
       WHERE r.rebuild_of = b.id
-        AND (r.status IN ('pending', 'building') OR r.builder_version = sqlc.arg(builder_version)));
+        AND (r.status IN ('pending', 'building') OR r.shell = sqlc.arg(shell)));
 
 -- name: ServeMicrositeRebuild :exec
 -- A finished rebuild takes the place of the build it repeats, only if that one is still live (the
 -- owner may have published or rolled back meanwhile). previous_live_build_id stays: rolling back
--- goes to the owner's previous version, not to the same page on the old SDK. No row changes for the
+-- goes to the owner's previous version, not to the same page in the old shell. No row changes for the
 -- owner's own build.
 UPDATE microsites m
 SET live_build_id = r.id

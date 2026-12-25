@@ -54,4 +54,15 @@ for pkg in $PKGS; do
   echo "[builder-vendor] staged @standmeet/$pkg ($(find "$VENDOR/$pkg/dist" -type f | wc -l | tr -d ' ') files)"
 done
 
+# @standmeet/site —— what the instance serves to its pages (site.json, written by the SDK's site build):
+# the builder leaves those modules out of a page. The packages above are here for the prerender and
+# for checking the names a page imports.
+SITE="sdk/packages/react/dist-site/site.json"
+if [ ! -f "$SITE" ]; then
+  echo "[builder-vendor] the SDK's site build is missing — building it"
+  pnpm -F @standmeet/sdk build:site >/dev/null
+fi
+mkdir -p "$VENDOR/site"
+cp "$SITE" "$VENDOR/site/site.json"
+
 echo "[builder-vendor] builder/vendor ready"

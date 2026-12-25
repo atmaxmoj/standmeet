@@ -1,8 +1,9 @@
 package usecase_test
 
-// After an upgrade the instance rebuilds its live pages. What must hold while it does: the owner's
-// builds go first; a page the new release cannot build stays as it was and is tried once; a page
-// the owner published meanwhile keeps what they published.
+// A release with a new page shell rebuilds the live pages. What must hold while it does: the
+// owner's builds go first; a page the new shell cannot build stays as it was and is tried once; a
+// page the owner published meanwhile keeps what they published. A release with the same shell
+// builds nothing.
 
 import (
 	"context"
@@ -15,12 +16,12 @@ import (
 )
 
 const (
-	oldRelease = "v1"
-	newRelease = "v2"
-	testLease  = time.Minute
+	oldShell  = "shell-1"
+	newShell  = "shell-2"
+	testLease = time.Minute
 )
 
-// livePage —— an owner's page whose live build oldRelease built.
+// livePage —— an owner's page whose live build is in oldShell.
 type livePage struct {
 	*settleFixture
 
@@ -32,16 +33,17 @@ func livePageSetup(t *testing.T) *livePage {
 	f := settleSetup(t)
 	build := f.pendingBuild(t, "upgrader", "press-kit").build
 	p := &livePage{settleFixture: f, live: build}
-	p.page = p.claim(t, oldRelease).PageID
+	p.page = p.claim(t, oldShell).PageID
 	p.settle(t, build, usecase.BuildBuilt)
 	p.publish(t, build)
 	return p
 }
 
-func (p *livePage) claim(t *testing.T, version string) entity.MicrositeBuild {
+func (p *livePage) claim(t *testing.T, shell string) entity.MicrositeBuild {
 	t.Helper()
+	own := usecase.MicrositeRelease{Version: "v1", Shell: shell}
 	b, err := usecase.ClaimBuildForBuilder(
-		context.Background(), p.builds, version, version, testLease)
+		context.Background(), p.builds, own.Version, own, testLease)
 	if err != nil {
 		t.Fatalf("claim: %v", err)
 	}
@@ -73,10 +75,10 @@ func (p *livePage) write(t *testing.T) string {
 	return b.ID
 }
 
-func (p *livePage) runRebuild(t *testing.T, version string) {
+func (p *livePage) runRebuild(t *testing.T, shell string) {
 	t.Helper()
 	err := usecase.RebuildMicrosites(context.Background(), usecase.MicrositeRebuildDeps{
-		Builds: p.builds, Log: slog.Default(), Version: version,
+		Builds: p.builds, Log: slog.Default(), Shell: shell,
 	})
 	if err != nil {
 		t.Fatalf("rebuild run: %v", err)
@@ -109,12 +111,12 @@ func (p *livePage) wantPending(t *testing.T, want int) {
 func TestRebuildMicrosites_ownerBuildsFirst(t *testing.T) {
 	t.Parallel()
 	p := livePageSetup(t)
-	p.runRebuild(t, newRelease)
+	p.runRebuild(t, newShell)
 	draft := p.write(t)
-	if got := p.claim(t, newRelease).ID; got != draft {
+	if got := p.claim(t, newShell).ID; got != draft {
 		t.Fatalf("the owner's build must go first, got %s", got)
 	}
-	rebuild := p.claim(t, newRelease).ID
+	rebuild := p.claim(t, newShell).ID
 	p.settle(t, rebuild, usecase.BuildBuilt)
 	p.wantLive(t, rebuild)
 	latest, err := p.builds.GetLatestForPage(context.Background(), p.page)
@@ -123,16 +125,24 @@ func TestRebuildMicrosites_ownerBuildsFirst(t *testing.T) {
 	}
 }
 
-// TestRebuildMicrosites_failureKeepsThePage — tried once per release, and the page serves on.
+// TestRebuildMicrosites_sameShell — an upgrade that leaves the shell alone builds no page.
+func TestRebuildMicrosites_sameShell(t *testing.T) {
+	t.Parallel()
+	p := livePageSetup(t)
+	p.runRebuild(t, oldShell)
+	p.wantPending(t, 0)
+}
+
+// TestRebuildMicrosites_failureKeepsThePage — tried once per shell, and the page serves on.
 func TestRebuildMicrosites_failureKeepsThePage(t *testing.T) {
 	t.Parallel()
 	p := livePageSetup(t)
-	p.runRebuild(t, newRelease)
-	p.settle(t, p.claim(t, newRelease).ID, usecase.BuildFailed)
+	p.runRebuild(t, newShell)
+	p.settle(t, p.claim(t, newShell).ID, usecase.BuildFailed)
 	p.wantLive(t, p.live)
-	p.runRebuild(t, newRelease)
+	p.runRebuild(t, newShell)
 	p.wantPending(t, 0)
-	p.runRebuild(t, "v3")
+	p.runRebuild(t, "shell-3")
 	p.wantPending(t, 1)
 }
 
@@ -140,10 +150,10 @@ func TestRebuildMicrosites_failureKeepsThePage(t *testing.T) {
 func TestRebuildMicrosites_publishedMeanwhile(t *testing.T) {
 	t.Parallel()
 	p := livePageSetup(t)
-	p.runRebuild(t, newRelease)
-	rebuild := p.claim(t, newRelease).ID
+	p.runRebuild(t, newShell)
+	rebuild := p.claim(t, newShell).ID
 	own := p.write(t)
-	p.settle(t, p.claim(t, newRelease).ID, usecase.BuildBuilt)
+	p.settle(t, p.claim(t, newShell).ID, usecase.BuildBuilt)
 	p.publish(t, own)
 	p.settle(t, rebuild, usecase.BuildBuilt)
 	p.wantLive(t, own)
