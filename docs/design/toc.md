@@ -98,6 +98,8 @@ Design decisions (1 is the owner's; the owner can overrule the others):
 5. **CSS does the layout.** A script that decides layout moves the page after load. See the project
    memory `reader-chat-layout-is-css-ssr-not-js`.
 6. A long entry wraps. It is not cut.
+7. **The line is a solid bar**: the color of the text behind, the color of the page for the label.
+   In the page's own color it looked like a rule. Owner, 2026-12-25: "太不明显".
 
 ## 6. Mechanism constraints
 

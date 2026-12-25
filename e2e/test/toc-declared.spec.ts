@@ -154,6 +154,9 @@ async function staysOnScreen(page: Page): Promise<void> {
   await last.scrollIntoViewIfNeeded();
   await expect(line, 'still there far down the page').toBeInViewport({ ratio: 1 });
   expect(await top(line), 'at the top').toBeLessThan(100);
+  // Owner, 2026-12-25: a line in the page's own color reads as a rule between paragraphs.
+  const ink = await last.evaluate((h) => getComputedStyle(h).color);
+  await expect(line, 'a solid bar in the color of the text').toHaveCSS('background-color', ink);
   const before = await top(last);
   await line.click();
   await expect(links.first()).toBeInViewport();

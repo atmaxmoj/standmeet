@@ -8,28 +8,29 @@
   top: 0;
   z-index: var(--z-raised, 10);
   margin-bottom: 4px;
-  background: var(--color-paper, #F3EFE6);
   font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: .75rem;
+  font-size: .875rem;
   line-height: 1.25rem;
-  color: var(--color-muted, #625A50);
 }
+/* Ink on paper turned around: in the page's own color the line reads as a rule between paragraphs. */
 .smt-toc .smt-line {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: .75rem;
   height: 44px;
-  border-block: 1px solid var(--color-rule, #DCD3BF);
+  padding-inline: 12px;
+  background: var(--color-ink, #1B1814);
+  color: var(--color-paper, #F3EFE6);
   letter-spacing: .1em;
   text-transform: uppercase;
   list-style: none;
   cursor: pointer;
 }
 .smt-toc .smt-line::-webkit-details-marker { display: none; }
-.smt-toc .smt-line::after { content: '▸'; margin-left: auto; }
-.smt-toc [open] > .smt-line::after { content: '▾'; }
-.smt-toc .smt-line:hover { color: var(--color-ink, #1B1814); }
+.smt-toc .smt-line::before { content: '☰'; content: '☰' / ''; }
+.smt-toc .smt-line::after { content: '▾'; content: '▾' / ''; margin-left: auto; font-size: 1.25rem; }
+.smt-toc [open] > .smt-line::after { content: '▴'; content: '▴' / ''; }
 
 /* Open, the list lies over the text: in the flow it would push the text the reader is at. */
 .smt-toc .smt-list {
@@ -42,9 +43,9 @@
   overscroll-behavior: contain;
   list-style: none;
   margin: 0;
-  padding: .25rem 0;
+  padding: .25rem 11px;
   background: var(--color-paper, #F3EFE6);
-  border-bottom: 1px solid var(--color-ink, #1B1814);
+  border: 1px solid var(--color-ink, #1B1814);
 }
 .smt-toc .smt-entry { margin: 0; font-size: inherit; line-height: inherit; }
 .smt-toc .smt-entry a {
