@@ -448,8 +448,9 @@ no new endpoint. If at any point in S2–S4 the answer is "add a route under `ro
 stop — that is the convergence failing, and the fix is upstream in `ManifestOutward()`.
 
 **S2 — the page can carry a session. ✅ built.** The SDK closure is staged into the builder
-image (`infra/scripts/builder-vendor.sh`), so `import "@standmeet/sdk"` resolves. No mount flag
-was needed — see fork C.
+image (`infra/scripts/builder-vendor.sh`), so `import "@standmeet/sdk"` resolves. Since v0.1.230
+that copy serves only the prerender and the check of imported names; the page itself loads the SDK
+from the site (§7.A). No mount flag was needed — see fork C.
 
 **S3 — corpus mount. ✅ built.** A page reads pinned corpus with `fetchPage`, opens an entry
 with `fetchWikiLanding`, and holds an anonymous turn with `useChatSession`, all through the

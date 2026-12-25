@@ -494,6 +494,10 @@ because the assertion downstream happened to be positive. A negated one would ha
 
 ## Batch W — `agent-widget-inherits-from-code:151` · load 6.85 · **CLOSED — stale builder artifact**
 
+> Since v0.1.230 this cause is gone for behaviour: a page loads the SDK from the app (`/sdk/`), not
+> from its build. The builder's copy is still baked into its image, and is used for the prerendered
+> HTML and the check of imported names. A new SDK export still needs `make dev-rebuild-builder`.
+
 **Root cause: the builder container was serving microsite builds made with an old SDK.**
 `make dev-up` runs `builder-vendor`, which refreshes `builder/vendor` **on the host** — but the
 builder service has `build: context: ./builder` and mounts only `microsites_data`, so the vendored

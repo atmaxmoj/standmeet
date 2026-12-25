@@ -64,6 +64,6 @@ Seed: owner + a **published** wiki note (needle `PUBSEEN`) + a **private/unpubli
 
 ## Ship
 
-Touches the **SDK** → `make dev-rebuild-builder` (bakes SDK into the builder image,
-`[[builder-image-bakes-the-sdk]]`) + backend rebuild; local test green → CircleCI release → deploy →
+Touches the **SDK** → `make dev-rebuild-builder` (at the time a page's SDK came from the builder
+image; since v0.1.230 it comes from the app) + backend rebuild; local test green → CircleCI release → deploy →
 verify anonymous search on a prod public microsite.

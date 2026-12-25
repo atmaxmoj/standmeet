@@ -128,8 +128,9 @@ The SDK imports nothing from Next:
   microsite link with a code lands on the gate with an empty field. The code must be redeemed
   on arrival, like `/<handle>?code=`.
 - `/p/mattermost` switches its agent to `layout="rail"`.
-- Live microsites bake the SDK at build time ([[builder-image-bakes-the-sdk]]): after the
-  upgrade, each live microsite is rebuilt (inert marker file) to pick up the new SDK.
+- At the time a microsite carried its own copy of the SDK, so each live one was rebuilt after the
+  upgrade. Since v0.1.230 a page loads the SDK from the site and needs no rebuild
+  (`microsites-mount-corpus-and-code.md` §7.A).
 
 ## Packaging (what the acceptance run taught)
 

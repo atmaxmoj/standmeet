@@ -37,7 +37,7 @@ A self-hostable platform for people who think a lot but don't like writing. Owne
 
 **Chat lives in the SDK only** (`docs/design/sdk-chat-inheritance.md`). The app room, every microsite (`<Agent layout="inline" | "rail" | "dock">`, `AgentWidget` is an alias) and `<standmeet-chat>` render the same SDK engine and views, so a chat feature written once reaches every surface. `infra/scripts/check-chat-only-in-sdk.sh` (in `make app-lint`) keeps turn-running code out of the surfaces. Chat styles are semantic classes in the SDK's CSS (`@standmeet/sdk/styles.css`), never in TSX. The chat speaks the page's declared language (`<html lang>`), not a stored preference.
 
-**Custom page hosting.** Owners can write their own React page using the SDK; a sandboxed builder (`builder/`) builds it and hosts the static output on the instance. Owner doesn't manage deploy infra.
+**Custom page hosting.** Owners can write their own React page using the SDK; a sandboxed builder (`builder/`) builds it and hosts the static output on the instance. Owner doesn't manage deploy infra. A page loads the SDK from the instance (`/sdk/`) when it opens, so an upgrade reaches every page without a rebuild. **Do not remove or rename an SDK export or prop: live pages use it.** Design: `docs/design/microsites-mount-corpus-and-code.md` §7.A.
 
 **Outbound side: job loop (in progress 2026-05).** StandMeet 不止 inbound visitor chat —— 也是 outbound 求职平台。完整闭环：
 
