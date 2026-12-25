@@ -22,6 +22,7 @@ import remarkMath from 'remark-math';
 
 import { useReaderLangHref } from './reader-lang.js';
 import { remarkCallouts } from './markdown-callouts.js';
+import { remarkCjkLinks } from './markdown-cjk-links.js';
 import { MarkdownTable, MarkdownTh } from './markdown-table.js';
 import { remarkVaultLinks } from './markdown-vault-links.js';
 import {
@@ -90,7 +91,7 @@ const BLOCK_RENDERERS: Record<string, (source: string) => React.ReactElement> = 
 // what needs to change is micromark's attention tokenizer, and this plugin
 // is exactly CommonMark's own CJK extension for that.
 export const CORPUS_REMARK_PLUGINS = [
-  remarkGfm, remarkMath, remarkCjkFriendly, remarkCallouts, remarkVaultLinks,
+  remarkGfm, remarkMath, remarkCjkFriendly, remarkCallouts, remarkVaultLinks, remarkCjkLinks,
 ];
 
 const SAFE_SCHEMA: typeof defaultSchema = {

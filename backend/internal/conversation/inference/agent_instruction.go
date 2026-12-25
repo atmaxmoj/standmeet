@@ -30,14 +30,23 @@ func instructionWithDoc(system string, doc *AgentDocContext) string {
 	return system + loc
 }
 
-// docAddress —— where the doc lives: a microsite at /p/<slug>, a corpus entry at the path
-// corpus_read opens. It used to say "/<genre>/<path>", which no tool opens: every turn began with
-// a "not found" (prod 2026-12-25).
+// docAddress —— where the doc lives: the page a visitor opens and, for a corpus entry, the path
+// corpus_read opens. Both, each under its own name: given only the first, every turn began with a
+// "not found"; given only the second, the agent made up a page address (prod 2026-12-25).
 func docAddress(doc *AgentDocContext) string {
 	if doc.Genre == DocGenreMicrosite {
-		return "/p/" + doc.Path
+		return "page /p/" + doc.Path
 	}
-	return doc.Genre + ", corpus path \"" + doc.CorpusPath() + "\""
+	path := doc.CorpusPath()
+	return "page " + entryPage(doc.Genre, path) + ", corpus path \"" + path + "\""
+}
+
+// entryPage —— an essay's corpus path already starts with its page's folder, "writings/".
+func entryPage(genre, path string) string {
+	if genre == docGenreWriting {
+		return "/" + path
+	}
+	return "/" + genre + "/" + path
 }
 
 // instructionWithPageText —— appends the text of the page the visitor is chatting on. It is the

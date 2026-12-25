@@ -33,7 +33,10 @@ func TestInstructionWithDocFull(t *testing.T) {
 	if got == docTestPersona {
 		t.Fatal("expected doc context appended, got unchanged persona")
 	}
-	wants := []string{docTestPersona, "Lucerna", "corpus path \"projects/lucerna\"", "\"this\""}
+	wants := []string{
+		docTestPersona, "Lucerna", "\"this\"",
+		"page /wiki/projects/lucerna, corpus path \"projects/lucerna\"",
+	}
 	for _, want := range wants {
 		if !strings.Contains(got, want) {
 			t.Fatalf("instruction missing %q\n--- got ---\n%s", want, got)
@@ -48,7 +51,8 @@ func TestInstructionWithDocEssayPath(t *testing.T) {
 	for _, sent := range []string{"common-sense", "writings/common-sense"} {
 		doc := &AgentDocContext{Title: "Common sense", Path: sent, Genre: "writing"}
 		got := instructionWithDoc(docTestPersona, doc)
-		if !strings.Contains(got, "corpus path \"writings/common-sense\"") {
+		want := "page /writings/common-sense, corpus path \"writings/common-sense\""
+		if !strings.Contains(got, want) {
 			t.Fatalf("path %q: got %q", sent, got)
 		}
 	}

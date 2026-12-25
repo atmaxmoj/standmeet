@@ -79,6 +79,8 @@ test.describe('the reader chat answers from the page it sits on', () => {
     await expect(chat.getByTestId('answer-body')).toContainText('Two conditions.', { timeout: 20_000 });
     expect(await gatewayRequestExists(request, 'EN-BETWEEN-FENCES'), 'the essay text').toBe(true);
     expect(await gatewayRequestExists(request, `writings/${SLUG}`), 'an address corpus_read opens').toBe(true);
+    // Told only the corpus path, it gave the visitor a page address under /output (prod 2026-12-25).
+    expect(await gatewayRequestExists(request, `page /writings/${SLUG}`), 'the page it is on').toBe(true);
     expect(await gatewayRequestExists(request, 'ZH-BETWEEN-FENCES'), 'one language, not both').toBe(false);
   });
 

@@ -148,7 +148,23 @@ test.describe('visitor chat answer 真路径 ChatMarkdown 渲染', () => {
   // writing syntax must never appear in front of a visitor**, while **inside a code
   // fence it must be preserved verbatim** (that's source, not prose).
   test('vault 的 [[wikilink]] 语法不出现在访客面前，代码块里原样保留', wikilinksStayOutOfProse);
+
+  // sijie.xyz, 2026-12-25: asked for the wiki's address, the answer gave the right one, but the
+  // link ran on through the Chinese comma to the next space, so a click opened a 404.
+  test('a bare address in a Chinese sentence links the address and nothing after it', async ({ page }) => {
+    const tag = await scriptMockReplyText(page.request, CJK_LINK_REPLY);
+    await enterCodeSession(page, CODE, 'Reader');
+    await page.getByTestId('chat-input-field').fill(`wiki的地址给我一下${tag}`);
+    await page.getByTestId('chat-input-field').press('Enter');
+    const line = page.getByTestId('answer-body').locator('p', { hasText: '文章在' }).last();
+    await expect(line).toContainText('成稿在另一处', { timeout: 20_000 });
+    const hrefs = await line.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs).toEqual(['https://a.example/writings', 'https://a.example/wiki', 'https://b.example/x']);
+    await expect(line, 'no text is lost').toContainText(CJK_LINK_REPLY);
+  });
 });
+
+const CJK_LINK_REPLY = '文章在 https://a.example/writings，成稿在另一处 https://a.example/wiki、https://b.example/x。';
 
 async function brokenDiagramStaysHidden(
   { browser, request }: { browser: Browser; request: APIRequestContext },

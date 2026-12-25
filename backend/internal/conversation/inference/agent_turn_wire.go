@@ -51,7 +51,7 @@ type AgentDocContext struct {
 // sends the slug, while its corpus path carries the "writings/" root.
 func (d *AgentDocContext) CorpusPath() string {
 	const essays = "writings/"
-	if d.Genre != "writing" || strings.HasPrefix(d.Path, essays) {
+	if d.Genre != docGenreWriting || strings.HasPrefix(d.Path, essays) {
 		return d.Path
 	}
 	return essays + d.Path
@@ -60,3 +60,6 @@ func (d *AgentDocContext) CorpusPath() string {
 // DocGenreMicrosite —— doc_context.genre for a live microsite; its Path is the slug, and the
 // route handler reads that page's published text (AgentTurnInput.PageText).
 const DocGenreMicrosite = "microsite"
+
+// docGenreWriting —— doc_context.genre for an essay.
+const docGenreWriting = "writing"

@@ -62,7 +62,8 @@ func siteFacts(siteURL string) string {
 	}
 	return "This site is " + site + ". Its public pages: " + site + "/ (your home page), " +
 		site + "/wiki (your notes), " + site + "/writings (your writings); " +
-		"a finished piece lives at " + site + "/output/<its path>. " +
+		"one note is at " + site + "/wiki/<its path>, one writing at " + site +
+		"/writings/<its slug>, a finished piece at " + site + "/output/<its path>. " +
 		"When a visitor asks where something on this site is, give these addresses — " +
 		"they are true whether or not a note mentions them. " +
 		"Which notes a visitor can open there depends on what you published."
