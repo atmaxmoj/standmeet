@@ -284,7 +284,7 @@ function CodedRoom({ code }: { code: CodeView }) {
         hasDialogs={false} showTry={tryVisible(true, ghost)}
       />
       <Composer
-        input="" setInput={noop} onSubmit={noop} pending={false} exhausted={false}
+        dialogs={[]} input="" setInput={noop} onSubmit={noop} pending={false} exhausted={false}
         showStarters starters={starters} ghost={ghost} onAcceptGhost={noop} handle={owner.handle}
         transcribe={noTranscript}
       />

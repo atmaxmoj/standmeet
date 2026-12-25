@@ -11,9 +11,10 @@
 // RED before the change: the widget has no public-inline path — codeless is always data-mode="gate".
 
 import { test, expect } from '@/fixtures/test';
-import type { APIRequestContext, Playwright } from '@playwright/test';
+import type { APIRequestContext, Browser, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
+import { expectChatFollows, expectReaderNotPulledDown } from '@/fixtures/chat-follow';
 import { resetInstance, findSetupToken, execSQL } from '@/fixtures/instance';
 import { initMCP, callTool } from '@/fixtures/mcp';
 import { openReader } from '@/fixtures/navigate';
@@ -27,6 +28,7 @@ const OWNER = {
 };
 const SLUG = 'ask-me';
 const ANSWER = 'Answered inline from the public tier.';
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const APP = `import { AgentWidget } from '@standmeet/sdk';
 export default function App() {
   return <main data-testid="microsite"><AgentWidget placeholder="Ask me anything about the projects, the writing, or how I work" /></main>;
@@ -94,7 +96,7 @@ test.describe('AgentWidget · codeless answers inline only when a public provide
   // A page writes its own prompt, and a long one wrapped the empty field to two rows on a phone
   // (sijie.xyz/p/standmeet, 2026-12-24).
   test('phone: a long prompt leaves the empty field one line', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const context = await browser.newContext(PHONE);
     const reader = await context.newPage();
     await openReader(reader, `/p/${SLUG}`);
     const field = reader.getByTestId('chat-input-field');
@@ -104,6 +106,9 @@ test.describe('AgentWidget · codeless answers inline only when a public provide
     expect((await field.boundingBox())!.height, 'typed text still grows the field').toBeGreaterThan(60);
     await context.close();
   });
+
+  // The home page's shape: the chat has no scroll box of its own, so the page itself has to follow.
+  test('the page follows the newest answer, until the reader scrolls up', ({ browser }) => pageFollowsTheChat(browser));
 
   test('no usable quota → codeless is offered its own key, not inline chat',
     async ({ browser }) => {
@@ -121,6 +126,22 @@ test.describe('AgentWidget · codeless answers inline only when a public provide
       await reader.context().close();
     });
 });
+
+async function pageFollowsTheChat(browser: Browser): Promise<void> {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const reader = await context.newPage();
+  await openReader(reader, `/p/${SLUG}`);
+  const chat = reader.getByTestId('agent-widget');
+  await expectChatFollows(reader, chat);
+  await expectReaderNotPulledDown(reader, chat);
+  // Coming back in a new tab restores the conversation, and leaves the page at its top.
+  const again = await context.newPage();
+  await openReader(again, `/p/${SLUG}`);
+  await expect(again.getByTestId('answer-body')).toHaveCount(3, { timeout: 20_000 });
+  expect(await again.evaluate(() => window.scrollY), 'a visit starts at the top').toBe(0);
+  await context.close();
+}
 
 async function waitForBuild(
   request: APIRequestContext, token: string, sid: string, buildID: string,

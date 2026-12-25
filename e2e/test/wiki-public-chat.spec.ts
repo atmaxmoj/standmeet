@@ -15,6 +15,8 @@ import { test, expect } from '@/fixtures/test';
 import type { APIRequestContext, Browser, Page, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
+import { expectCopiesConversation } from '@/fixtures/chat-copy';
+import { expectChatFollows, expectReaderNotPulledDown } from '@/fixtures/chat-follow';
 import { publishEntry, seedPublicWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken, execSQL } from '@/fixtures/instance';
 import { initMCP } from '@/fixtures/mcp';
@@ -101,25 +103,59 @@ test.describe('wiki reader · a codeless visitor chats on the public tier inline
   test('a lapsed session in the browser → the rail becomes the public one, with the own-key offer',
     async ({ browser }) => { await lapsedSessionGetsTheOffer(browser, `/wiki/${slug}`); });
 
+  // owner, 2026-12-25: "现在怎么不能自己回答的时候自动scroll down了". The reader's chat is the inline
+  // layout, the one layout that never followed: the answer landed below the box's edge.
+  for (const [where, viewport] of [['rail', WIDE], ['phone bar', { width: 390, height: 844 }]] as const) {
+    test(`${where}: the chat follows its newest answer, until the reader scrolls up`,
+      async ({ browser }) => { await readerChatFollows(browser, `/wiki/${slug}`, viewport); });
+  }
+
+  test('rail: one press copies the whole conversation',
+    async ({ browser }) => { await readerChatCopies(browser, `/wiki/${slug}`); });
+
   test('no usable quota → the rail offers the visitor’s own key, not inline chat',
     async ({ browser }) => {
-      test.setTimeout(60_000);
       // Exhaust the public provider's tank: a metered tank filled now with 0 budget → 0 remaining.
       execSQL(`UPDATE owner_providers SET gas_tokens=0, gas_filled_at=now() WHERE id='${providerID}'`);
-
-      const reader = await (await browser.newContext({ viewport: WIDE })).newPage();
-      await openReader(reader, `/wiki/${slug}`);
-      await expect(reader.getByTestId('wiki-landing')).toBeVisible({ timeout: 10_000 });
-      const widget = reader.getByTestId('reader-chat').getByTestId('agent-widget');
-      await expect(widget, 'quota spent → the visitor brings a key, not inline chat on a dry tank')
-        .toHaveAttribute('data-mode', 'byok', { timeout: 10_000 });
-      // Here the tier really IS out, so the panel's "free quota used up" copy is the honest one.
-      await expect(widget.getByTestId('agent-widget-byok'), 'genuinely spent → the used-up copy')
-        .toContainText(/used up/i, { timeout: 5_000 });
-
-      await reader.context().close();
+      await spentTierOffersOwnKey(browser, `/wiki/${slug}`);
     });
 });
+
+async function readerChatFollows(
+  browser: Browser, path: string, viewport: { width: number; height: number },
+): Promise<void> {
+  test.setTimeout(120_000);
+  const reader = await (await browser.newContext({ viewport })).newPage();
+  await openReader(reader, path);
+  const chat = reader.getByTestId('reader-chat');
+  await expectChatFollows(reader, chat);
+  await expectReaderNotPulledDown(reader, chat);
+  await reader.context().close();
+}
+
+async function readerChatCopies(browser: Browser, path: string): Promise<void> {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ viewport: WIDE, permissions: ['clipboard-read', 'clipboard-write'] });
+  const reader = await context.newPage();
+  await openReader(reader, path);
+  await expectCopiesConversation(reader, reader.getByTestId('reader-chat'));
+  await reader.screenshot({ path: 'manual-runs/chat-copy-rail.png' });
+  await context.close();
+}
+
+async function spentTierOffersOwnKey(browser: Browser, path: string): Promise<void> {
+  test.setTimeout(60_000);
+  const reader = await (await browser.newContext({ viewport: WIDE })).newPage();
+  await openReader(reader, path);
+  await expect(reader.getByTestId('wiki-landing')).toBeVisible({ timeout: 10_000 });
+  const widget = reader.getByTestId('reader-chat').getByTestId('agent-widget');
+  await expect(widget, 'quota spent → the visitor brings a key, not inline chat on a dry tank')
+    .toHaveAttribute('data-mode', 'byok', { timeout: 10_000 });
+  // Here the tier really IS out, so the panel's "free quota used up" copy is the honest one.
+  await expect(widget.getByTestId('agent-widget-byok'), 'genuinely spent → the used-up copy')
+    .toContainText(/used up/i, { timeout: 5_000 });
+  await reader.context().close();
+}
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
 

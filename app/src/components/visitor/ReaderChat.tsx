@@ -33,12 +33,14 @@
 
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { pageDocContext } from '@standmeet/sdk-core';
 import { AgentWidget } from '@standmeet/sdk';
 
+import { useChatWidth } from '@/lib/visitor/use-chat-width';
 import { useDockHeight } from '@/lib/visitor/use-dock-height';
 
 import styles from '@/components/visitor/ReaderChat.module.css';
@@ -51,8 +53,23 @@ export function ReaderChat() {
   const dock = useDockHeight();
   return (
     <aside ref={dock} className={styles['chat']} data-testid="reader-chat">
+      <ResizeHandle />
       <AgentWidget layout="inline" compact docContext={docContext} />
     </aside>
+  );
+}
+
+// ResizeHandle —— the rail's left edge: drag it, or focus it and use the arrow keys, and the
+// conversation reflows to the new width. CSS shows it only where the chat is a rail.
+function ResizeHandle() {
+  const t = useTranslations('reader');
+  const { share, handle, events } = useChatWidth();
+  return (
+    <div
+      ref={handle} role="separator" tabIndex={0} aria-orientation="vertical" aria-valuenow={share}
+      aria-label={t('resizeChat')} title={t('resizeChat')}
+      className={styles['handle']} data-testid="reader-chat-resize" {...events}
+    />
   );
 }
 
@@ -77,7 +94,8 @@ const GENRE_OF: ReadonlyArray<readonly [RegExp, string]> = [
 function readerDocContext(pathname: string): DocCtx | undefined {
   return GENRE_OF.flatMap(([re, genre]) => {
     const path = re.exec(pathname)?.[1];
-    return path === undefined ? [] : [{ title: entryTitle(path), path, genre }];
+    // The pathname is percent-encoded; the server looks the entry up by its plain path.
+    return path === undefined ? [] : [{ title: entryTitle(path), path: decodeURIComponent(path), genre }];
   })[0];
 }
 

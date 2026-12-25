@@ -26,6 +26,27 @@
  * "is the screen big", when the real question is "does this tree have room
  * to stand". */
 
+/* The two margins. --reader-rail is the margin itself, for the tree and for a chat nobody resized;
+ * --sm-chat-w is the reader's own choice (use-chat-width.ts). A chat never gets narrower than a
+ * sentence needs, and never leaves the article less than 40rem, plus its gaps, beside the tree. */
+.shell {
+  --reader-rail: min(380px, calc((100vw - 920px) / 2 - 2.5rem));
+  --reader-chat-w: clamp(280px, var(--sm-chat-w, var(--reader-rail)), calc(100vw - var(--reader-rail) - 43rem));
+}
+
+/* The article is centered between the two margins. Unresized they are equal, so it stands on the
+ * window's center line; a wider chat pushes the line left, never under the tree. */
+@media (min-width: 1700px) {
+  .main {
+    padding-left: calc(var(--reader-rail) + 1.5rem);
+    padding-right: calc(max(var(--reader-rail), var(--reader-chat-w)) + 1.5rem);
+  }
+  /* The column spans are sized from the window. In here the room is what the margins leave. */
+  .main [class*='sm-span-'] {
+    width: auto;
+  }
+}
+
 .rail {
   position: absolute;
   left: 0;
@@ -35,7 +56,7 @@
   overflow-y: auto;
   /* Margin minus breathing room on both sides; capped at 380 — a wider tree
      would just make the eye jump further. */
-  width: min(380px, calc((100vw - 920px) / 2 - 2.5rem));
+  width: var(--reader-rail);
   padding-left: 1.5rem;
   padding-right: 0.5rem;
   scrollbar-width: thin;

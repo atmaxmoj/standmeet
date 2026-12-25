@@ -124,8 +124,10 @@ func (l *pgCorpusLister) findWriting(
 	// GetPublishedByPath only returns published entries; Published still comes from
 	// the entity: OpenToPublic, so a private writing is not the public identity's to read
 	// (a code whose role grants it reads it through its globs).
+	// Body is the markdown as written: stripping it here also flattened the language panes, so
+	// ViewFor could not pick one, and lost prose between code fences (prod 2026-12-25).
 	return Entry{
 		ID: w.ID(), Path: path, Slug: w.Slug(), Title: w.Title(), Genre: "writing",
-		Body: writingBodyText(&w), Published: w.OpenToPublic(), UpdatedAt: w.UpdatedAt(),
+		Body: w.Body(), Published: w.OpenToPublic(), UpdatedAt: w.UpdatedAt(),
 	}, true
 }

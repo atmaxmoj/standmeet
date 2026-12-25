@@ -38,14 +38,52 @@
     top: 0;
     bottom: 0;
     left: auto;
-    width: min(380px, calc((100vw - 920px) / 2 - 2.5rem));
+    width: var(--reader-chat-w); /* ReaderShell.module.css: the article column makes room for it */
     max-height: none;
-    padding: 2rem 1.5rem 0 0.5rem;
+    padding: 2rem 1.5rem 0 1rem;
     background: transparent;
     border-top: none;
     border-left: 1px solid var(--color-rule);
     overflow: hidden;
   }
+}
+
+/* The rail's left edge as a control: a quiet grip at rest, the accent along the whole edge while it
+   is pointed at, focused or dragged. The narrow bar spans the window, so there it does not exist. */
+.handle {
+  display: none;
+}
+
+@media (min-width: 1700px) {
+  .handle {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: var(--z-raised);
+    display: grid;
+    align-items: center;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    border-left: 2px solid transparent;
+    outline: none;
+  }
+  .handle::before {
+    content: '';
+    width: 3px;
+    height: 2.5rem;
+    margin-left: 2px;
+    border-inline: 1px solid var(--color-muted);
+  }
+  .handle:hover,
+  .handle:active,
+  .handle:focus-visible {
+    border-left-color: var(--color-accent);
+  }
+}
+@media (min-width: 1700px) and (pointer: coarse) {
+  .handle { width: 24px; }
 }
 
 /* The inline agent fills the box and lays its children out as a column, its content sunk to the

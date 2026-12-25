@@ -266,44 +266,6 @@ func runCorpusGrep(ctx context.Context, l Lister, req *corpusIndexReq) (string, 
 	return marshalGrepHits(hits), nil
 }
 
-// grepRowWire — one hit. Lines are the raw lines (numbered), since the answer is "it's on
-// this line"; Matches is the total match count in the note (Lines may carry only the first few).
-type grepRowWire struct {
-	Path    string         `json:"path"`
-	Title   string         `json:"title"`
-	Genre   string         `json:"genre"`
-	Lines   []grepLineWire `json:"lines"`
-	Matches int            `json:"matches"`
-}
-
-type grepLineWire struct {
-	Text string `json:"text"`
-	Line int    `json:"line"`
-}
-
-func marshalGrepHits(hits []GrepHit) string {
-	rows := make([]grepRowWire, 0, len(hits))
-	for i := range hits {
-		rows = append(rows, grepRowWire{
-			Path: hits[i].Path, Title: hits[i].Title, Genre: hits[i].Genre,
-			Matches: hits[i].Total, Lines: toGrepLines(hits[i].Lines),
-		})
-	}
-	out, err := json.Marshal(rows)
-	if err != nil {
-		return errJSON("marshal grep hits")
-	}
-	return string(out)
-}
-
-func toGrepLines(lines []GrepLine) []grepLineWire {
-	out := make([]grepLineWire, 0, len(lines))
-	for i := range lines {
-		out = append(out, grepLineWire{Line: lines[i].No, Text: lines[i].Text})
-	}
-	return out
-}
-
 // linksWire — the corpus_links wire shape: separates outgoing (what this entry links to)
 // / backlinks (what links to this entry).
 type linksWire struct {

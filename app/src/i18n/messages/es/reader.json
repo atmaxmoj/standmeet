@@ -25,6 +25,7 @@
     "citedBy": "cited by"
   },
   "enterAccessCode": "ingrese código de acceso",
+  "resizeChat": "ancho del chat: arrastra o usa las flechas",
   "tree": {
     "loading": "cargando…"
   }

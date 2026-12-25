@@ -8,6 +8,8 @@
 
 package inference
 
+import "strings"
+
 // AgentTurnRequest —— the browser's POST body.
 //
 // system + user_message are used directly, assembled as the ChatModelAgent's instruction + user
@@ -43,6 +45,16 @@ type AgentDocContext struct {
 	Title string `json:"title"`
 	Path  string `json:"path"`
 	Genre string `json:"genre"` // wiki | output | writing | microsite (Path = the slug)
+}
+
+// CorpusPath —— the entry's corpus address. An essay's page is /writings/<slug>, so the reader
+// sends the slug, while its corpus path carries the "writings/" root.
+func (d *AgentDocContext) CorpusPath() string {
+	const essays = "writings/"
+	if d.Genre != "writing" || strings.HasPrefix(d.Path, essays) {
+		return d.Path
+	}
+	return essays + d.Path
 }
 
 // DocGenreMicrosite —— doc_context.genre for a live microsite; its Path is the slug, and the

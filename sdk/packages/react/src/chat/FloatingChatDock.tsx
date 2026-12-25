@@ -98,7 +98,7 @@ function PanelBody({ ci, handle, starters, placeholder, head, corner, panelId }:
       <div className="sm-floating-chat-form">
         <Composer
           variant="dock" autoFocus labelledBy={`${panelId}-title`}
-          input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
+          dialogs={ci.chat.dialogs} input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
           pending={ci.chat.pending} exhausted={ci.exhausted}
           ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
           handle={handle} placeholder={placeholder ?? t('followUp')}

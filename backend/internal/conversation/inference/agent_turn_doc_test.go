@@ -33,10 +33,23 @@ func TestInstructionWithDocFull(t *testing.T) {
 	if got == docTestPersona {
 		t.Fatal("expected doc context appended, got unchanged persona")
 	}
-	wants := []string{docTestPersona, "Lucerna", "/wiki/projects/lucerna", "\"this\""}
+	wants := []string{docTestPersona, "Lucerna", "corpus path \"projects/lucerna\"", "\"this\""}
 	for _, want := range wants {
 		if !strings.Contains(got, want) {
 			t.Fatalf("instruction missing %q\n--- got ---\n%s", want, got)
+		}
+	}
+}
+
+// An essay's URL is /writings/<slug> and its corpus path is "writings/<slug>": the reader sends
+// the slug, and the agent must be told the path its tools open.
+func TestInstructionWithDocEssayPath(t *testing.T) {
+	t.Parallel()
+	for _, sent := range []string{"common-sense", "writings/common-sense"} {
+		doc := &AgentDocContext{Title: "Common sense", Path: sent, Genre: "writing"}
+		got := instructionWithDoc(docTestPersona, doc)
+		if !strings.Contains(got, "corpus path \"writings/common-sense\"") {
+			t.Fatalf("path %q: got %q", sent, got)
 		}
 	}
 }

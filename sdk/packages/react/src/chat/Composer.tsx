@@ -14,6 +14,8 @@ import { useDockButtonsStore } from './dock-buttons-store.js';
 import { dispatchComposerKey, useAutoGrowTextarea } from './composer-keys.js';
 import { composeMessage, useComposerAttachments } from './composer-attachments.js';
 import { AttachmentChips } from './ComposerAttachments.js';
+import { CopyChat } from './CopyChat.js';
+import type { Dialog } from './dialog-stream.js';
 import { GhostAccept, GhostText } from './GhostText.js';
 import type { Transcribe } from './session-transcribe.js';
 import { appendSpoken, clock, useVoiceInput, type VoiceInput } from './use-voice-input.js';
@@ -21,6 +23,8 @@ import { appendSpoken, clock, useVoiceInput, type VoiceInput } from './use-voice
 // ComposerProps —— the input's state lives in the caller (useChatController), so a layout can
 // put the progress line, the transcript and this input wherever it wants.
 export type ComposerProps = {
+  // dialogs —— the conversation this input belongs to, for the copy control under it.
+  dialogs: readonly Dialog[];
   input: string; setInput: (v: string) => void; onSubmit: (q: string) => void;
   pending: boolean; exhausted: boolean;
   ghost: string | null; onAcceptGhost: (g: string) => void;
@@ -183,6 +187,7 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
             live={status === 'voice' || empty.echo}
           />
         </p>
+        <CopyChat dialogs={p.dialogs} />
         {p.corner}
       </div>
       <LimitLine exhausted={p.exhausted} handle={p.handle} />

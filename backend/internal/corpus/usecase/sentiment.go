@@ -8,8 +8,12 @@ const (
 )
 
 // DeriveSentiment — heuristic conversation sentiment from turn count +
-// private hits + tier. Design source: admin.js ConversationsSection.
+// private hits + tier. Design source: admin.js ConversationsSection. A visit with no question
+// has none ("").
 func DeriveSentiment(turns, privHits int32, tier string) string {
+	if turns == 0 {
+		return ""
+	}
 	return deriveSentimentFromTier(turns, privHits, tier)
 }
 

@@ -55,6 +55,14 @@ test.describe('admin · conversations page on the server', () => {
     await expect.poll(() => rows(page)).toBe(TOTAL);
   });
 
+  // Owner, 2026-12-25: "nothing is not short". A visit with no question has no mood to report.
+  test('a visit that asked nothing says only that', async ({ adminPage: page }) => {
+    await gotoAdminSection(page, 'conversations');
+    const row = page.getByTestId('conv-table').locator('li').first();
+    await expect(row).toContainText('came in, asked nothing yet', { timeout: 15_000 });
+    await expect(row, 'no mood after it').not.toContainText('nothing yet ·');
+  });
+
   test('?code= finds that code\'s conversations even when they are older than page 1', async ({ adminPage: page }) => {
     await gotoAdminSection(page, 'codes');
     // A code is a collapsed row; its code is the toggle that opens the card holding the link.

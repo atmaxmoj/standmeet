@@ -74,7 +74,10 @@ const THEME_BOOT_SCRIPT = `try{var s=localStorage.getItem('standmeet-dark');`
   // cannot read localStorage), and without this it vanished at hydration and the page jumped up.
   // Same rule as lib/monitor/consent.ts readConsent (key 'sm_consent'); CSS in grid-public.css.
   + `try{var v=localStorage.getItem('sm_consent');`
-  + `if(v==='accepted'||v==='declined')document.documentElement.classList.add('sm-consented')}catch(e){}`;
+  + `if(v==='accepted'||v==='declined')document.documentElement.classList.add('sm-consented')}catch(e){}`
+  // The reader chat's width as this reader left it (lib/visitor/use-chat-width.ts, key 'standmeet-chat-w').
+  + `try{var w=localStorage.getItem('standmeet-chat-w');`
+  + `if(/^[0-9]+$/.test(w))document.documentElement.style.setProperty('--sm-chat-w',w+'px')}catch(e){}`;
 
 // RootLayout — async: locale comes from next-intl's request config (currently always 'en').
 // `<html lang>` follows it instead of being hardcoded — hardcoding it would add one more

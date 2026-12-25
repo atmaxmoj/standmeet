@@ -139,8 +139,9 @@ async function main() {
 
   server.registerTool('corpus_read', {
     description:
-      'Read the full body of a corpus entry by its path (e.g. projects/lucerna). Use after search to fetch content.',
-    inputSchema: { path: z.string() },
+      'Read the full body of a corpus entry by its path (e.g. projects/lucerna). Use after search to fetch content. ' +
+      'An entry written in several languages comes back in one; the result lists `languages`, and `lang` picks another.',
+    inputSchema: { path: z.string(), lang: z.string().optional() },
     annotations: readOnly,
     _meta: { progress_label: 'reading entry' },
   }, forward('corpus_read'))
@@ -209,7 +210,8 @@ async function main() {
       'the exact words matter (a name, an error string, a phrase you remember ' +
       'verbatim, a mid-word fragment), or when corpus_search returned nothing and you ' +
       'need certainty rather than another guess. Set fixed:true to search for the ' +
-      'pattern literally (e.g. "C++", "a.b").',
+      'pattern literally (e.g. "C++", "a.b"). When a common word matches many notes, only ' +
+      'the notes with the most matches come with their lines; the others give a count.',
     inputSchema: {
       pattern: z.string().describe('RE2 regex, or a literal string with fixed:true.'),
       fixed: z.boolean().optional().describe('Treat the pattern as literal text, not a regex.'),

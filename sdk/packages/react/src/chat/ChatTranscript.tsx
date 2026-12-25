@@ -24,7 +24,9 @@ import type { Citation, Dialog, ToolThrobberView } from './use-chat.js';
 import { UNREACHABLE_CODE, type NoticeKey } from './dialog-stream.js';
 import { throbberText } from './throbber-label.js';
 
-export function ChatTranscript({ dialogs, onAsk, conversationID, noteEvent }: {
+export function ChatTranscript({ boxRef, dialogs, onAsk, conversationID, noteEvent }: {
+  // boxRef —— for a host whose CSS makes the transcript itself the scroll box.
+  boxRef?: React.Ref<HTMLDivElement>;
   dialogs: readonly Dialog[]; onAsk: (q: string) => void;
   conversationID?: string;
   // noteEvent —— what happens on the card must go into this conversation's
@@ -34,7 +36,7 @@ export function ChatTranscript({ dialogs, onAsk, conversationID, noteEvent }: {
   // role="log" (polite): an answer mounts whole once its turn lands (pending renders no body), so a
   // screen reader hears the answer, or the error that took its place, when the turn completes.
   return (
-    <div className="smc-transcript" role="log" aria-live="polite">
+    <div ref={boxRef} className="smc-transcript" role="log" aria-live="polite">
       {dialogs.map((d, i) => (
         <DialogCard
           key={d.id ?? i} dialog={d} onAsk={onAsk}

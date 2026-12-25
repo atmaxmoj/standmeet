@@ -225,12 +225,14 @@
 /* The composer's one status slot (empty-ASK reason, mic line): always mounted and always one line
    tall, so ASK and SPEAK do not move when a message appears. Never display:none (that would drop
    the live region). */
-.smc-composer-status {
+.smc-composer-status, .smc-copy-status {
   font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; letter-spacing: .06em;
   color: var(--color-muted); margin: 0; min-height: 1lh;
 }
-/* The line under the input: the status at the left, the corner control at the right. */
-.smc-composer-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-top: .5rem; }
+/* The line under the input: the status at the left, the small controls together at the right. */
+.smc-composer-foot { display: flex; align-items: flex-start; gap: 1rem; margin-top: .5rem; }
+.smc-composer-status { margin-inline-end: auto; }
+.smc-copy-status { flex-shrink: 0; }
 /* On a phone the composer is one row in a pill: the field, then the mic and send as icons at its right
    end. Their words stay as the buttons' names. A long question grows the field; the icons stay by
    its last line. */
@@ -266,8 +268,8 @@
   /* The status line sits in the composer's own bottom padding: no reserved row, nothing moves. */
   .smc-composer-foot { position: absolute; top: 100%; inset-inline: 0; margin: 2px 0 0; }
   .smc-composer:is(.is-room, .is-dock, .is-inline) { padding-bottom: 24px; }
-  /* The offer keeps a finger-sized box, so the padding holds all of it. */
-  .smc-composer:is(.is-room, .is-dock, .is-inline):has(.smc-key-offer) { padding-bottom: 46px; }
+  /* The small controls keep a finger-sized box, so the padding holds all of it. */
+  .smc-composer:is(.is-room, .is-dock, .is-inline):has(.smc-key-offer, .smc-copy) { padding-bottom: 46px; }
 }
 /* Out of questions: a sentence a person reads (serif), and the way forward beside it. */
 .smc-limit {
@@ -429,8 +431,8 @@ form[data-exhausted="true"] .smc-composer-row, form[data-exhausted="true"] .smc-
 }
 .smc-examples { margin: 1.25rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .5rem; }
 .smc-examples .smc-starter { font-size: 1rem; }
-.smc-key-offer {
-  display: inline-flex; justify-content: flex-end; flex-shrink: 0; margin-left: auto;
+.smc-key-offer, .smc-copy {
+  display: inline-flex; justify-content: flex-end; flex-shrink: 0;
   font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; letter-spacing: .06em;
   color: var(--color-muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; padding: 0; cursor: pointer;
 }
@@ -690,7 +692,7 @@ form[data-exhausted="true"] .smc-composer-row, form[data-exhausted="true"] .smc-
    Scoped away from coarse pointers: unscoped, this list came after the coarse 44px rules of the
    same weight earlier in the sheet (.smc-byok-submit) and shrank them back to 24px under a finger. */
 @media not (pointer: coarse) {
-  .smc-composer-send, .smc-mic, .smc-starter, .smc-clear, .smc-key-forget, .smc-key-offer,
+  .smc-composer-send, .smc-mic, .smc-starter, .smc-clear, .smc-key-forget, .smc-key-offer, .smc-copy,
   .smc-handoff-ask, .smc-citations-summary, .smc-attachment-remove, .smc-citation,
   .smc-citation-lock, .smc-handoff-input, .smw-corpus-open, .smw-nav-link, .smc-closed-source-ask,
   .smc-byok-submit, .smc-byok-advanced-summary, .smc-ghost-accept {
@@ -703,7 +705,7 @@ form[data-exhausted="true"] .smc-composer-row, form[data-exhausted="true"] .smc-
 .smc-citation-lock, .smw-corpus-open, .smc-closed-source-ask { display: inline-flex; align-items: center; }
 @media (pointer: coarse) {
   .smc-composer-send, .smc-mic, .smc-dock-button, .smc-attachment-remove, .smc-figure-zoom,
-  .smc-zoom-close, .sm-floating-chat-trigger, .smc-dock-close, .smc-handoff-ask, .smc-clear, .smc-key-offer,
+  .smc-zoom-close, .sm-floating-chat-trigger, .smc-dock-close, .smc-handoff-ask, .smc-clear, .smc-key-offer, .smc-copy,
   .smc-key-forget, .smc-starter, .smc-citations-summary, .smc-pasted-summary,
   .smc-citation, .smc-tools-toggle, .smw-card-toggle,
   .smc-citation-lock, .smc-handoff-input, .smw-corpus-open, .smw-nav-link, .smc-closed-source-ask,

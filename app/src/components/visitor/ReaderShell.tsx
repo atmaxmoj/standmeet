@@ -41,7 +41,7 @@ export async function ReaderShell({ section, tree, children }: {
     <div className="h-dvh flex flex-col overflow-hidden">
       <SiteTopBar handle={instance.handle} section={section} />
       <SessionStrip />
-      <div className="flex-1 flex min-h-0 relative">
+      <div className={`flex-1 flex min-h-0 relative ${styles['shell']}`}>
         {/* Tree: absolutely positioned, takes no layout width — the body is therefore centered on the
             **viewport**, not in whatever's left after the tree. Its width = the margin itself (see
             ReaderShell.module.css). It doesn't render when the margin is under 260px. */}
@@ -51,7 +51,7 @@ export async function ReaderShell({ section, tree, children }: {
         <ReaderScrollKeeper scrollerId={READER_SCROLLER} />
         <main
           id={READER_SCROLLER}
-          className="sm-wiki-scroll flex-1 min-w-0 overflow-y-auto"
+          className={`sm-wiki-scroll flex-1 min-w-0 overflow-y-auto ${styles['main']}`}
           data-testid="wiki-scroll"
         >
           <div className="sm-span-10 max-[1699px]:pb-24 min-[1700px]:pb-0">{children}</div>

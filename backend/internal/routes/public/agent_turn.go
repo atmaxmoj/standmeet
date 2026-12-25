@@ -207,6 +207,16 @@ func profileFactsForTurn(r *http.Request, h *Handlers, auth authedVisitor) strin
 		auth.Data.RoleSnapshot)
 }
 
+// pageNoteForTurn —— the corpus entry the reader shows beside this chat (agent_turn_page.go).
+func pageNoteForTurn(
+	r *http.Request, h *Handlers, auth authedVisitor, req *inference.AgentTurnRequest,
+) string {
+	return conversation.BuildPageNote(r.Context(), &h.Visitor, &conversation.PageNoteQuery{
+		OwnerID: auth.Data.OwnerID, Role: auth.Data.RoleSnapshot, Lang: req.PageLang,
+		URI: req.DocContext.Genre + "://" + req.DocContext.CorpusPath(),
+	})
+}
+
 // buildAgentTurnPersist —— the persistence port injected into inference. Routes the
 // backend's accumulated TurnResult through RecordDialog into the conversation table (cited
 // ids → Citation VO, both message rows written atomically). Empty convID → nil (no persist).

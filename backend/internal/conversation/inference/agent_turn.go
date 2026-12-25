@@ -109,9 +109,9 @@ type AgentTurnInput struct {
 	// employers and dates), read by the route handler. instructionWithProfileFacts puts them in
 	// the instruction so the agent answers those without a search. Empty = none.
 	ProfileFacts string
-	// PageText —— the visible text of the microsite the visitor is chatting on (its live,
-	// prerendered build), so "what does this page mean by X" is answered from the page itself.
-	// Filled in by the route handler from the owner's published build; empty = not on a microsite.
+	// PageText —— the text of the page the visitor is chatting on: a microsite's live build, or the
+	// note / essay / finished piece beside the reader chat. "What does this page mean by X" is
+	// answered from it. Filled in by the route handler; empty = no such page, or not readable.
 	PageText string
 	// OwnerTimezone —— the owner's IANA tz (owners.profile_timezone). instructionWithDateTime
 	// anchors "current time + timezone" into the generic instruction. Empty → falls back to

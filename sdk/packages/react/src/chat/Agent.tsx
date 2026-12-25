@@ -32,7 +32,7 @@ import { DockPanel } from './FloatingChatDock.js';
 import { useChatController } from './chat-controller.js';
 import type { Dialog } from './dialog-stream.js';
 import { useDockButtonsStore } from './dock-buttons-store.js';
-import { usePinToBottom } from './pin-to-bottom.js';
+import { useFollowOnPage, usePinToBottom } from './pin-to-bottom.js';
 import { bindVisitorSessionSync, useVisitorSessionStore } from './session-store.js';
 import { loadStoredSession } from './stored-session.js';
 import type { SessionMode } from './use-chat.js';
@@ -208,11 +208,16 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
     'data-mode': keys.waitingForKey ? 'byok' : 'inline',
     'data-dock-count': dockCount,
   };
+  // Inline, the host's CSS decides what scrolls: the transcript (the app's reader) or the page. Each
+  // hook moves only what overflows, so both run and the other one has nothing to do.
+  const transcriptRef = usePinToBottom<HTMLDivElement>(ci.chat.dialogs);
+  const inlineRef = useFollowOnPage<HTMLElement>(ci.chat.dialogs);
   const body = (
     <>
       <OwnKeyControls keys={keys} startOpen={layout === 'inline' && !compact} />
       {ci.chat.dialogs.length > 0 && <ClearButton onClear={ci.chat.reset} />}
       <ChatTranscript
+        boxRef={transcriptRef}
         dialogs={ci.chat.dialogs} onAsk={ci.onAsk}
         conversationID={ci.chat.conversationID} noteEvent={ci.chat.noteEvent}
       />
@@ -226,7 +231,7 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
     <Composer
       labelledBy={layout === 'rail' ? railHeadId : undefined}
       variant={layout === 'inline' ? 'inline' : 'dock'}
-      input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
+      dialogs={ci.chat.dialogs} input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
       pending={ci.chat.pending} exhausted={ci.exhausted}
       ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
       handle="" placeholder={placeholder}
@@ -245,7 +250,7 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
     );
   }
   if (layout === 'rail') return <Rail surface={surface} body={body} composer={composer} dialogs={ci.chat.dialogs} headId={railHeadId} />;
-  return <section {...surface} data-testid="agent-widget" className="smc-agent is-inline">{body}{composer}</section>;
+  return <section ref={inlineRef} {...surface} data-testid="agent-widget" className="smc-agent is-inline">{body}{composer}</section>;
 }
 
 // Rail —— fixed beside the page. Rendered into <body> so no transformed ancestor of the author's

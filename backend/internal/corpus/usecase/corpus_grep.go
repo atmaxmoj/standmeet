@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
 	"github.com/atmaxmoj/standmeet/internal/corpus/entity"
@@ -102,24 +103,37 @@ func GrepBody(re *regexp.Regexp, body string) ([]GrepLine, int) {
 		// Counts **occurrences**, not matching lines: two hits on one line count as two.
 		// The field is called matches, so it must hold the match count — a name saying one
 		// thing while the value means another is the hardest kind of bug to spot in this code.
-		n := len(re.FindAllStringIndex(line, -1))
-		if n == 0 {
+		found := re.FindAllStringIndex(line, -1)
+		if len(found) == 0 {
 			continue
 		}
-		total += n
+		total += len(found)
 		if len(hits) < grepMaxLinesPerNote {
-			hits = append(hits, GrepLine{No: i + 1, Text: clipLine(line)})
+			hits = append(hits, GrepLine{No: i + 1, Text: clipAround(line, found[0][0])})
 		}
 	}
 	return hits, total
 }
 
-func clipLine(s string) string {
-	r := []rune(strings.TrimSpace(s))
+// grepLeadShare — one part in this many of a clipped line stands before the match.
+const grepLeadShare = 4
+
+// clipAround — the part of a long line around byte offset at. A paragraph is one line, so a cut
+// from its start usually left the match out.
+func clipAround(line string, at int) string {
+	r := []rune(line)
 	if len(r) <= grepLineWidth {
-		return string(r)
+		return strings.TrimSpace(line)
 	}
-	return string(r[:grepLineWidth]) + "…"
+	lead := max(utf8.RuneCountInString(line[:at])-grepLineWidth/grepLeadShare, 0)
+	start := min(lead, len(r)-grepLineWidth)
+	end := start + grepLineWidth
+	return cutMark(start) + strings.TrimSpace(string(r[start:end])) + cutMark(len(r)-end)
+}
+
+// cutMark — "…" where characters were left out, nothing where none were.
+func cutMark(dropped int) string {
+	return strings.Repeat("…", min(dropped, 1))
 }
 
 // grepHitsHint — initial capacity for the result slice. Hits are usually single digits;

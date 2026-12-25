@@ -33,6 +33,7 @@ type (
 	MCPServerGetter         = usecase.MCPServerGetter
 	MarkWaypointsInput      = usecase.MarkWaypointsInput
 	OpenConvForDocInput     = usecase.OpenConvForDocInput
+	PageNoteQuery           = usecase.PageNoteQuery
 	PolicyGhostInput        = usecase.PolicyGhostInput
 	RecordDialogInput       = usecase.RecordDialogInput
 	RecordGhostShownInput   = usecase.RecordGhostShownInput
@@ -68,6 +69,7 @@ var (
 	BuildAPIKeyRoleSnapshot   = usecase.BuildAPIKeyRoleSnapshot
 	BuildCrossConvDigest      = usecase.BuildCrossConvDigest
 	BuildProfileFacts         = usecase.BuildProfileFacts
+	BuildPageNote             = usecase.BuildPageNote
 	BuildGhostContext         = usecase.BuildGhostContext
 	ChatBelongsToMember       = usecase.ChatBelongsToMember
 	SessionOwnsConversation   = usecase.SessionOwnsConversation

@@ -46,9 +46,10 @@ func dispatchTurn(
 	// nothing, so the slot wait and the block assembly (per-session plugin dials) were
 	// indistinguishable.
 	facts := profileFactsForTurn(r, h, auth)
+	page := pageTextForTurn(r, h, auth, req)
 	h.Log.Info("agent turn prepared", "slot_wait_ms", slot.waited.Milliseconds(),
 		"assemble_ms", time.Since(assembling).Milliseconds(), "tools", len(ts.Tools),
-		"fact_notes_chars", len(facts))
+		"fact_notes_chars", len(facts), "page_text_bytes", len(page))
 	inference.RunAgentTurn(r.Context(), h.Log, teeTurn(h, r, w, req), &inference.AgentTurnInput{
 		Cred: cred, Req: req,
 		Tools:            ts.Tools,
@@ -60,7 +61,7 @@ func dispatchTurn(
 		RecordUsage:      buildAgentTurnUsage(h, auth),
 		CrossConvContext: buildCrossConvForTurn(r, h, auth, req.ConversationID),
 		ProfileFacts:     facts,
-		PageText:         pageTextForTurn(r, h, auth.Token, req.DocContext),
+		PageText:         page,
 		OwnerTimezone:    ownerTZForTurn(r, h, auth.Data.OwnerID),
 		VisitorTimezone:  req.VisitorTimezone,
 		SessionNotes:     ts.SessionNotes,

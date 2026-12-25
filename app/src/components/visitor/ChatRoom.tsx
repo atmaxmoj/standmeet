@@ -121,7 +121,7 @@ export function ChatRoom({ owner, mode }: Props) {
             <BookTimeButton who={firstName(owner)} onAsk={ci.onAsk} />
             <Composer
               autoFocus
-              input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
+              dialogs={ci.chat.dialogs} input={ci.input} setInput={ci.setInput} onSubmit={ci.onAsk}
               pending={ci.chat.pending} exhausted={ci.exhausted}
               showStarters={ci.chat.dialogs.length === 0}
               starters={starters}

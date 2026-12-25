@@ -1148,6 +1148,7 @@ deps:
       - events      # conversation.* / ghost.accepted / code.redeemed commit with their rows …
       - pgstore     # … (InTx)
       - periodic    # the prune job is wrapped here so its deletes record conversation.pruned
+      - textcut     # the page note is cut to a byte budget without splitting a character
     anyVendorDeps: true
 
   # corpus — #135 corpus domain (facade + DDD guts). The facade depends only on its own guts; the guts are layered with no cycles.
