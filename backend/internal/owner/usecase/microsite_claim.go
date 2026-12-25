@@ -21,7 +21,7 @@ func ClaimBuildForBuilder(
 		return entity.MicrositeBuild{}, fmt.Errorf("%w: builder %q, backend %q",
 			entity.ErrBuilderVersionMismatch, builderVersion, backendVersion)
 	}
-	build, err := builds.ClaimPending(ctx, lease)
+	build, err := builds.ClaimPending(ctx, builderVersion, lease)
 	if err != nil {
 		return entity.MicrositeBuild{}, fmt.Errorf("claim build: %w", err)
 	}

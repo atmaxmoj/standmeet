@@ -323,9 +323,11 @@ version-skew story, while bundling means adding one workspace dependency beside 
 Bundling also preserves the current serving model exactly: a built page stays a self-contained
 directory of static files, with no runtime dependency on a host asset path.
 
-*The cost, stated so nobody is surprised:* an SDK fix does not reach already-built pages. The
-host keeps every page's source (`microsite.write_file`), so rebuild-all is mechanisable —
-build it when the first SDK fix needs it, not before.
+*The cost:* an SDK fix does not reach an already-built page by itself. So the instance rebuilds
+every live page after an upgrade (since v0.1.229): the "microsite rebuild" job builds each live
+build of another release again from its own source, and puts it live in the old one's place
+(`backend/internal/owner/usecase/microsite_rebuild.go`). Drafts are not touched. A page that fails
+to build keeps its old build.
 
 **B. How the grant reaches the page — the page issues a session, like every other client.**
 

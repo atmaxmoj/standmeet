@@ -542,15 +542,17 @@ type MicrositeAccess struct {
 }
 
 type MicrositeBuild struct {
-	ID           pgtype.UUID
-	PageID       pgtype.UUID
-	Status       string
-	SourceFiles  []byte
-	OutputPath   string
-	ErrorMessage string
-	CreatedAt    pgtype.Timestamptz
-	BuiltAt      pgtype.Timestamptz
-	ClaimedAt    pgtype.Timestamptz
+	ID             pgtype.UUID
+	PageID         pgtype.UUID
+	Status         string
+	SourceFiles    []byte
+	OutputPath     string
+	ErrorMessage   string
+	CreatedAt      pgtype.Timestamptz
+	BuiltAt        pgtype.Timestamptz
+	ClaimedAt      pgtype.Timestamptz
+	BuilderVersion string
+	RebuildOf      pgtype.UUID
 }
 
 type MicrositeStorePolicy struct {

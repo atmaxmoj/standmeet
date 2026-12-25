@@ -10,7 +10,8 @@ import (
 
 // Types.
 type (
-	VaultImports = usecase.VaultImports
+	VaultImports         = usecase.VaultImports
+	MicrositeRebuildDeps = usecase.MicrositeRebuildDeps
 )
 
 // Declarations.
@@ -19,6 +20,8 @@ var (
 	GasRefillPeriodicJobs = usecase.GasRefillPeriodicJobs
 	// MicrositeTrashPeriodicJobs —— the daily purge of pages deleted more than 90 days ago.
 	MicrositeTrashPeriodicJobs = usecase.MicrositeTrashPeriodicJobs
+	// MicrositeRebuildPeriodicJobs —— live pages of another release are built again.
+	MicrositeRebuildPeriodicJobs = usecase.MicrositeRebuildPeriodicJobs
 	// Retention —— the ephemeral clock (docs/design/job-loop-retention.md).
 	RetentionPeriodicJobs = usecase.RetentionPeriodicJobs
 	RetentionEventTypes   = usecase.RetentionEventTypes

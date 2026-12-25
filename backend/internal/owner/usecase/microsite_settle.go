@@ -96,10 +96,14 @@ func settleIn(ctx context.Context, tx pgstore.Tx, d BuildSettleDeps, rep *BuildR
 func markSettled(
 	ctx context.Context, builds *repo.MicrositeBuildRepo, rep *BuildReport,
 ) (entity.MicrositeBuild, error) {
-	if rep.Status == BuildBuilt {
-		return builds.MarkBuilt(ctx, rep.ID, rep.OutputPath)
+	if rep.Status != BuildBuilt {
+		return builds.MarkFailed(ctx, rep.ID, rep.ErrorMessage)
 	}
-	return builds.MarkFailed(ctx, rep.ID, rep.ErrorMessage)
+	b, err := builds.MarkBuilt(ctx, rep.ID, rep.OutputPath)
+	if err != nil {
+		return b, err
+	}
+	return b, builds.ServeRebuild(ctx, b.ID)
 }
 
 // BuildWaitDeps —— the settle version's rows, and the listener BuildSettledChannel wakes.

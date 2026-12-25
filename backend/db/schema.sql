@@ -1062,8 +1062,15 @@ CREATE TABLE microsite_builds (
     built_at        timestamptz,
     -- claimed_at —— the lease of the builder working on this row; refreshed while it builds. A
     -- `building` row whose lease ran out belongs to a builder that is gone and is claimable again.
-    claimed_at      timestamptz
+    claimed_at      timestamptz,
+    -- builder_version —— the release that built this row, stamped at claim; '' = before this column.
+    -- A live build of another release carries an old SDK and is rebuilt by the instance itself.
+    builder_version text          NOT NULL DEFAULT '',
+    -- rebuild_of —— the live build this row builds again, from the same source, after an upgrade.
+    -- NULL = the owner's own build.
+    rebuild_of      uuid          REFERENCES microsite_builds(id) ON DELETE SET NULL
 );
+CREATE INDEX microsite_builds_rebuild_of_idx ON microsite_builds (rebuild_of) WHERE rebuild_of IS NOT NULL;
 
 -- A microsite's own persistence namespace is NOT a table here. Each page gets its OWN Postgres
 -- schema (page_<id>) with a generic records(collection, doc jsonb) table — the capstore pattern
