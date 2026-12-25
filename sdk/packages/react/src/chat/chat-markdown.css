@@ -5,6 +5,9 @@
 
    Parent container carries class smc-md (markdown.tsx). */
 
+/* A long unbroken word (a URL) breaks at the column edge instead of widening the transcript. */
+.smc-md { overflow-wrap: break-word; }
+
 /* headings — a chat answer occasionally has outline structure; the mono
    kicker style matches the deck header (newspaper kicker). h1-h3 use mono
    small-caps, h4-h6 use serif to keep the semantics without inflating the
@@ -127,9 +130,14 @@
    - an `overflow-y: hidden` added at one point **clipped the top/bottom
      limits of ∑**, cutting a large Σ down to a small arc (F-R-3, second half).
    The default already handles centering, spacing, and large operators
-   correctly — leave it alone. If a wide formula ever overflows the reading
-   column, handle it with an **outer wrapper's** `overflow-x`, never by
-   setting overflow on .katex-display itself (that clips vertically too). */
+   correctly — leave it alone.
+
+   One exception, a formula wider than the column: it slides sideways in its own
+   box. Without that box the whole article slid (a phone, sijie.xyz 2026-12-24).
+   overflow-x makes the browser clip vertically too, so the box is padded to
+   hold ∑'s limits, and the margin gives the same space back. Not scoped to
+   .smc-md: a writing renders formulas outside it. */
+.katex-display { overflow-x: auto; padding-block: .5em; margin-block: .5em; }
 
 /* mermaid / tikz SVG figure — just the reading-flow spacing here. The figure's
    own centering (block svg + margin auto) lives with the component in chat.css,

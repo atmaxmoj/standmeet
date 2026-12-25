@@ -15,6 +15,7 @@ import { dispatchComposerKey, useAutoGrowTextarea } from './composer-keys.js';
 import { composeMessage, useComposerAttachments } from './composer-attachments.js';
 import { AttachmentChips } from './ComposerAttachments.js';
 import { GhostAccept, GhostText } from './GhostText.js';
+import type { Transcribe } from './session-transcribe.js';
 import { appendSpoken, clock, useVoiceInput, type VoiceInput } from './use-voice-input.js';
 
 // ComposerProps —— the input's state lives in the caller (useChatController), so a layout can
@@ -39,6 +40,10 @@ export type ComposerProps = {
   // the rail's "ask the AI"). Without one the composer shows its own visible label: the input's name
   // is always words on screen, never an aria-label only (WCAG 2.5.3, round 15 D7).
   labelledBy?: string;
+  // transcribe —— the conversation's own (ChatState): the mic's recording → its text.
+  transcribe: Transcribe;
+  // corner —— one small control at the right end of the status line (the own-key offer).
+  corner?: ReactNode;
 };
 
 // tryVisible —— don't show TRY while a ghost is present. Both are saying
@@ -102,7 +107,7 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
   };
   // voice —— a spoken question is sent the moment it is transcribed (owner 2026-10-02: "自动识别
   // 断句自行发送"), joined to anything already typed. A locked session keeps it in the box.
-  const voice = useVoiceInput((spoken) => {
+  const voice = useVoiceInput(p.transcribe, (spoken) => {
     const text = appendSpoken(p.input, spoken);
     return isComposerReady(text, p.exhausted)
       ? sendComposed(composeMessage(text, att.attachments))
@@ -171,12 +176,15 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
           live part only when the press came from the field itself). Each is read once. Its line is
           always reserved (chat.css), so ASK and SPEAK do not move when a message appears (round 16
           F1). It holds one line at a time: the newer of the two replaces the older (round 17 H2). */}
-      <p className="smc-composer-status">
-        <StatusParts
-          node={STATUS_VIEW[status]({ emptyAsk: t('emptyAsk'), voice: voiceText })}
-          live={status === 'voice' || empty.echo}
-        />
-      </p>
+      <div className="smc-composer-foot">
+        <p className="smc-composer-status">
+          <StatusParts
+            node={STATUS_VIEW[status]({ emptyAsk: t('emptyAsk'), voice: voiceText })}
+            live={status === 'voice' || empty.echo}
+          />
+        </p>
+        {p.corner}
+      </div>
       <LimitLine exhausted={p.exhausted} handle={p.handle} />
     </form>
   );
@@ -302,8 +310,7 @@ function MicButton({ voice }: { voice: VoiceInput }) {
       aria-pressed={recording}
     >
       <svg className="smc-mic-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        {recording ? <StopGlyph /> : <MicGlyph />}
       </svg>
       <span className="smc-mic-label">{t('label')}</span>
       {recording
@@ -311,6 +318,15 @@ function MicButton({ voice }: { voice: VoiceInput }) {
         : null}
     </button>
   ) : null;
+}
+
+// The icon says what a press does: a microphone starts, a square stops.
+function MicGlyph() {
+  return <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>;
+}
+
+function StopGlyph() {
+  return <rect className="smc-mic-stop" data-testid="chat-mic-stop" x="5" y="5" width="14" height="14" rx="2" />;
 }
 
 // useVoiceText —— what the mic is doing, or the one sentence on why it didn't work ('' = nothing).

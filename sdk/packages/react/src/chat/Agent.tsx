@@ -218,6 +218,7 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
       ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
       handle="" placeholder={placeholder}
       showStarters={ci.chat.dialogs.length === 0} starters={examples ?? []}
+      transcribe={ci.chat.transcribe} corner={<OwnKeyOfferButton keys={keys} />}
     />
   );
   const wide = useWideScreen();
@@ -225,7 +226,8 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
     return (
       <section {...surface} data-testid="agent-widget" className="smc-agent is-docked">
         <DockPanel ci={ci} handle="" starters={examples ?? []} placeholder={placeholder}
-          head={<OwnKeyControls keys={keys} startOpen={false} />} />
+          head={<OwnKeyControls keys={keys} startOpen={false} />}
+          corner={<OwnKeyOfferButton keys={keys} />} />
       </section>
     );
   }
@@ -294,6 +296,9 @@ interface OwnKeyOffer {
   offer: () => void;
   use: (cred: BYOAICredFull) => Promise<void>;
   forget: () => void;
+  // moveTo —— where focus goes once the next render has drawn it (OwnKeyControls moves it).
+  moveTo: readonly string[];
+  setMoveTo: (selectors: readonly string[]) => void;
 }
 
 // useOwnKeyOffer —— the visitor's-own-key path for a codeless visitor: offered when the owner's
@@ -305,6 +310,7 @@ function useOwnKeyOffer({ ci, coded, ownKey, setOwnKey, keyNeeded }: {
   const [asked, setAsked] = useState(false);
   const [offerable, setOfferable] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [moveTo, setMoveTo] = useState<readonly string[]>(NO_MOVE);
   useEffect(() => {
     setOfferable(byoaiOffered());
     setSaved(readBYOAIVaultMeta() !== null);
@@ -337,15 +343,22 @@ function useOwnKeyOffer({ ci, coded, ownKey, setOwnKey, keyNeeded }: {
     saved,
     active: available && ownKey,
     provider: ownKey ? (readBYOAIVaultMeta()?.provider ?? '') : '',
-    offer: () => { if (saved) setOwnKey(true); else setAsked(true); },
+    moveTo,
+    setMoveTo,
+    offer: () => {
+      if (saved) setOwnKey(true); else setAsked(true);
+      setMoveTo(AFTER_OFFER);
+    },
     use: async (cred) => {
       await storeBYOAI(cred);
       setAsked(false);
       setOwnKey(true);
+      setMoveTo(AFTER_USE);
     },
     forget: () => {
       forgetBYOAI();
       setOwnKey(false);
+      setMoveTo(AFTER_FORGET);
     },
   };
 }
@@ -358,31 +371,34 @@ function OwnKeyControls({ keys, startOpen }: { keys: OwnKeyOffer; startOpen: boo
   // composer field after a key is added, and to the offer (else the panel, else the field) after
   // it is forgotten.
   const anchor = useRef<HTMLDivElement>(null);
-  const [moveTo, setMoveTo] = useState<readonly string[]>(NO_MOVE);
+  const { moveTo, setMoveTo } = keys;
   useEffect(() => {
     focusFirstIn(anchor.current, moveTo) && setMoveTo(NO_MOVE);
-  }, [moveTo, keys.active, keys.showOffer, keys.showPanel]);
-  const use = async (cred: BYOAICredFull): Promise<void> => { await keys.use(cred); setMoveTo(AFTER_USE); };
-  const forget = (): void => { keys.forget(); setMoveTo(AFTER_FORGET); };
-  const offer = (): void => { keys.offer(); setMoveTo(AFTER_OFFER); };
+  }, [moveTo, setMoveTo, keys.active, keys.showOffer, keys.showPanel]);
   return (
     <div ref={anchor} className="smc-key-controls">
-      {keys.showOffer && (
-        <button type="button" data-testid="agent-widget-byok-offer" onClick={offer} className="smc-key-offer">
-          {t(keys.saved ? 'useSavedKey' : 'useOwnKey')}
-        </button>
-      )}
-      {keys.showPanel && <ByokPanel onUse={use} spent={keys.spent} noPublic={keys.noPublic} startOpen={startOpen} />}
+      {keys.showPanel && <ByokPanel onUse={keys.use} spent={keys.spent} noPublic={keys.noPublic} startOpen={startOpen} />}
       {keys.active && (
         <p data-testid="agent-widget-byok-active" className="smc-key-active">
           <span>{t('onYourKey', { provider: keys.provider })}</span>
-          <button type="button" data-testid="agent-widget-byok-forget" onClick={forget} className="smc-key-forget">
+          <button type="button" data-testid="agent-widget-byok-forget" onClick={keys.forget} className="smc-key-forget">
             {t('forgetKey')}
           </button>
         </p>
       )}
     </div>
   );
+}
+
+// OwnKeyOfferButton —— the offer, in the composer's corner: small words under the input, so it takes
+// no line from the page (owner 2026-12-24).
+function OwnKeyOfferButton({ keys }: { keys: OwnKeyOffer }) {
+  const t = useT();
+  return keys.showOffer ? (
+    <button type="button" data-testid="agent-widget-byok-offer" onClick={keys.offer} className="smc-key-offer">
+      {t(keys.saved ? 'useSavedKey' : 'useOwnKey')}
+    </button>
+  ) : null;
 }
 
 const NO_MOVE: readonly string[] = [];

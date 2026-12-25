@@ -6,8 +6,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { transcribeRecording, voiceAvailable } from './api.js';
-import { loadStoredSession } from './stored-session.js';
+import { voiceAvailable } from './api.js';
+import type { Transcribe } from './session-transcribe.js';
 import { watchForPause } from './voice-endpoint.js';
 
 // MAX_SECONDS —— a spoken question, not a dictation; the server refuses anything past 90 s anyway.
@@ -33,8 +33,9 @@ export interface VoiceInput {
   toggle: () => void;
 }
 
-// useVoiceInput —— onText receives the transcript (the caller appends it to the input).
-export function useVoiceInput(onText: (text: string) => void): VoiceInput {
+// useVoiceInput —— transcribe turns the recording into text on the conversation's session; onText
+// receives the transcript (the caller appends it to the input).
+export function useVoiceInput(transcribe: Transcribe, onText: (text: string) => void): VoiceInput {
   const [available, setAvailable] = useState(false);
   const [state, setState] = useState<VoiceState>('idle');
   const [seconds, setSeconds] = useState(0);
@@ -62,7 +63,7 @@ export function useVoiceInput(onText: (text: string) => void): VoiceInput {
     setState('transcribing');
     const wav = await toWav16k(audio).catch(() => null);
     if (wav === null) { setState('idle'); setProblem('failed'); return; }
-    const res = await transcribeRecording(wav, loadStoredSession()?.session_token ?? '');
+    const res = await transcribe(wav).catch(() => ({ ok: false as const, code: 'failed' }));
     setState('idle');
     if (!res.ok) { setProblem(PROBLEM_OF[res.code] ?? 'failed'); return; }
     if (res.text === '') { setProblem('nothing'); return; }

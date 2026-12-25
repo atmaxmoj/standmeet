@@ -286,12 +286,16 @@ function CodedRoom({ code }: { code: CodeView }) {
       <Composer
         input="" setInput={noop} onSubmit={noop} pending={false} exhausted={false}
         showStarters starters={starters} ghost={ghost} onAcceptGhost={noop} handle={owner.handle}
+        transcribe={noTranscript}
       />
     </div>
   );
 }
 
 function noop(): void {}
+
+// The preview is inert: its mic can't be pressed.
+function noTranscript(): Promise<{ ok: true; text: string }> { return Promise.resolve({ ok: true, text: '' }); }
 
 function PreviewBanner({ children }: { children: ReactNode }) {
   return (

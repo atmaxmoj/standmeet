@@ -29,7 +29,7 @@ const SLUG = 'ask-me';
 const ANSWER = 'Answered inline from the public tier.';
 const APP = `import { AgentWidget } from '@standmeet/sdk';
 export default function App() {
-  return <main data-testid="microsite"><AgentWidget placeholder="Ask me anything" /></main>;
+  return <main data-testid="microsite"><AgentWidget placeholder="Ask me anything about the projects, the writing, or how I work" /></main>;
 }`;
 
 interface BuildPayload { build_id: string; status: string; error_message?: string }
@@ -90,6 +90,20 @@ test.describe('AgentWidget · codeless answers inline only when a public provide
       await reader.context().close();
       await request.dispose();
     });
+
+  // A page writes its own prompt, and a long one wrapped the empty field to two rows on a phone
+  // (sijie.xyz/p/standmeet, 2026-12-24).
+  test('phone: a long prompt leaves the empty field one line', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const reader = await context.newPage();
+    await openReader(reader, `/p/${SLUG}`);
+    const field = reader.getByTestId('chat-input-field');
+    await expect(field).toBeVisible({ timeout: 20_000 });
+    expect((await field.boundingBox())!.height, 'one touch row').toBeLessThanOrEqual(46);
+    await field.fill('a question long enough to need a second row on a phone, because it goes on and on');
+    expect((await field.boundingBox())!.height, 'typed text still grows the field').toBeGreaterThan(60);
+    await context.close();
+  });
 
   test('no usable quota → codeless is offered its own key, not inline chat',
     async ({ browser }) => {

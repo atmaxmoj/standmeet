@@ -47,9 +47,9 @@ function OwnDock({ mode, docContext }: { mode: SessionMode; docContext?: DocCont
 
 // DockPanel —— the pill + panel around a conversation someone else holds: the app's reader pages
 // (above) and a microsite agent on a narrow screen (Agent) both render this one.
-export function DockPanel({ ci, handle, starters, placeholder, head }: {
+export function DockPanel({ ci, handle, starters, placeholder, head, corner }: {
   ci: Controller; handle: string; starters: readonly string[]; placeholder?: string;
-  head?: React.ReactNode;
+  head?: React.ReactNode; corner?: React.ReactNode;
 }) {
   // open follows the popover's own toggle event (a native listener: React 18 has no popover
   // onToggle), so aria-expanded is always what the browser shows.
@@ -69,15 +69,15 @@ export function DockPanel({ ci, handle, starters, placeholder, head }: {
         onKeyDown={(e) => { (e.key === 'Escape') && e.currentTarget.hidePopover(); }}
         className="sm-floating-chat-panel sm-rise" data-testid="floating-chat-panel"
       >
-        {open ? <PanelBody ci={ci} handle={handle} starters={starters} placeholder={placeholder} head={head} panelId={panelId} /> : null}
+        {open ? <PanelBody ci={ci} handle={handle} starters={starters} placeholder={placeholder} head={head} corner={corner} panelId={panelId} /> : null}
       </dialog>
     </>
   );
 }
 
-function PanelBody({ ci, handle, starters, placeholder, head, panelId }: {
+function PanelBody({ ci, handle, starters, placeholder, head, corner, panelId }: {
   ci: Controller; handle: string; starters: readonly string[]; placeholder?: string;
-  head?: React.ReactNode; panelId: string;
+  head?: React.ReactNode; corner?: React.ReactNode; panelId: string;
 }) {
   const scrollRef = usePinToBottom<HTMLDivElement>(ci.chat.dialogs);
   const t = useChatT('dock');
@@ -103,6 +103,7 @@ function PanelBody({ ci, handle, starters, placeholder, head, panelId }: {
           ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
           handle={handle} placeholder={placeholder ?? t('followUp')}
           showStarters={ci.chat.dialogs.length === 0} starters={starters}
+          transcribe={ci.chat.transcribe} corner={corner}
         />
       </div>
     </>

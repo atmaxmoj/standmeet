@@ -47,6 +47,7 @@ import {
 } from './page-session.js';
 import { useVisitorSessionStore } from './session-store.js';
 import { settleGoneSession } from './session-gone.js';
+import { transcribeOnSession, type Transcribe } from './session-transcribe.js';
 import { useGhostsStore } from './ghosts-store.js';
 import {
   clearPersisted, loadPersisted, saveDialogs, saveHistory,
@@ -96,6 +97,8 @@ export type ChatState = {
    * count as a turn for this reason (quota only counts visitor messages).
    */
   noteEvent: (text: string) => void;
+  // transcribe —— a spoken question's recording → its text, on this conversation's session.
+  transcribe: Transcribe;
   reset: () => void;
   // conversationID —— the conversation id this chat lands in (main chat =
   // the one that comes with the session; floating dock = the lazily
@@ -313,6 +316,9 @@ export function useChat(deps: Deps): ChatState {
     messageHistRef.current = [...messageHistRef.current, { role: 'system', content: text }];
   }, []);
 
+  const transcribe = useCallback<Transcribe>(
+    (audio) => transcribeOnSession(audio, deps, { sessionRef, docConvRef }), [deps]);
+
   // reset —— a new conversation: the transcript, the model's history, this page's saved copy, and
   // the session (the next question opens a fresh one).
   const reset = useCallback((): void => {
@@ -327,7 +333,7 @@ export function useChat(deps: Deps): ChatState {
     useGhostsStore.getState().clear();
   }, [persistKey]);
 
-  return { dialogs, pending, error, ask, noteEvent, reset, conversationID };
+  return { dialogs, pending, error, ask, noteEvent, transcribe, reset, conversationID };
 }
 
 // restoreIfStored —— with a stored session, restores this conversation:

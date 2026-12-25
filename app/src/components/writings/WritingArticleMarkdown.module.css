@@ -3,6 +3,10 @@
    with the standmeet fonts + Stripe-Press-style density. Spacing is in rem on the
    4/8/12/16/20/24/32/48/64 steps (it was em, so it drifted with each element's size). */
 
+/* A long unbroken word (a reference's URL) breaks at the column edge; it used to make the whole
+   article slide sideways on a phone. */
+.body { overflow-wrap: break-word; }
+
 .body h1 {
   font-family: var(--font-serif);
   font-size: var(--text-display); font-weight: 500;

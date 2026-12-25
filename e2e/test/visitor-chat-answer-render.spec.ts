@@ -122,9 +122,8 @@ test.describe('visitor chat answer 真路径 ChatMarkdown 渲染', () => {
       // mermaid lazy svg
       await expect(answer.getByTestId('mermaid-svg').locator('svg').first())
         .toBeVisible({ timeout: 10_000 });
-      // link
-      await expect(answer.locator('a').first())
-        .toHaveAttribute('href', 'https://example.com');
+      // link (the one this spec planted: the echoed system prompt carries the site's own address)
+      await expect(answer.locator('a[href="https://example.com"]')).toHaveCount(1);
 
       await ctx.close();
     });

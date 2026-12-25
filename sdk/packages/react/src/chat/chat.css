@@ -203,7 +203,8 @@
 .smc-composer-send:disabled { color: var(--color-faint); }
 .smc-composer-full { font-size: .75rem; letter-spacing: .16em; color: var(--color-accent); }
 /* The mic: a microphone and its word, set in ASK's own type and box so the two share a baseline
-   (same font, size, line box, flex-end and bottom padding). Accent and pulsing while it listens. */
+   (same font, size, line box, flex-end and bottom padding). Accent, and a stop square for
+   the microphone, while it listens. */
 .smc-mic, .smc-composer-send { line-height: 1; }
 /* A mouse target of at least 24px (WCAG 2.5.8); a finger gets 44 (the coarse rule below). */
 .smc-mic, .smc-composer-send { min-height: 24px; }
@@ -219,17 +220,17 @@
 }
 .smc-mic:hover { color: var(--color-muted); }
 .smc-mic.is-recording { color: var(--color-accent); }
-@media (prefers-reduced-motion: no-preference) {
-  .smc-mic.is-recording .smc-mic-icon { animation: smc-mic-pulse 1.2s ease-in-out infinite; }
-}
+.smc-mic-stop { fill: currentColor; stroke: none; }
 .smc-mic.is-transcribing { color: var(--color-faint); cursor: progress; }
 /* The composer's one status slot (empty-ASK reason, mic line): always mounted and always one line
    tall, so ASK and SPEAK do not move when a message appears. Never display:none (that would drop
    the live region). */
 .smc-composer-status {
   font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; letter-spacing: .06em;
-  color: var(--color-muted); margin: .5rem 0 0; min-height: 1lh;
+  color: var(--color-muted); margin: 0; min-height: 1lh;
 }
+/* The line under the input: the status at the left, the corner control at the right. */
+.smc-composer-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-top: .5rem; }
 /* On a phone the composer is one row in a pill: the field, then the mic and send as icons at its right
    end. Their words stay as the buttons' names. A long question grows the field; the icons stay by
    its last line. */
@@ -258,11 +259,16 @@
     color: var(--color-paper, #F3EFE6); background: var(--color-ink, #1B1814);
   }
   .smc-composer-send:hover::before { background: var(--color-accent, #A83318); }
+  /* An empty field is one line however long the page's prompt is; the end of a long one is cut. */
+  .smc-composer-input:placeholder-shown, .smc-composer-input::placeholder {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   /* The status line sits in the composer's own bottom padding: no reserved row, nothing moves. */
-  .smc-composer-status { position: absolute; top: 100%; inset-inline: 0; margin: 2px 0 0; }
+  .smc-composer-foot { position: absolute; top: 100%; inset-inline: 0; margin: 2px 0 0; }
   .smc-composer:is(.is-room, .is-dock, .is-inline) { padding-bottom: 24px; }
+  /* The offer keeps a finger-sized box, so the padding holds all of it. */
+  .smc-composer:is(.is-room, .is-dock, .is-inline):has(.smc-key-offer) { padding-bottom: 46px; }
 }
-@keyframes smc-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 /* Out of questions: a sentence a person reads (serif), and the way forward beside it. */
 .smc-limit {
   font-family: var(--smc-serif); font-size: 1rem; line-height: 1.5rem; color: var(--color-muted);
@@ -424,8 +430,9 @@ form[data-exhausted="true"] .smc-composer-row, form[data-exhausted="true"] .smc-
 .smc-examples { margin: 1.25rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .5rem; }
 .smc-examples .smc-starter { font-size: 1rem; }
 .smc-key-offer {
-  margin-bottom: .75rem; font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .06em;
-  color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; justify-content: flex-end; flex-shrink: 0; margin-left: auto;
+  font-family: var(--smc-mono); font-size: .75rem; line-height: 1rem; letter-spacing: .06em;
+  color: var(--color-muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; padding: 0; cursor: pointer;
 }
 /* ── bring your own key (ByokPanel) ────────────────────────────────
    Shut: the whole sentence (wrapping, at most two lines, never cut mid-word with "…") and a caret.

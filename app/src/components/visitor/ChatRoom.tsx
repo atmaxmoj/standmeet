@@ -126,7 +126,7 @@ export function ChatRoom({ owner, mode }: Props) {
               showStarters={ci.chat.dialogs.length === 0}
               starters={starters}
               ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
-              handle={owner.handle}
+              handle={owner.handle} transcribe={ci.chat.transcribe}
             />
             <ChatFootnote handle={firstName(owner)} mode={derived.mode} />
           </div>
