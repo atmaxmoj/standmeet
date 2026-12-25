@@ -78,6 +78,16 @@ test.describe('a microsite follows the site it lives on', () => {
     expect(errors).toEqual([]);
   });
 
+  // `private` too: with no-cache alone, Cloudflare tells the browser to keep the file for four hours
+  // (sijie.xyz, v0.1.230).
+  test('the browser asks for the SDK on every open', async ({ request }) => {
+    for (const file of ['standmeet-sdk.js', 'standmeet-sdk.css', 'standmeet-site.js', 'react.js']) {
+      const res = await request.get(`/sdk/${file}`);
+      expect(res.status(), file).toBe(200);
+      expect(res.headers()['cache-control'], file).toBe('private, no-cache');
+    }
+  });
+
   test('the site upgrades → the same build shows the newer SDK', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

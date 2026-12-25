@@ -137,12 +137,14 @@ const nextConfig: NextConfig = {
     },
     {
       // The SDK as this instance's microsites import it. The names are stable, so the browser asks
-      // every time and an upgrade shows at once; the chunks behind them carry a content hash. CORS:
+      // every time and an upgrade shows at once; the chunks behind them carry a content hash.
+      // `private`: Cloudflare turns a plain no-cache on a .js or .css into max-age=14400 for the
+      // browser, which would then run the old SDK for hours and ask for chunks that are gone. CORS:
       // the admin's preview frame is sandboxed (no origin), and module scripts and fonts need it.
       source: '/sdk/:path*',
       headers: [
         { key: 'Access-Control-Allow-Origin', value: '*' },
-        { key: 'Cache-Control', value: 'no-cache' },
+        { key: 'Cache-Control', value: 'private, no-cache' },
       ],
     },
     {
