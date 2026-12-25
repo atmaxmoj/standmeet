@@ -7,12 +7,33 @@
 //
 //	[[thinks-first]]  —— in the request text: unless the request carries
 //	                     "thinking":{"type":"disabled"}, the reply is one thinking block that
-//	                     uses the whole budget, then stop_reason max_tokens, and no text.
+//	                     uses the whole budget, then stop_reason max_tokens, and no text. A model
+//	                     that always thinks writes text only with budget left over for it.
 package main
 
-import "strings"
+import (
+	"net/http"
+	"strings"
+)
 
 const thinksFirstMarker = "[[thinks-first]]"
+
+// alwaysThinksTokens —— what a model that cannot turn thinking off spends on it before its text.
+const alwaysThinksTokens = 1000
+
+// alwaysThinks —— Sonnet 5.6: thinking cannot be turned off.
+func (r *MessagesReq) alwaysThinks() bool { return strings.Contains(r.Model, "sonnet-5-6") }
+
+// rejectThinkingOff —— Sonnet 5.6 answers 400 to any thinking type but "adaptive" (seen live,
+// 2026-12-25). Returns true when it wrote that answer.
+func rejectThinkingOff(w http.ResponseWriter, req *MessagesReq) bool {
+	if !req.alwaysThinks() || req.Thinking == nil || req.Thinking.Type == "adaptive" {
+		return false
+	}
+	http.Error(w, `{"type":"error","error":{"type":"invalid_request_error",`+
+		`"message":"thinking cannot be turned off for this model"}}`, http.StatusBadRequest)
+	return true
+}
 
 // thinkingField —— the request's `thinking` object ({"type":"disabled"|"enabled"|"adaptive"}).
 type thinkingField struct {
@@ -22,6 +43,9 @@ type thinkingField struct {
 // thinksFirst —— this request gets the thinking-only reply.
 func (r *MessagesReq) thinksFirst() bool {
 	off := r.Thinking != nil && r.Thinking.Type == "disabled"
+	if r.alwaysThinks() {
+		off = r.MaxTokens > alwaysThinksTokens
+	}
 	return !off && strings.Contains(r.markerText(), thinksFirstMarker)
 }
 

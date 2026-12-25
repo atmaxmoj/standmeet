@@ -55,7 +55,7 @@ var (
 		"type":"object",
 		"properties":{
 			"feature":{"type":"string","description":"Feature name, e.g. 'screen_assistant'."},
-			"model":{"type":"string","description":"Model id, e.g. 'claude-sonnet-5-5'."},
+			"model":{"type":"string","description":"Model id, e.g. 'claude-sonnet-5-6'."},
 			"role_id":{"type":"string","description":"Optional: override this feature for a role."}
 		},
 		"required":["feature","model"]

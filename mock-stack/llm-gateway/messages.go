@@ -44,7 +44,7 @@ func (s *server) serveMessages(w http.ResponseWriter, r *http.Request) {
 	// An invalid tool name → the whole array is rejected together, same as a real provider.
 	// Placed before the accounting: a real provider bounces the request back at this step,
 	// leaving no trace that "this turn actually ran."
-	if rejectBadToolName(w, &req) {
+	if rejectBadToolName(w, &req) || rejectThinkingOff(w, &req) {
 		return
 	}
 	// Record first, then dispatch —— an injected failure needs recording too: "which provider

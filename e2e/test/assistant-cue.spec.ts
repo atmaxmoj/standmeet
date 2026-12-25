@@ -36,6 +36,7 @@ const OWNER = {
 const ROLE = 'cue-software';
 const EMPTY_ROLE = 'cue-nothing';
 const CLAUDE_ROLE = 'cue-on-claude';
+const SONNET_ROLE = 'cue-on-sonnet';
 
 interface Prompt { system: string; sources: string[]; matrix: string; stack_named: string[] }
 interface Cue { card: string; feed_id: string; model: string; debug: Prompt & { heard: Heard } }
@@ -66,7 +67,8 @@ test.describe('assistant.cue', () => {
   test('the Mentor round never sees someone else’s facts', mentorSeesOwnWork);
   test('prepare: the note count and the names for speech recognition', prepareSession);
   test('a wrong ask says what is wrong', wrongAsks);
-  test('a model that thinks first still writes the card', thinkingModelWrites);
+  test('a model that thinks first still writes the card', ({ request }) => thinkingModelWrites(request, CLAUDE_ROLE));
+  test('a model whose thinking cannot be turned off writes the card', ({ request }) => thinkingModelWrites(request, SONNET_ROLE));
   test('the rewrite restores a mis-heard name and refuses an invented one', rewriteGuarded);
 });
 
@@ -97,13 +99,14 @@ async function rewriteGuarded({ request }: { request: APIRequestContext }): Prom
 // thinkingModelWrites —— prod 2026-10-20: the interview role runs on Claude 5.5 Haiku, which
 // thinks by default; its thinking took the whole 800-token budget and every card came back
 // "the model returned no text". The mock answers [[thinks-first]] the same way unless the
-// request turns thinking off.
-async function thinkingModelWrites({ request }: { request: APIRequestContext }): Promise<void> {
-  const t = await tools(request, 'assistant-cue-thinking');
+// request turns thinking off. Sonnet 5.6 always thinks and answers 400 to a request that turns it
+// off (2026-12-25), so its card needs budget for the thinking as well.
+async function thinkingModelWrites(request: APIRequestContext, role: string): Promise<void> {
+  const t = await tools(request, `assistant-cue-thinking-${role}`);
   const text = '**Key: orchestration + alternatives**\n**Not in your own work: you ruled Kubernetes out.**';
   const tag = await scriptMockReplyText(request, text);
   const cue = await t.call<Cue>('assistant.cue', {
-    role_id: CLAUDE_ROLE, round: 'technical', rewrite: false,
+    role_id: role, round: 'technical', rewrite: false,
     question: `Tell me about your experience with Kubernetes.[[thinks-first]]${tag}`,
   });
   // the Anthropic mock echoes the whole system prompt ahead of the reply
@@ -140,6 +143,12 @@ async function seedOwner(playwright: Playwright): Promise<void> {
   const claude = await createProvider(request, csrf, { label: 'claude', ...ANTHROPIC_MOCK_CFG });
   await createRole(request, csrf, {
     name: CLAUDE_ROLE, corpus_uris: ['wiki://software/**'], provider_id: claude.id,
+  });
+  const sonnet = await createProvider(request, csrf, {
+    ...ANTHROPIC_MOCK_CFG, label: 'sonnet', model: 'claude-sonnet-5-6',
+  });
+  await createRole(request, csrf, {
+    name: SONNET_ROLE, corpus_uris: ['wiki://software/**'], provider_id: sonnet.id,
   });
   await request.dispose();
 }

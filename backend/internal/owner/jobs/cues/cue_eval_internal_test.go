@@ -45,6 +45,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/atmaxmoj/standmeet/internal/conversation/inference"
 	"github.com/atmaxmoj/standmeet/internal/infra/secret"
@@ -131,11 +132,18 @@ func complete(t *testing.T, c *inference.Cred, system, user string) string {
 		Messages:  []inference.ChatRequestMsg{{Role: "user", Content: user}},
 		MaxTokens: cueEvalMaxTokens,
 	}
+	start, first := time.Now(), time.Duration(0)
 	text, err := inference.StreamText(context.Background(), c, req,
-		inference.StreamOptions{NoThinking: true}, func(string) {})
+		inference.StreamOptions{NoThinking: true}, func(string) {
+			if first == 0 {
+				first = time.Since(start)
+			}
+		})
 	if err != nil {
 		t.Fatalf("model call: %v", err)
 	}
+	t.Logf("TIMING %s first=%dms total=%dms",
+		c.Model, first.Milliseconds(), time.Since(start).Milliseconds())
 	return text
 }
 
