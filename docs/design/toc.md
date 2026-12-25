@@ -4,8 +4,9 @@ Status: built 2026-12-25, not accepted yet. The code is in `sdk/packages/react/s
 of T1 is `e2e/test/toc-declared.spec.ts`. The owner asked for this mechanism. The session that wrote
 this spec does the acceptance. It does not write product code.
 
-One value changed in the build. The limit between narrow and wide was 640 px. It is now 480 px.
-Reason: at a 1280 px window the text column of a writing is 596 px, and D1 needs an open TOC there.
+The first build (v0.1.232) put the TOC in the flow of the page, and it scrolled away. The owner
+rejected that on 2026-12-25: "这位置不行，它需要是一个fix住的，不然很难用". This document describes the
+second build: one line that stays on screen, the same at every width.
 
 ## 1. Goal
 
@@ -21,8 +22,7 @@ A page without the declaration gets no table of contents and no visible change.
 - **TOC**: the rendered table of contents.
 - **Entry**: one line of the TOC. It links to one section heading.
 - **Declaration**: the author's mark that asks for a TOC.
-- **Narrow**: the container of the TOC is less than 480 px wide.
-- **Wide**: the container of the TOC is 480 px wide or more.
+- **Line**: the closed TOC. It shows a label and the number of entries.
 - **Reading band**: the part of a phone viewport that no fixed or sticky element covers.
 
 ## 3. Authoring contract
@@ -39,7 +39,8 @@ A page without the declaration gets no table of contents and no visible change.
 </Doc>
 ```
 
-- `<Toc />` is the declaration. The TOC appears where the author puts it.
+- `<Toc />` is the declaration. The line appears where the author puts it, and stays on screen from
+  there on. It stays only as far as its parent goes, so `<Toc />` stands directly in `<Doc>`.
 - `<Section>` renders its own `h2`. `<Sub>` renders its own `h3`.
 - `short` is optional. The TOC shows `short` when it is given. The heading always shows `title`.
 - The component makes the heading id from `title`.
@@ -59,13 +60,15 @@ The TOC has two levels: `h2` and `h3`. No option changes this in the first versi
 
 1. Each entry is a link to a heading id in the same document.
 2. A click on an entry scrolls to the heading. The page does not reload.
-3. Each collected heading shows a small link back to the TOC.
-4. The TOC is in the first HTML that the server sends. It does not depend on JavaScript.
+3. The line stays at the top of the area that scrolls. A heading has no link back to the TOC,
+   because the TOC is always there.
+4. The TOC is in the first HTML that the server sends. Without JavaScript the line stays, opens and
+   closes, and the links work. JavaScript only closes the open list (section 5, decision 4).
 5. Heading ids are unique in the document. A repeated title gets a numbered suffix.
    In a bilingual note, the ids of the two languages do not collide.
 6. A heading in Chinese, Japanese or Korean gets a working id.
 
-## 5. Phone layout (the owner's main concern)
+## 5. Layout (the phone is the owner's main concern)
 
 Owner, 2026-12-25: "mobile的布局我最关心，现在其实已经很挤了".
 
@@ -83,17 +86,17 @@ Measured baselines, viewport 390 x 760, 2026-12-25:
 | same | number of `h2` | 8 |
 | same | headings that have an id | 0 |
 
-Design decisions (made by the spec author; the owner can overrule):
+Design decisions (1 is the owner's; the owner can overrule the others):
 
-1. **Narrow: the TOC is one closed line.** It shows a label and the number of entries.
-   A tap opens the list in the flow of the page. Reason: a long page on a phone has no room
-   for an open list of 8 entries (8 x 44 px = 352 px) above the content.
-2. **Narrow: the TOC is not sticky and not fixed.** The reading band is already about 600 px
-   on a writing. A sticky bar takes more of it.
-3. **Wide: the TOC is open.** The reader does not need a tap.
-4. **CSS decides narrow or wide.** JavaScript does not. A script that decides layout moves
-   the page after load. See the project memory `reader-chat-layout-is-css-ssr-not-js`.
-5. **The way back is a link at each heading.** It adds no height.
+1. **The line stays on screen.** It stands where the author declared it. When the reader scrolls
+   past that place, it stops at the top of the area that scrolls. It costs the reading band 44 px.
+   In the reader it stops below the site's own bar.
+2. **One form at every width.** A phone and a wide screen show the same line.
+3. **The open list lies over the text.** It does not move the text the reader is at. It takes at
+   most 60% of the height of the window. A longer list scrolls inside itself.
+4. **A choice, a tap beside the list, or Escape closes it.** Escape puts the focus on the line.
+5. **CSS does the layout.** A script that decides layout moves the page after load. See the project
+   memory `reader-chat-layout-is-css-ssr-not-js`.
 6. A long entry wraps. It is not cut.
 
 ## 6. Mechanism constraints
@@ -115,7 +118,7 @@ Design decisions (made by the spec author; the owner can overrule):
 
 ## 7. Out of scope
 
-- A sticky TOC, a floating button, a highlight of the current section.
+- A highlight of the current section.
 - Automatic section numbers.
 - A TOC for a page that did not declare one.
 - Levels below `h3`.
@@ -150,17 +153,17 @@ Each criterion states how to measure it and what fails it. The viewport for the 
 | M3 | `document.documentElement.scrollWidth` with the TOC closed and with it open. | More than 390. |
 | M4 | Cover microsite with `<Toc />` after the intro paragraph: top of the ask input. | Not 337 px (tolerance 2 px). |
 | M5 | Writing with `[toc]` as the first line of the body: top of the first paragraph. | More than 506 + 48 px. |
-| M6 | Count the elements with `position: fixed` or `sticky`, with and without the declaration. | The count changed. |
-| M7 | Tap an entry. Read the top of the target heading in the viewport. | It is above 0 px, below 160 px, or under a fixed or sticky element. |
-| M8 | Height of a collected heading, with and without the declaration. | The link back to the TOC added height. |
-| M9 | Open the TOC on a page with 8 entries. | The list has its own scroll bar, or an entry is cut. |
+| M6 | Scroll to the last heading. Read the place of the line and the reading band of a writing. | The line is not whole on screen, it covers the site's bar, or the band is less than 550 px. |
+| M7 | Tap an entry. Read the top of the target heading in the viewport. | It is above the bottom edge of the line, below 160 px, or under a fixed element. |
+| M8 | Height of a collected heading, with and without the declaration. | The height changed. |
+| M9 | Open the TOC in the middle of a page with 8 entries. Close it by a choice, by a tap beside it, and by Escape. | The text moved, the list goes under the ask bar, an entry is cut, or one of the three does not close it. |
 | M10 | Layout shift after load (`PerformanceObserver`, type `layout-shift`). | A shift comes from the TOC. |
 
 ### Wide (1280 x 800)
 
 | Id | Criterion | Fails when |
 |---|---|---|
-| D1 | Load the page. | The TOC is closed and needs a click. |
+| D1 | Scroll to the last heading. | The line is not whole on screen. |
 | D2 | A writing or a wiki note with the left note tree visible. | The TOC overlaps the tree or the text. |
 
 ### Tests and gates

@@ -13,9 +13,8 @@ export const LOCALES = ['en', 'zh', 'zh-HK', 'fr', 'hi', 'de', 'ja', 'ko', 'es']
 export type Locale = (typeof LOCALES)[number];
 
 const en = {
-  // A declared table of contents (src/toc), and the link at each heading that leads back to it.
+  // A declared table of contents (src/toc).
   'toc.title': 'Contents',
-  'toc.back': 'Back to contents',
   askPlaceholder: 'Ask anything…',
   // The dock composer's placeholder when the page gives none.
   'dock.followUp': 'Ask a follow-up…',
@@ -181,7 +180,6 @@ type Catalog = Partial<Record<MessageKey, string>>;
 
 const zh: Catalog = {
   'toc.title': '目录',
-  'toc.back': '回到目录',
   askPlaceholder: '想问什么都可以…',
   askLabel: '提一个问题',
   ask: '提问',
@@ -327,7 +325,6 @@ const zh: Catalog = {
 // with the app catalogs' reviewed terms: access = 存取, an access code = 存取碼, HK glyph 啓.
 const zhHK: Catalog = {
   'toc.title': '目錄',
-  'toc.back': '返回目錄',
   askPlaceholder: '想問什麼都可以…',
   askLabel: '提一個問題',
   ask: '提問',
@@ -470,7 +467,6 @@ const zhHK: Catalog = {
 
 const fr: Catalog = {
   'toc.title': 'Sommaire',
-  'toc.back': 'Retour au sommaire',
   askPlaceholder: 'Posez n’importe quelle question…',
   askLabel: 'Poser une question',
   ask: 'demander',
@@ -564,7 +560,6 @@ const fr: Catalog = {
 
 const hi: Catalog = {
   'toc.title': 'विषय-सूची',
-  'toc.back': 'विषय-सूची पर वापस',
   askPlaceholder: 'कुछ भी पूछिए…',
   askLabel: 'सवाल पूछें',
   ask: 'पूछें',
@@ -665,7 +660,6 @@ const hi: Catalog = {
 
 const de: Catalog = {
   'toc.title': 'Inhalt',
-  'toc.back': 'Zurück zum Inhalt',
   askPlaceholder: 'Frag, was du willst…',
   askLabel: 'Eine Frage stellen',
   ask: 'fragen',
@@ -759,7 +753,6 @@ const de: Catalog = {
 
 const ja: Catalog = {
   'toc.title': '目次',
-  'toc.back': '目次に戻る',
   askPlaceholder: 'なんでも聞いてください…',
   askLabel: '質問する',
   ask: '質問',
@@ -860,7 +853,6 @@ const ja: Catalog = {
 
 const ko: Catalog = {
   'toc.title': '목차',
-  'toc.back': '목차로 돌아가기',
   askPlaceholder: '무엇이든 물어보세요…',
   askLabel: '질문하기',
   ask: '질문',
@@ -961,7 +953,6 @@ const ko: Catalog = {
 
 const es: Catalog = {
   'toc.title': 'Contenido',
-  'toc.back': 'Volver al contenido',
   askPlaceholder: 'Pregunta lo que quieras…',
   askLabel: 'Hacer una pregunta',
   ask: 'preguntar',

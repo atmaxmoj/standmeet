@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { headingId } from './heading-id.js';
-import { TocBack, TocEntry, TocNav } from './TocNav.js';
+import { TocEntry, TocNav } from './TocNav.js';
 
 // ponytail: one <Doc> per page, so one id. Number it if a page ever needs two.
 const TOC_ID = 'toc';
@@ -132,8 +132,6 @@ function Heading({ as: H, title, short }: { as: 'h2' | 'h3'; title: string; shor
   useLayoutEffect(() => { leave.current = gone; });
   useLayoutEffect(() => () => { leave.current?.(key); }, [key]);
   return (
-    <H id={id} className="smt-heading" data-toc={text}>
-      {title}{doc !== null && <TocBack toc={TOC_ID} />}
-    </H>
+    <H id={id} className="smt-heading" data-toc={text}>{title}</H>
   );
 }

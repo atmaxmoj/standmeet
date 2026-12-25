@@ -7,7 +7,7 @@
 import type { ComponentType } from 'react';
 
 import { headingId, unusedId } from './heading-id.js';
-import { TocBack, TocEntry, TocNav } from './TocNav.js';
+import { TocEntry, TocNav } from './TocNav.js';
 
 interface HNode {
   type: string;
@@ -20,7 +20,7 @@ interface HNode {
 // TOC_COMPONENTS —— the elements this plugin writes, for react-markdown's `components`. They are not
 // HTML elements, so its type does not list them.
 export const TOC_COMPONENTS = {
-  'smt-nav': TocNav, 'smt-entry': TocEntry, 'smt-back': TocBack,
+  'smt-nav': TocNav, 'smt-entry': TocEntry,
 } as unknown as Record<string, ComponentType>;
 
 // rehypeToc —— draws each declared list. `draw: false` only takes the line out (a chat answer, a post).
@@ -42,12 +42,8 @@ function visit(parent: HNode, draw: boolean, taken: Set<string>): void {
 const isSection = (n: HNode): boolean => n.tagName === 'h2' || n.tagName === 'h3';
 
 function fill(nav: HNode, sections: HNode[], taken: Set<string>): void {
-  const toc = unusedId('toc', taken);
-  nav.properties = { id: toc, count: sections.length };
+  nav.properties = { id: unusedId('toc', taken), count: sections.length };
   nav.children = sections.map((h) => entryOf(h, taken));
-  sections.forEach((h) => {
-    h.children = [...h.children!, element('smt-back', { toc })];
-  });
 }
 
 function entryOf(heading: HNode, taken: Set<string>): HNode {

@@ -94,7 +94,8 @@ For a page with several sections, `import { Doc, Section, Sub, Toc } from '@stan
   where the list should stand. Without it there is no list.
 - `Section` writes its own `h2` and `Sub` its own `h3`, with the id. Do not write the heading again.
 - `short` is what the list shows for a long title. The heading keeps `title`.
-- On a phone the list is one closed line; on a wide screen it is open. Do not build your own.
+- The list is one line. It stays at the top of the screen from its place on, and a tap opens it. Put
+  `<Toc />` directly in the `Doc`, not in a box of its own: it stays only as far as its parent goes.
 - Style the headings with CSS on `h2` / `h3`, or a class on a parent. Use one `Doc` per page.
 
 In Markdown (a writing, a wiki note) the same list is a line that holds only `[toc]`. It lists the

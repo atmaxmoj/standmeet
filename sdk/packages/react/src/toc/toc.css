@@ -1,17 +1,19 @@
 /* toc.css —— the table of contents and its headings, on every surface (docs/design/toc.md).
    Two classes per rule: the list sits inside article bodies that style ul / ol / li / a. */
 
+/* One line, 44px, that stays at the top of whatever scrolls. --z-raised: above the text, below the
+   site's own bar and its menu. */
 .smt-toc {
-  container-type: inline-size;
-  scroll-margin-top: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised, 10);
+  margin-bottom: 4px;
+  background: var(--color-paper, #F3EFE6);
   font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
   font-size: .75rem;
   line-height: 1.25rem;
   color: var(--color-muted, #625A50);
 }
-.smt-toc .smt-title { display: none; }
-
-/* Narrow: one closed line of 44px, and nothing else added to the page. */
 .smt-toc .smt-line {
   box-sizing: border-box;
   display: flex;
@@ -26,9 +28,24 @@
 }
 .smt-toc .smt-line::-webkit-details-marker { display: none; }
 .smt-toc .smt-line::after { content: '▸'; margin-left: auto; }
-.smt-toc .smt-box[open] > .smt-line::after { content: '▾'; }
+.smt-toc [open] > .smt-line::after { content: '▾'; }
+.smt-toc .smt-line:hover { color: var(--color-ink, #1B1814); }
 
-.smt-toc .smt-list { list-style: none; margin: 0; padding: 0 0 1rem; }
+/* Open, the list lies over the text: in the flow it would push the text the reader is at. */
+.smt-toc .smt-list {
+  position: absolute;
+  inset: 100% 0 auto;
+  box-sizing: border-box;
+  max-height: 60vh;
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: .25rem 0;
+  background: var(--color-paper, #F3EFE6);
+  border-bottom: 1px solid var(--color-ink, #1B1814);
+}
 .smt-toc .smt-entry { margin: 0; font-size: inherit; line-height: inherit; }
 .smt-toc .smt-entry a {
   box-sizing: border-box;
@@ -45,44 +62,8 @@
 .smt-toc .smt-entry[data-level='3'] a { padding-left: 1.5rem; color: var(--color-muted, #625A50); }
 .smt-toc .smt-entry a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-/* Wide: open, with a title in place of the line. Only a browser that can open the box from here
-   loses the line; an older one keeps it, closed, and the reader taps. */
-@supports selector(::details-content) {
-  @container (min-width: 480px) {
-    .smt-toc .smt-title {
-      display: block;
-      padding-block: .75rem;
-      border-top: 1px solid var(--color-rule, #DCD3BF);
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-    .smt-toc .smt-line { display: none; }
-    .smt-toc .smt-box::details-content { content-visibility: visible; }
-    .smt-toc .smt-list { border-bottom: 1px solid var(--color-rule, #DCD3BF); margin-bottom: 2rem; }
-    .smt-toc .smt-entry a { min-height: 0; padding-block: .25rem; }
-  }
-}
-
-/* A collected heading. The way back hangs in the margin: in the line it could wrap the title and
-   add height. */
-.smt-heading { position: relative; scroll-margin-top: 1rem; }
-.smt-heading > .smt-back {
-  position: absolute;
-  inset: 0 100% auto auto;
-  width: 1rem;
-  text-align: center;
-  text-decoration: none;
-  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-size: .75rem;
-  font-weight: 400;
-  line-height: inherit;
-  color: var(--color-muted, #625A50);
-}
-.smt-heading > .smt-back::before { content: ''; position: absolute; inset: -.5rem 0; }
-.smt-heading > .smt-back::after { content: '↑'; }
-.smt-heading > .smt-back:hover { color: var(--color-ink, #1B1814); }
-/* A page whose author asked for no list has nothing to go back to. */
-.smt-doc:not(:has(.smt-toc)) .smt-back { display: none; }
+/* A collected heading stops below the line. */
+.smt-heading { scroll-margin-top: calc(44px + 1rem); }
 
 /* A microsite's section titles: a starting size, in the base layer so any class or rule of the
    page's own wins. */

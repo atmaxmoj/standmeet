@@ -2,7 +2,7 @@
 // sections (docs/design/toc.md): `[toc]` in Markdown, `<Toc />` in a microsite.
 //
 // What a visitor gets, on both surfaces: the list is there without JavaScript, each entry lands on
-// its heading without a reload, and on a phone it is one closed line that costs one line of height.
+// its heading without a reload, and the list is one line that stays on screen as the page scrolls.
 
 import { test, expect } from '@/fixtures/test';
 import type { Browser, Locator, Page } from '@playwright/test';
@@ -98,8 +98,8 @@ async function readWithoutJS(browser: Browser, path: string, titles: string[]): 
   const page = await context.newPage();
   await openReader(page, path);
   await expect(toc(page), 'one table of contents').toHaveCount(1);
-  await expect(toc(page).getByRole('listitem').getByRole('link'), 'every section, in order, open on a desk')
-    .toHaveText(titles);
+  await toc(page).locator('summary').click();
+  await expect(toc(page).getByRole('listitem').getByRole('link'), 'every section, in order').toHaveText(titles);
   await context.close();
 }
 
@@ -108,9 +108,11 @@ async function followEveryEntry(page: Page, count: number): Promise<void> {
   const loads: string[] = [];
   page.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads.push(r.url()); });
   const links = toc(page).getByRole('link');
-  await expect(links).toHaveCount(count);
   for (let i = 0; i < count; i += 1) {
+    await toc(page).locator('summary').click();
+    await expect(links).toHaveCount(count);
     await links.nth(i).click();
+    await expect(links, 'a choice puts the list away').toHaveCount(0);
     const target = headings(page).nth(i);
     await expect.poll(async () => top(target), { message: `entry ${i} brings heading ${i} up` }).toBeLessThan(160);
     expect(await top(target), 'and not past the top edge').toBeGreaterThan(0);
@@ -142,22 +144,40 @@ async function closedLineOnPhone(page: Page, count: number): Promise<void> {
     expect(await link.evaluate((a) => a.scrollWidth <= a.clientWidth), 'the entry is not cut').toBe(true);
   }
   expect(await width(), 'open: no sideways scroll').toBeLessThanOrEqual(PHONE.width);
+  await line.click();
+}
+
+// staysOnScreen —— far down the page the line is still at the top of the reading area. Opening it
+// there moves no text; Escape or a tap beside the list puts it away.
+async function staysOnScreen(page: Page): Promise<void> {
+  const [line, links, last] = [toc(page).locator('summary'), toc(page).getByRole('link'), headings(page).last()];
+  await last.scrollIntoViewIfNeeded();
+  await expect(line, 'still there far down the page').toBeInViewport({ ratio: 1 });
+  expect(await top(line), 'at the top').toBeLessThan(100);
+  const before = await top(last);
+  await line.click();
+  await expect(links.first()).toBeInViewport();
+  expect(await top(last), 'the text stays where it was').toBe(before);
+  await expect(toc(page).getByRole('list'), 'the text does not show through the list')
+    .not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Escape');
+  await expect(links, 'Escape closes it').toHaveCount(0);
+  await line.click();
+  const list = (await toc(page).getByRole('list').boundingBox())!;
+  await page.mouse.click(list.x + 40, list.y + list.height + 20);
+  await expect(links, 'a tap beside it closes it').toHaveCount(0);
 }
 
 test.describe('Markdown · [toc]', () => {
-  test('an essay lists its headings without JavaScript, open on a desk', async ({ browser }) => {
+  test('an essay lists its headings without JavaScript', async ({ browser }) => {
     await readWithoutJS(browser, '/writings/with-toc', TITLES);
   });
 
-  test('every entry lands on its own heading, and the way back leads to the list', async ({ page }) => {
+  test('every entry lands on its own heading, and the list stays on screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openReader(page, '/writings/with-toc');
     await followEveryEntry(page, TITLES.length);
-    const back = headings(page).last().getByRole('link');
-    await expect(back, 'the way back is named').toHaveAccessibleName('Back to contents');
-    await back.click();
-    await expect.poll(async () => top(toc(page))).toBeGreaterThan(0);
-    await expect(toc(page)).toBeInViewport();
+    await staysOnScreen(page);
   });
 
   test('on a phone it is one line, and the essay starts one line lower at most', async ({ page }) => {
@@ -174,15 +194,18 @@ test.describe('Markdown · [toc]', () => {
     await expect(toc(page), 'nothing was declared, nothing is shown').toHaveCount(0);
     const declared = await measure('with-toc');
     expect(declared.start - plain.start, 'the declaration costs one line').toBeLessThanOrEqual(48);
-    expect(declared.titles, 'the way back adds no height to a heading').toEqual(plain.titles);
+    expect(declared.titles, 'a collected heading keeps its height').toEqual(plain.titles);
     await closedLineOnPhone(page, TITLES.length);
+    await staysOnScreen(page);
     await followEveryEntry(page, TITLES.length);
   });
 
   test('a bilingual note lists the headings of the language being read', async ({ page }) => {
     await openReader(page, '/wiki/two-sides');
+    await toc(page).locator('summary').click();
     await expect(toc(page).getByRole('listitem')).toHaveText(['Alpha', 'Beta']);
     await openReader(page, '/wiki/two-sides?lang=zh');
+    await toc(page).locator('summary').click();
     await expect(toc(page).getByRole('listitem')).toHaveText(['甲']);
   });
 
@@ -215,6 +238,7 @@ test.describe('microsite · <Toc />', () => {
     await openReader(page, '/p/letter');
     await closedLineOnPhone(page, SITE_TITLES.length);
     await followEveryEntry(page, SITE_TITLES.length);
+    await staysOnScreen(page);
 
     const card = page.getByTestId('corpus-widget').getByRole('button').first();
     await card.click();
