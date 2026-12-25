@@ -28,6 +28,7 @@ import { remarkVaultLinks } from './markdown-vault-links.js';
 import {
   escapeCurrencyDollars, mermaidSource, promoteDisplayMath,
 } from './markdown-helpers.js';
+import { rehypeToc, TOC_COMPONENTS } from '../toc/rehype-toc.js';
 import './chat-markdown.css';
 
 // The diagram renderer (Pele) rides in this lazy chunk: a page without a diagram never loads it.
@@ -152,9 +153,11 @@ function CorpusAnchor(props: React.ComponentPropsWithoutRef<'a'>): React.ReactEl
 
 // anchor —— how a link renders (default: a corpus link in the reader's language). SiteWiki passes its own,
 // so a [[link]] to a page that is not written yet can say so.
+// toc —— the page draws the table of contents a `[toc]` line asks for. Off by default: in a chat
+// answer or a post the line is only taken out.
 export function ChatMarkdown(
-  { source, variant = 'chat', anchor = CorpusAnchor }: {
-    source: string; variant?: MarkdownVariant;
+  { source, variant = 'chat', toc = false, anchor = CorpusAnchor }: {
+    source: string; variant?: MarkdownVariant; toc?: boolean;
     anchor?: (props: React.ComponentPropsWithoutRef<'a'>) => React.ReactElement;
   },
 ): React.ReactElement {
@@ -171,8 +174,8 @@ export function ChatMarkdown(
         // first, then letting the TRUSTED katex render into it, keeps katex's styles intact while
         // still stripping any <script> the LLM/skill output carried. This is katex's own
         // recommended sanitize order — do not swap it back.
-        rehypePlugins={[[rehypeSanitize, SAFE_SCHEMA], rehypeKatex]}
-        components={{ code: MarkdownCode, a: anchor, table: MarkdownTable, th: MarkdownTh }}
+        rehypePlugins={[[rehypeSanitize, SAFE_SCHEMA], [rehypeToc, { draw: toc }], rehypeKatex]}
+        components={{ code: MarkdownCode, a: anchor, table: MarkdownTable, th: MarkdownTh, ...TOC_COMPONENTS }}
       >
         {escapeCurrencyDollars(promoteDisplayMath(source))}
       </ReactMarkdown>

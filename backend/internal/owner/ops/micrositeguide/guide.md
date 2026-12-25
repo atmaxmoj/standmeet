@@ -75,6 +75,31 @@ AssetWidget, BlockWidget } from '@standmeet/sdk'`:
   way — it fires only after the session exists (after the gate), so a page tested via `?code=`
   shows it sitting idle, not a bug.
 
+## A table of contents: declare it, never write the list
+
+For a page with several sections, `import { Doc, Section, Sub, Toc } from '@standmeet/sdk'`:
+
+```tsx
+<Doc>
+  <p>The intro.</p>
+  <Toc />
+  <Section title="From one server to no single point of failure" short="Availability">
+    <p>…</p>
+    <Sub title="Stage 0">…</Sub>
+  </Section>
+</Doc>
+```
+
+- `<Toc />` lists every `Section` and `Sub` in the `Doc`, in page order, and links to each. Put it
+  where the list should stand. Without it there is no list.
+- `Section` writes its own `h2` and `Sub` its own `h3`, with the id. Do not write the heading again.
+- `short` is what the list shows for a long title. The heading keeps `title`.
+- On a phone the list is one closed line; on a wide screen it is open. Do not build your own.
+- Style the headings with CSS on `h2` / `h3`, or a class on a parent. Use one `Doc` per page.
+
+In Markdown (a writing, a wiki note) the same list is a line that holds only `[toc]`. It lists the
+`##` and `###` headings after it. In a bilingual note, put one `[toc]` in each language block.
+
 ## Lower-level pieces (only if a widget doesn't fit)
 
 - `import React, { useState, useEffect } from 'react'`

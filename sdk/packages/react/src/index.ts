@@ -20,6 +20,10 @@ export { LiveTranscript } from './chat/LiveTranscript.js';
 export { Composer, tryVisible } from './chat/Composer.js';
 export { FloatingChatDock } from './chat/FloatingChatDock.js';
 export { ChatMarkdown, CORPUS_REMARK_PLUGINS } from './chat/markdown.js';
+// A declared table of contents (docs/design/toc.md): in a microsite, and in Markdown.
+export { Doc, Section, Sub, Toc } from './toc/Doc.js';
+export type { DocProps, SectionProps } from './toc/Doc.js';
+export { rehypeToc, TOC_COMPONENTS } from './toc/rehype-toc.js';
 export { ChatLangProvider } from './i18n.js';
 export {
   escapeCurrencyDollars, isMermaidCode, mermaidSource, promoteDisplayMath,

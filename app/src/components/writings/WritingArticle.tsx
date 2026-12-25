@@ -27,7 +27,7 @@ import { usePublished } from '@/components/writings/WritingCards';
 import { CorpusContent } from '@/components/page/CorpusContent';
 import { markdownComponents, markdownStyles } from '@/components/writings/WritingArticleMarkdown';
 import {
-  CORPUS_REMARK_PLUGINS, escapeCurrencyDollars, promoteDisplayMath,
+  CORPUS_REMARK_PLUGINS, escapeCurrencyDollars, promoteDisplayMath, rehypeToc, TOC_COMPONENTS,
 } from '@standmeet/sdk';
 import { contentLang, LanguageSwitch } from '@/components/visitor/LanguageSwitch';
 import { expandBody } from '@/lib/corpus/media';
@@ -191,8 +191,8 @@ function Body({ bodyMD, assetURLs, lang }: { bodyMD: string; assetURLs: Record<s
             correctly on the other surface. */}
         <Markdown
           remarkPlugins={CORPUS_REMARK_PLUGINS}
-          rehypePlugins={[rehypeKatex]}
-          components={markdownComponents}
+          rehypePlugins={[rehypeToc, rehypeKatex]}
+          components={{ ...markdownComponents, ...TOC_COMPONENTS }}
         >
           {rendered}
         </Markdown>

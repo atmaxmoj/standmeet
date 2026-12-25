@@ -4,7 +4,7 @@
 // browser, an agent entry, a gate CTA, a nav to the owner's other pages) — so a page author
 // never hand-writes them. They all talk to the same-origin instance, so they share one client.
 
-import { createClient } from '@standmeet/sdk-core';
+import { createClient, withoutTocMark } from '@standmeet/sdk-core';
 
 import { chatBaseURL } from '../chat/api.js';
 
@@ -55,7 +55,7 @@ function isStructural(raw: string, stripped: string): boolean {
 // structural/metadata blocks, capped so an inline reveal stays a preview, not a wall.
 export function paragraphsOf(body: string, max: number): string[] {
   const out: string[] = [];
-  for (const block of body.split(/\n\s*\n/)) {
+  for (const block of withoutTocMark(body).split(/\n\s*\n/)) {
     const stripped = stripMarkdown(block.replace(/\n/g, ' ')).trim();
     if (stripped === '' || isStructural(block, stripped)) continue;
     out.push(stripped);

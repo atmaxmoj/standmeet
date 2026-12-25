@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 
+import { withoutTocMark } from '@standmeet/sdk-core';
+
 import { fetchInstance } from '@/lib/api/instance';
 import type { WritingView } from '@/lib/api/public';
 
@@ -52,7 +54,7 @@ export function describe(excerpt: string, bodyMD: string): string {
 // firstParagraph —— the first block that is prose: headings, images, quotes, fences, lists and
 // tables are skipped; links keep their text; emphasis and code marks go.
 function firstParagraph(md: string): string {
-  const prose = md.split(/\n\s*\n/).map((b) => b.trim())
+  const prose = withoutTocMark(md).split(/\n\s*\n/).map((b) => b.trim())
     .find((b) => b !== '' && !/^(#|!\[|>|```|~~~|[-*+] |\d+\. |\||<)/.test(b));
   return (prose ?? '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')

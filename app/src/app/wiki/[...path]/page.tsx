@@ -12,6 +12,8 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
+import { withoutTocMark } from '@standmeet/sdk-core';
+
 import { WikiReaderClient } from '@/components/visitor/WikiReaderClient';
 import { fetchInstance } from '@/lib/api/instance';
 import { fetchWikiContext, fetchWikiLanding } from '@/lib/api/public';
@@ -36,7 +38,7 @@ export async function generateMetadata(
   // nor anything about the note — the same sentence the page shows (RestrictedDoc).
   return wiki ? {
     title: wiki.title,
-    description: wiki.excerpt || wiki.body.slice(0, 160),
+    description: wiki.excerpt || withoutTocMark(wiki.body).trim().slice(0, 160),
     openGraph: { title: wiki.title, description: wiki.excerpt, type: 'article' },
   } : { title: t('lockedTitle', { kind: t('kindEntry') }) };
 }

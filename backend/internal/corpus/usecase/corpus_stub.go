@@ -127,10 +127,22 @@ func isProseLine(line string) bool {
 	}
 	// a line that is ONLY a wikilink / image / frontmatter fence isn't prose.
 	stripped := strings.TrimSpace(wikilinkTargetRe.ReplaceAllString(line, ""))
-	return stripped != "" && stripped != "---"
+	return !nonProseLineRe.MatchString(stripped)
+}
+
+// nonProseLineRe —— a whole line that is not prose: nothing, a frontmatter fence, a `[toc]`.
+var nonProseLineRe = regexp.MustCompile(`(?i)^(?:|---|\[toc\])$`)
+
+// isTocMark —— `[toc]` alone on a line asks for a table of contents (docs/design/toc.md); it is
+// never text a reader sees.
+func isTocMark(line string) bool {
+	return strings.EqualFold(strings.TrimSpace(line), "[toc]")
 }
 
 func cleanLead(line string) string {
+	if isTocMark(line) {
+		return ""
+	}
 	line = wikilinkTargetRe.ReplaceAllString(line, "$1") // [[X|a]] → X
 	line = inlineEmphasisRe.ReplaceAllString(line, "")
 	return strings.TrimSpace(line)

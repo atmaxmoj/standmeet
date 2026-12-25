@@ -8,7 +8,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 
-import type { OutputLandingView } from '@standmeet/sdk-core';
+import { withoutTocMark, type OutputLandingView } from '@standmeet/sdk-core';
 
 import { stampWith } from '@/lib/ui/format-time';
 
@@ -36,7 +36,7 @@ export async function generateMetadata(
   ]);
   return out ? {
     title: out.title,
-    description: out.excerpt || out.body.slice(0, 160),
+    description: out.excerpt || withoutTocMark(out.body).trim().slice(0, 160),
     openGraph: {
       title: out.title,
       description: out.excerpt,

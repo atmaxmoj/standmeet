@@ -42,6 +42,8 @@ export type { AdoptedSession, AdoptedDockButton, AdoptedToolSpec } from './grant
 export { parseAnswerText } from './answer-text.js';
 export type { AnswerSpan, AnswerParagraphs } from './answer-text.js';
 
+export { withoutTocMark } from './toc-mark.js';
+
 // CorpusWidget query language (subtree / sort / limit).
 export { parseCorpusQuery, applyCorpusQuery } from './corpus-query.js';
 export type { CorpusQuery } from './corpus-query.js';

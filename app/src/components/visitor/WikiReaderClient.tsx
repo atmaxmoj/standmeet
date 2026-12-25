@@ -323,7 +323,7 @@ function WikiBody(
   return (
     <div className="reading" data-testid="wiki-body">
       <CorpusContent classes={cssClasses}>
-        <ChatMarkdown source={rendered} variant="article" />
+        <ChatMarkdown source={rendered} variant="article" toc />
       </CorpusContent>
     </div>
   );

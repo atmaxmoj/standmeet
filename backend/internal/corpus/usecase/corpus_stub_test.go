@@ -84,6 +84,18 @@ func TestLeadLineCleanExcerpt(t *testing.T) {
 	}
 }
 
+// TestTocMarkIsNotText —— `[toc]` asks for a table of contents; no summary shows it.
+func TestTocMarkIsNotText(t *testing.T) {
+	t.Parallel()
+	const want = "The first sentence."
+	if lead := LeadLine("[toc]\n\n"+want, stubLeadCap); lead != want {
+		t.Fatalf("lead: %q", lead)
+	}
+	if snippet := SearchSnippet("> > [TOC]\n> > "+want, stubLeadCap); snippet != want {
+		t.Fatalf("snippet: %q", snippet)
+	}
+}
+
 // TestLeadTruncatesOnRuneBoundary —— a long CJK lead is cut without splitting a rune.
 func TestLeadTruncatesOnRuneBoundary(t *testing.T) {
 	t.Parallel()
