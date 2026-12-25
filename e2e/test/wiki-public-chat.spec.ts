@@ -12,7 +12,7 @@
 // public-inline path at all, so the first assertion (data-mode="inline") could never hold.
 
 import { test, expect } from '@/fixtures/test';
-import type { APIRequestContext, Playwright } from '@playwright/test';
+import type { APIRequestContext, Browser, Page, Playwright } from '@playwright/test';
 
 import { claim, createAPIToken, login as loginAPI } from '@/fixtures/admin';
 import { publishEntry, seedPublicWiki } from '@/fixtures/corpus';
@@ -96,6 +96,11 @@ test.describe('wiki reader · a codeless visitor chats on the public tier inline
       await request.dispose();
     });
 
+  // sijie.xyz, 2026-12-24: the browser still held a lapsed code session. The mount probe dropped it,
+  // but the rail had already read "coded" and kept it until a reload: no session, no own-key offer.
+  test('a lapsed session in the browser → the rail becomes the public one, with the own-key offer',
+    async ({ browser }) => { await lapsedSessionGetsTheOffer(browser, `/wiki/${slug}`); });
+
   test('no usable quota → the rail offers the visitor’s own key, not inline chat',
     async ({ browser }) => {
       test.setTimeout(60_000);
@@ -117,6 +122,31 @@ test.describe('wiki reader · a codeless visitor chats on the public tier inline
 });
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
+
+async function lapsedSessionGetsTheOffer(browser: Browser, path: string): Promise<void> {
+  const reader = await (await browser.newContext({ viewport: WIDE })).newPage();
+  await openWithLapsedSession(reader, path);
+  const rail = reader.getByTestId('reader-chat');
+  await expect(rail.getByTestId('chat-input-field')).toBeVisible({ timeout: 10_000 });
+  await expect(rail.getByTestId('agent-widget-byok-offer')).toBeVisible({ timeout: 10_000 });
+  await reader.context().close();
+}
+
+// openWithLapsedSession —— the page opened in a browser that still holds a dead session token; returns
+// once the mount probe has been told it is dead.
+async function openWithLapsedSession(page: Page, path: string): Promise<void> {
+  await page.addInitScript(() => {
+    // Once per tab: a browser does not bring a cleared session back.
+    if (sessionStorage.getItem('planted') === '1') return;
+    sessionStorage.setItem('planted', '1');
+    localStorage.setItem('standmeet:visitor-session', JSON.stringify({
+      session_token: 'lapsed-token-not-in-redis', conversation_id: 'lapsed', byoai: false,
+    }));
+  });
+  const probe = page.waitForResponse((r) => r.url().endsWith('/api/v1/session') && r.status() === 401);
+  await openReader(page, path);
+  await probe;
+}
 
 // discoverRootPath —— the entry's tree-derived path (by id) from the public wiki-tree root level.
 async function discoverRootPath(request: APIRequestContext, wikiID: string): Promise<string> {

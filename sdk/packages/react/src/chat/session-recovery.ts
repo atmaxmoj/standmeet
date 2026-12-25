@@ -25,10 +25,11 @@ import { peekStoredSession, useVisitorSessionStore } from './session-store.js';
 // clearVisitorSession —— clears both localStorage entries together: the
 // display identity (standmeet-session) + the chat auth credential
 // (standmeet:visitor-session). Avoids holding onto a dead token / stale
-// name.
+// name. The credential goes first: clearing the store tells its listeners
+// the session ended, and the agent reads the credential again right then.
 export function clearVisitorSession(): void {
-  useVisitorSessionStore.getState().clear();
   clearStoredSession();
+  useVisitorSessionStore.getState().clear();
 }
 
 // clearAndPreserveCode —— clears the dead session, but first rescues the

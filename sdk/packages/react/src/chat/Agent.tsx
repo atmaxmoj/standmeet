@@ -33,7 +33,7 @@ import { useChatController } from './chat-controller.js';
 import type { Dialog } from './dialog-stream.js';
 import { useDockButtonsStore } from './dock-buttons-store.js';
 import { usePinToBottom } from './pin-to-bottom.js';
-import { bindVisitorSessionSync } from './session-store.js';
+import { bindVisitorSessionSync, useVisitorSessionStore } from './session-store.js';
 import { loadStoredSession } from './stored-session.js';
 import type { SessionMode } from './use-chat.js';
 
@@ -95,6 +95,13 @@ function resolveThread(publicTier: boolean, override?: DocContext): PageThread {
   return { asker: resolveAsker(publicTier), docContext, persistKey: `agent:${window.location.pathname}${holder}` };
 }
 
+// withAskerNow —— the same conversation, with who is asking read again. A session that ends where only
+// the gate is left keeps the open conversation on screen: session-gone.ts moves that visitor on.
+function withAskerNow(cur: PageThread | null, publicTier: boolean): PageThread | null {
+  const asker = resolveAsker(publicTier);
+  return cur === null || cur.asker === asker || GATE_ASKERS.has(asker) ? cur : { ...cur, asker };
+}
+
 // docContextFromMeta —— the page's own doc context (og:title + standmeet-microsite slug), used when
 // the host didn't pass one in. Only a full triple (path + genre) counts; a title alone is not enough
 // to ground "this page" on a specific document.
@@ -118,6 +125,12 @@ export function Agent(props: AgentProps) {
     setThread(resolveThread(publicTier, docContext));
     return bindVisitorSessionSync();
   }, [publicTier, docContext]);
+  // The stored session can end or begin while the page is open (the mount probe drops a lapsed one):
+  // who is asking follows it. Read once at mount, a visitor whose code had lapsed stayed "coded" until
+  // a reload, with no session and no own-key offer (sijie.xyz, 2026-12-24).
+  useEffect(() => useVisitorSessionStore.subscribe(() => {
+    setThread((cur) => withAskerNow(cur, publicTier));
+  }), [publicTier]);
   return (
     <WidgetLang.Provider value={props.lang}>
       {thread === null || GATE_ASKERS.has(thread.asker)
@@ -314,7 +327,7 @@ function useOwnKeyOffer({ ci, coded, ownKey, setOwnKey, keyNeeded }: {
   useEffect(() => {
     setOfferable(byoaiOffered());
     setSaved(readBYOAIVaultMeta() !== null);
-  }, [ownKey]);
+  }, [ownKey, coded]);
   const lastCode = ci.chat.dialogs.at(-1)?.answer.errorCode ?? '';
   const keyLost = KEY_LOST_CODES.has(lastCode);
   // The saved key is gone (the engine already dropped it): stop saying "on your key" and ask for it
