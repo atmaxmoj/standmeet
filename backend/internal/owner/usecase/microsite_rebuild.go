@@ -12,8 +12,9 @@
 //   - The owner's work is not touched: drafts stay drafts, their builds go first, and rolling back
 //     still goes to their previous version.
 //
-// It runs at boot, which is the upgrade, and then hourly for the pages boot could not see: rolled
-// back to an old build, or restored from the trash. A run with nothing to do is one query.
+// It runs hourly, so an upgrade with a new shell is picked up within the hour (at boot if the last
+// run is older than that). The later runs find pages rolled back to an old build or restored from
+// the trash. A run with nothing to do is one query.
 
 package usecase
 
