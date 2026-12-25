@@ -81,6 +81,9 @@ test.describe('AgentWidget · conversation persists in localStorage at page gran
       const tag2 = await scriptMockReplyText(request, A2);
       await ask(reader, `second question ${tag2}`);
       await expect(widget.getByTestId('answer-body').last()).toContainText(A2, { timeout: 30_000 });
+      // The new answer goes under its own question. Both dialogs were 'd1', so it also replaced the
+      // restored one, on screen and in the saved copy (sijie.xyz, 2026-12-25).
+      await expect(widget.getByTestId('answer-body').first(), 'the old answer stays').toContainText(A1);
       const rec = await lastGatewayRequest(request, tag2, A1);
       expect(rec.found, 'the second turn hit the gateway').toBe(true);
       expect(rec.contains, 'the second turn carried the pre-reload answer as history').toBe(true);

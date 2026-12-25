@@ -14,7 +14,13 @@ const HISTORY = 'sm-chat-history:';
 const MAX_KEEP = 40;
 
 export function loadPersisted(key: string): { dialogs: Dialog[]; history: Message[] } {
-  return { dialogs: read<Dialog>(DIALOGS + key).map(resplit), history: read<Message>(HISTORY + key) };
+  return { dialogs: read<Dialog>(DIALOGS + key).map(resplit).map(renumber), history: read<Message>(HISTORY + key) };
+}
+
+// renumber —— a restored dialog gets an id of its own ('h', as in use-chat-restore). useChat counts
+// d1, d2… from the start on every page load, so a kept 'd1' took the next question's answer too.
+function renumber(d: Dialog, i: number): Dialog {
+  return { ...d, id: `h${i}` };
 }
 
 // resplit —— a stored answer is split again with today's rule. A thread kept by an SDK before
