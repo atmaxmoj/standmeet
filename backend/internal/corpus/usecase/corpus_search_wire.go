@@ -38,25 +38,27 @@ import "encoding/json"
 // ([[blocker-written-as-reason-ossifies]]).
 type searchResultWire struct {
 	// Field order follows govet fieldalignment: string before slice.
-	Note string `json:"note,omitempty"`
-	Hits []Row  `json:"hits"`
+	Note  string `json:"note,omitempty"`
+	Scope string `json:"scope"`
+	Hits  []Row  `json:"hits"`
 }
+
+// searchScope — whose notes were searched; on every result, hits or none. A visitor was told "I
+// never wrote a note on taste" while that note existed, unpublished (prod 2026-12-26). In a large
+// corpus a search is almost never empty, so emptySearchNote alone would not reach that turn.
+const searchScope = "Only the notes open to this reader were searched; the owner may have " +
+	"others, on this very subject. Whatever is missing here, the true sentence is \"the notes " +
+	"I share here don't have it\"."
 
 // emptySearchNote — the message shown on an empty result. Names corpus_grep
 // explicitly so the agent can act on it directly.
-//
-// The second half is the other reason a hand is empty: the reader's scope. A visitor was told "I
-// haven't written about taste" while that note existed, unpublished (prod 2026-12-26).
 const emptySearchNote = "No hits. This is a lexical index, so a miss can be tokenization " +
 	"(substrings inside a word, terms glued to punctuation, CJK bigrams) rather than absence — " +
 	"an empty result does NOT mean the corpus lacks the topic. If you still believe the material " +
-	"exists, use corpus_grep, which is literal and never-miss. Every corpus tool sees only the " +
-	"notes open to this reader; the owner may have others. So if you find nothing, the true " +
-	"sentence is \"the notes I share here don't cover it\", never \"I haven't written about it\" " +
-	"or \"my notes don't cover it\"."
+	"exists, use corpus_grep, which is literal and never-miss."
 
 func marshalSearchResult(metas []Meta) string {
-	out := searchResultWire{Hits: rowsOf(metas)}
+	out := searchResultWire{Scope: searchScope, Hits: rowsOf(metas)}
 	if len(out.Hits) == 0 {
 		out.Note = emptySearchNote
 	}

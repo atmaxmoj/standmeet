@@ -287,10 +287,9 @@ async function assertNarrowSearchExcludesDenied(request: APIRequestContext): Pro
     'corpus_search must not surface a path outside role.corpus_uris').not.toContain(NARROW_DENIED_PATH);
   expect(deniedRows.map((r) => r.title),
     'corpus_search must not surface the denied entry').not.toContain('Family secret');
-  // The note exists and this reader may not see it. Told only "no hits", the agent answered "I
-  // haven't written about that" (prod 2026-12-26), so the reply says whose notes were searched.
-  const note = (denied.body.result as { note?: string }).note ?? '';
-  expect(note, 'an empty search says it covered only what this reader may see')
+  // The note exists and this reader may not see it. Not told so, the agent answered "I never wrote
+  // about that" (prod 2026-12-26), so every reply says whose notes were searched, hits or none.
+  expect(searchScopeOf(denied.body.result), 'an empty search says whose notes it covered')
     .toContain('open to this reader');
 
   // sanity: the in-scope projects entry IS searchable (so the exclusion isn't "search returns nothing")
@@ -298,6 +297,8 @@ async function assertNarrowSearchExcludesDenied(request: APIRequestContext): Pro
   const allowedRows = searchHitsOf(allowed.body.result);
   expect(allowedRows.map((r) => r.path),
     'in-scope projects entry must still be searchable').toContain(NARROW_ALLOWED_PATH);
+  expect(searchScopeOf(allowed.body.result), 'a search with hits says it too')
+    .toContain('open to this reader');
 }
 
 async function assertBadTokenReturns401(request: APIRequestContext): Promise<void> {
@@ -319,6 +320,10 @@ async function assertNoCredsReturns401(
     { data: { query: 'x' } },
   );
   expect(res.status()).toBe(401);
+}
+
+function searchScopeOf(result: unknown): string {
+  return (result as { scope?: string } | undefined)?.scope ?? '';
 }
 
 // searchHitsOf -- the hits array inside a corpus_search reply.

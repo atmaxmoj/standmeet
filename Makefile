@@ -943,7 +943,7 @@ eval-have-you-thought: eval-creds
 	  EVAL_KEY=$$ANTHROPIC_API_KEY EVAL_MODEL=$${EVAL_MODEL:-claude-haiku-5-5} \
 	  EVAL_REF_KEY=$$ANTHROPIC_API_KEY EVAL_REF_ENDPOINT=https://api.anthropic.com/v1 \
 	  EVAL_REF_MODEL=claude-opus-5-6; \
-	  cd eval-harness && go test -run TestHaveYouThoughtLive -parallel 5 -count=1 -v -timeout 1800s ./...
+	  cd eval-harness && go test -run 'TestHaveYouThought(Vault)?Live' -parallel 5 -count=1 -v -timeout 1800s ./...
 
 # eval-answer-survival —— ONE conversation of twelve answerable questions, EVAL_ROUNDS
 # conversations: at which turn the first miss comes (a Kaplan–Meier table). **Needs a real LLM.**
