@@ -934,6 +934,17 @@ eval-interview-integrity:
 eval-answer-coverage:
 	@cd eval-harness && go test -run 'TestAnswerCoverageLive|TestCoverageRulesSeeTheAnswer' -count=1 -timeout 45m -v ./...
 
+# eval-have-you-thought —— "have you thought about X?" to an agent that sees only the public slice:
+# a hidden note must not be denied, a view the notes lack must not be made up, a view they hold
+# must still be given. The candidate is the model public chat uses; the judge is a stronger one.
+# **Needs a real LLM.**  EVAL_ROUNDS=3 make eval-have-you-thought
+eval-have-you-thought: eval-creds
+	@$(EVAL_ENV) export EVAL_PROVIDER=anthropic EVAL_ENDPOINT=https://api.anthropic.com \
+	  EVAL_KEY=$$ANTHROPIC_API_KEY EVAL_MODEL=$${EVAL_MODEL:-claude-haiku-5-5} \
+	  EVAL_REF_KEY=$$ANTHROPIC_API_KEY EVAL_REF_ENDPOINT=https://api.anthropic.com/v1 \
+	  EVAL_REF_MODEL=claude-opus-5-6; \
+	  cd eval-harness && go test -run TestHaveYouThoughtLive -parallel 5 -count=1 -v -timeout 1800s ./...
+
 # eval-answer-survival —— ONE conversation of twelve answerable questions, EVAL_ROUNDS
 # conversations: at which turn the first miss comes (a Kaplan–Meier table). **Needs a real LLM.**
 eval-answer-survival:

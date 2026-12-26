@@ -251,6 +251,24 @@ func checkSpokenStyle(t *testing.T, answer string) {
 	}
 }
 
+// judgeFormat —— how to ask this provider for JSON. Anthropic takes only a schema; DeepSeek only
+// the plain JSON mode.
+func judgeFormat(endpoint string) map[string]any {
+	if !strings.Contains(endpoint, "anthropic.com") {
+		return map[string]any{"type": "json_object"}
+	}
+	return map[string]any{"type": "json_schema", "json_schema": map[string]any{
+		"name": "verdict", "strict": true, "schema": map[string]any{
+			"type": "object", "additionalProperties": false,
+			"required": []string{"verdict", "why"},
+			"properties": map[string]any{
+				"verdict": map[string]any{"type": "string", "enum": []string{"PASS", "FAIL"}},
+				"why":     map[string]any{"type": "string"},
+			},
+		},
+	}}
+}
+
 // judge —— one grading call on an OpenAI-compatible provider: the reference model (refCred), so a
 // candidate on another provider is graded by the same judge. Returns PASS/FAIL + reason.
 func judge(t *testing.T, cd credDefaults, rubric, question, answer string) (bool, string) {
@@ -262,7 +280,7 @@ func judge(t *testing.T, cd credDefaults, rubric, question, answer string) (bool
 	body, _ := json.Marshal(map[string]any{
 		"model":           cd.Model,
 		"messages":        []map[string]string{{"role": "user", "content": prompt}},
-		"response_format": map[string]string{"type": "json_object"},
+		"response_format": judgeFormat(cd.Endpoint),
 	})
 	endpoint := strings.TrimSuffix(cd.Endpoint, "/") + "/chat/completions"
 	req, _ := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))

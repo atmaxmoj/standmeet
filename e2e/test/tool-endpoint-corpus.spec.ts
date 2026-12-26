@@ -287,6 +287,11 @@ async function assertNarrowSearchExcludesDenied(request: APIRequestContext): Pro
     'corpus_search must not surface a path outside role.corpus_uris').not.toContain(NARROW_DENIED_PATH);
   expect(deniedRows.map((r) => r.title),
     'corpus_search must not surface the denied entry').not.toContain('Family secret');
+  // The note exists and this reader may not see it. Told only "no hits", the agent answered "I
+  // haven't written about that" (prod 2026-12-26), so the reply says whose notes were searched.
+  const note = (denied.body.result as { note?: string }).note ?? '';
+  expect(note, 'an empty search says it covered only what this reader may see')
+    .toContain('open to this reader');
 
   // sanity: the in-scope projects entry IS searchable (so the exclusion isn't "search returns nothing")
   const allowed = await callTool(request, sess, 'corpus_search', { query: 'lucerna' });
