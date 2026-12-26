@@ -176,7 +176,7 @@ func roleProviders(
 	out := make([]entity.RoleProvider, 0, len(roles))
 	for i := range roles {
 		out = append(out, entity.RoleProvider{
-			Name: roles[i].Name, Codes: roles[i].Codes,
+			Name: roles[i].Name, Codes: roles[i].Codes, ChatPin: roles[i].ChatPin,
 			Provider: entity.ProviderModel{
 				Label: deref(roles[i].ProviderLabel), Model: deref(roles[i].ProviderModel),
 			},

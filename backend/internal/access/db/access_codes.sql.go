@@ -402,30 +402,9 @@ WHERE ac.code = $1 AND ac.status = 'active'
 `
 
 type GetAccessCodeWithPageRow struct {
-	ID                   pgtype.UUID
-	OwnerID              pgtype.UUID
-	Code                 string
-	Label                string
-	Purpose              string
-	Ghosts               []byte
-	ExpiresAt            pgtype.Timestamptz
-	Status               string
-	RevokedReason        string
-	MaxTurnsPerSession   *int32
-	MaxMembers           *int32
-	RequireGhostEvidence *bool
-	ProviderID           pgtype.UUID
-	Model                string
-	MicrositeID          pgtype.UUID
-	BundleID             pgtype.UUID
-	LimitPerPeriod       []byte
-	Slug                 string
-	CreatedAt            pgtype.Timestamptz
-	AssumedRoleID        pgtype.UUID
-	PromptID             pgtype.UUID
-	InlinePrompt         string
-	MicrositeSlug        string
-	Expired              bool
+	AccessCode    AccessCode
+	MicrositeSlug string
+	Expired       bool
 }
 
 // Same as GetAccessCode, plus the slug of **which page this code opens**.
@@ -437,28 +416,28 @@ func (q *Queries) GetAccessCodeWithPage(ctx context.Context, code string) (GetAc
 	row := q.db.QueryRow(ctx, getAccessCodeWithPage, code)
 	var i GetAccessCodeWithPageRow
 	err := row.Scan(
-		&i.ID,
-		&i.OwnerID,
-		&i.Code,
-		&i.Label,
-		&i.Purpose,
-		&i.Ghosts,
-		&i.ExpiresAt,
-		&i.Status,
-		&i.RevokedReason,
-		&i.MaxTurnsPerSession,
-		&i.MaxMembers,
-		&i.RequireGhostEvidence,
-		&i.ProviderID,
-		&i.Model,
-		&i.MicrositeID,
-		&i.BundleID,
-		&i.LimitPerPeriod,
-		&i.Slug,
-		&i.CreatedAt,
-		&i.AssumedRoleID,
-		&i.PromptID,
-		&i.InlinePrompt,
+		&i.AccessCode.ID,
+		&i.AccessCode.OwnerID,
+		&i.AccessCode.Code,
+		&i.AccessCode.Label,
+		&i.AccessCode.Purpose,
+		&i.AccessCode.Ghosts,
+		&i.AccessCode.ExpiresAt,
+		&i.AccessCode.Status,
+		&i.AccessCode.RevokedReason,
+		&i.AccessCode.MaxTurnsPerSession,
+		&i.AccessCode.MaxMembers,
+		&i.AccessCode.RequireGhostEvidence,
+		&i.AccessCode.ProviderID,
+		&i.AccessCode.Model,
+		&i.AccessCode.MicrositeID,
+		&i.AccessCode.BundleID,
+		&i.AccessCode.LimitPerPeriod,
+		&i.AccessCode.Slug,
+		&i.AccessCode.CreatedAt,
+		&i.AccessCode.AssumedRoleID,
+		&i.AccessCode.PromptID,
+		&i.AccessCode.InlinePrompt,
 		&i.MicrositeSlug,
 		&i.Expired,
 	)
@@ -659,31 +638,10 @@ type ListAccessCodesPageParams struct {
 }
 
 type ListAccessCodesPageRow struct {
-	ID                   pgtype.UUID
-	OwnerID              pgtype.UUID
-	Code                 string
-	Label                string
-	Purpose              string
-	Ghosts               []byte
-	ExpiresAt            pgtype.Timestamptz
-	Status               string
-	RevokedReason        string
-	MaxTurnsPerSession   *int32
-	MaxMembers           *int32
-	RequireGhostEvidence *bool
-	ProviderID           pgtype.UUID
-	Model                string
-	MicrositeID          pgtype.UUID
-	BundleID             pgtype.UUID
-	LimitPerPeriod       []byte
-	Slug                 string
-	CreatedAt            pgtype.Timestamptz
-	AssumedRoleID        pgtype.UUID
-	PromptID             pgtype.UUID
-	InlinePrompt         string
-	MicrositeSlug        string
-	RoleName             string
-	FollowsPage          bool
+	AccessCode    AccessCode
+	MicrositeSlug string
+	RoleName      string
+	FollowsPage   bool
 }
 
 // One page of the owner's codes, newest first, plus **which page this code opens**. The
@@ -713,28 +671,28 @@ func (q *Queries) ListAccessCodesPage(ctx context.Context, arg ListAccessCodesPa
 	for rows.Next() {
 		var i ListAccessCodesPageRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.OwnerID,
-			&i.Code,
-			&i.Label,
-			&i.Purpose,
-			&i.Ghosts,
-			&i.ExpiresAt,
-			&i.Status,
-			&i.RevokedReason,
-			&i.MaxTurnsPerSession,
-			&i.MaxMembers,
-			&i.RequireGhostEvidence,
-			&i.ProviderID,
-			&i.Model,
-			&i.MicrositeID,
-			&i.BundleID,
-			&i.LimitPerPeriod,
-			&i.Slug,
-			&i.CreatedAt,
-			&i.AssumedRoleID,
-			&i.PromptID,
-			&i.InlinePrompt,
+			&i.AccessCode.ID,
+			&i.AccessCode.OwnerID,
+			&i.AccessCode.Code,
+			&i.AccessCode.Label,
+			&i.AccessCode.Purpose,
+			&i.AccessCode.Ghosts,
+			&i.AccessCode.ExpiresAt,
+			&i.AccessCode.Status,
+			&i.AccessCode.RevokedReason,
+			&i.AccessCode.MaxTurnsPerSession,
+			&i.AccessCode.MaxMembers,
+			&i.AccessCode.RequireGhostEvidence,
+			&i.AccessCode.ProviderID,
+			&i.AccessCode.Model,
+			&i.AccessCode.MicrositeID,
+			&i.AccessCode.BundleID,
+			&i.AccessCode.LimitPerPeriod,
+			&i.AccessCode.Slug,
+			&i.AccessCode.CreatedAt,
+			&i.AccessCode.AssumedRoleID,
+			&i.AccessCode.PromptID,
+			&i.AccessCode.InlinePrompt,
 			&i.MicrositeSlug,
 			&i.RoleName,
 			&i.FollowsPage,

@@ -59,15 +59,7 @@ func (r *CodeRepo) GetByCode(ctx context.Context, code string) (entity.Code, err
 	// SQL layer means this visitor path doesn't have to cross domains.
 	row, err := q.GetAccessCodeWithPage(ctx, code)
 	if err == nil {
-		c := CodeFromRow(&db.AccessCode{
-			ID: row.ID, OwnerID: row.OwnerID, Code: row.Code, Slug: row.Slug, Label: row.Label,
-			Purpose: row.Purpose, Ghosts: row.Ghosts, ExpiresAt: row.ExpiresAt,
-			Status: row.Status, MaxTurnsPerSession: row.MaxTurnsPerSession,
-			MaxMembers: row.MaxMembers, RequireGhostEvidence: row.RequireGhostEvidence,
-			ProviderID: row.ProviderID, CreatedAt: row.CreatedAt, RevokedReason: row.RevokedReason,
-			AssumedRoleID: row.AssumedRoleID, PromptID: row.PromptID,
-			InlinePrompt: row.InlinePrompt, MicrositeID: row.MicrositeID,
-		})
+		c := CodeFromRow(&row.AccessCode)
 		c.MicrositeSlug, c.Expired = row.MicrositeSlug, row.Expired
 		if c.Expired {
 			return entity.Code{}, entity.ErrCodeExpired
@@ -158,15 +150,7 @@ func (r *CodeRepo) CountByState(ctx context.Context, ownerID string) (CodeCounts
 }
 
 func codeFromListRow(row *db.ListAccessCodesPageRow) entity.Code {
-	c := CodeFromRow(&db.AccessCode{
-		ID: row.ID, OwnerID: row.OwnerID, Code: row.Code, Slug: row.Slug, Label: row.Label,
-		Purpose: row.Purpose, Ghosts: row.Ghosts, ExpiresAt: row.ExpiresAt,
-		Status: row.Status, MaxTurnsPerSession: row.MaxTurnsPerSession,
-		MaxMembers: row.MaxMembers, RequireGhostEvidence: row.RequireGhostEvidence,
-		ProviderID: row.ProviderID, CreatedAt: row.CreatedAt, RevokedReason: row.RevokedReason,
-		AssumedRoleID: row.AssumedRoleID, PromptID: row.PromptID,
-		InlinePrompt: row.InlinePrompt, MicrositeID: row.MicrositeID,
-	})
+	c := CodeFromRow(&row.AccessCode)
 	c.MicrositeSlug = row.MicrositeSlug
 	c.RoleName = row.RoleName
 	c.FollowsPage = row.FollowsPage

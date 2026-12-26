@@ -24,23 +24,29 @@ SELECT label, model FROM owner_providers WHERE owner_id = $1 AND is_default;
 
 -- name: RoleProviderModels :many
 -- Each role and the provider it names (NULL label = none: it falls to the default), with how many
--- live codes assume it.
+-- live codes assume it. chat_pin: the model pinned for visitor chat on this role, else for all.
 SELECT r.name,
        p.label AS provider_label,
        p.model AS provider_model,
        (SELECT count(*) FROM access_codes c
-        WHERE c.assumed_role_id = r.id AND c.status = 'active')::bigint AS codes
+        WHERE c.assumed_role_id = r.id AND c.status = 'active')::bigint AS codes,
+       COALESCE((SELECT f.model FROM owner_feature_models f
+        WHERE f.owner_id = r.owner_id AND f.feature = 'chat' AND f.role_id IN (r.id::text, '')
+        ORDER BY f.role_id DESC LIMIT 1), '')::text AS chat_pin
 FROM roles r
 LEFT JOIN owner_providers p ON p.id = r.provider_id
 WHERE r.owner_id = $1
 ORDER BY r.name;
 
 -- name: CodeProviderModels :many
--- Live codes that name their own provider (a code outranks its role).
-SELECT c.code, p.label AS provider_label, p.model AS provider_model
+-- Live codes that name their own provider or model (a code outranks its role).
+SELECT c.code, p.label AS provider_label,
+       COALESCE(NULLIF(c.model, ''), p.model)::text AS provider_model
 FROM access_codes c
-JOIN owner_providers p ON p.id = c.provider_id
-WHERE c.owner_id = $1 AND c.status = 'active'
+JOIN roles r ON r.id = c.assumed_role_id
+JOIN owner_providers p ON p.id = COALESCE(c.provider_id, r.provider_id,
+    (SELECT d.id FROM owner_providers d WHERE d.owner_id = c.owner_id AND d.is_default))
+WHERE c.owner_id = $1 AND c.status = 'active' AND (c.provider_id IS NOT NULL OR c.model <> '')
 ORDER BY c.code;
 
 -- name: SummarizeInferenceUsage7Day :many

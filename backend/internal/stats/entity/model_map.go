@@ -11,10 +11,11 @@ type ProviderModel struct {
 type RoleProvider struct {
 	Provider ProviderModel
 	Name     string
+	ChatPin  string // the model pinned for this role's chat; empty = the provider's own
 	Codes    int64
 }
 
-// CodeProvider —— a live code that names its own provider.
+// CodeProvider —— a live code that names its own provider or model.
 type CodeProvider struct {
 	Provider ProviderModel
 	Code     string

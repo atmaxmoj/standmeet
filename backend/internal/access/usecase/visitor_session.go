@@ -76,6 +76,9 @@ type VisitorSessionData struct {
 	// (If the provider it points to is later deleted → falls back to default on
 	// lookup, that's the provider book's own rule.)
 	ProviderID string `json:"provider_id,omitempty"`
+	// Model — a model pinned over that provider's own (the code's, or the owner's 'chat' pin),
+	// frozen with it. Empty = the provider's model. Ignored for byoai.
+	Model string `json:"model,omitempty"`
 	// Visitor — the visitor's self-declared identity (name + optional email).
 	// Carried on the session (a visitor's identity), not on the chat. booker
 	// falls back to Email as visitor_email.

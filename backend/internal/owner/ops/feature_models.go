@@ -22,8 +22,10 @@ func featureModelOps(d ProvidersDeps) []fp.Op {
 				"provider's own model while reusing its key — one key serves haiku for " +
 				"visitor chat and sonnet for the 'screen_assistant' (interview cue) feature, " +
 				"no duplicate provider. Omit role_id for the feature's instance-wide model; " +
-				"pass a role id to override that feature for one role. Resolution: " +
-				"code.model > role×feature > feature global > provider.model.",
+				"pass a role id to override that feature for one role ('chat' on the public " +
+				"role = visitors without a code). Resolution: code.model > role×feature > " +
+				"feature global > provider.model; a code with its own provider skips chat pins. " +
+				"New chat sessions only.",
 			InputSchema: featureModelSetSchema,
 			Kind:        fp.Action,
 			Reach:       fp.OwnerAction(),
@@ -54,7 +56,8 @@ var (
 	featureModelSetSchema = json.RawMessage(`{
 		"type":"object",
 		"properties":{
-			"feature":{"type":"string","description":"Feature name, e.g. 'screen_assistant'."},
+			"feature":{"type":"string",
+				"description":"'chat' (visitor chat) or 'screen_assistant' (interview cue)."},
 			"model":{"type":"string","description":"Model id, e.g. 'claude-sonnet-5-6'."},
 			"role_id":{"type":"string","description":"Optional: override this feature for a role."}
 		},

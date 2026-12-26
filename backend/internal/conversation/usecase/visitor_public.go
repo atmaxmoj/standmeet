@@ -93,7 +93,7 @@ func finalizePublicSession(
 	// provider → freeze the owner's default one, don't freeze empty string: an empty
 	// string would make this anonymous session's spending on the default key invisible
 	// to gas accounting/gates (pentest 2026-09-01).
-	providerID, perr := resolveSessionProviderID(ctx, deps, o.ID, snapshot.ProviderID())
+	target, perr := publicRunsOn(ctx, deps, o.ID, &snapshot)
 	if perr != nil {
 		return IssueCodeSessionResult{}, perr
 	}
@@ -103,7 +103,8 @@ func finalizePublicSession(
 		ConversationID: chat.ID,
 		Visitor:        access.VisitorProfile{Name: in.VisitorName, Email: in.VisitorEmail},
 		RoleSnapshot:   &snapshot,
-		ProviderID:     providerID,
+		ProviderID:     target.providerID,
+		Model:          target.model,
 		GasMetered:     snapshot.GasMetered(),
 	})
 	if err != nil {

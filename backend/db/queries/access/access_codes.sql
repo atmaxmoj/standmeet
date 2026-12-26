@@ -66,7 +66,7 @@ SELECT * FROM access_codes WHERE code = $1 AND status = 'active';
 -- when a visitor arrives with a code), and the slug lives on the pages table -- fetching it via a
 -- join at the SQL layer means the visitor path need not cross domains to ask the owner domain.
 -- Empty string = not bound, opens the default visitor conversation.
-SELECT ac.*, COALESCE(cp.slug, '')::text AS microsite_slug,
+SELECT sqlc.embed(ac), COALESCE(cp.slug, '')::text AS microsite_slug,
   access_code_expired(ac.expires_at, ac.microsite_id)::boolean AS expired
 FROM access_codes ac
 LEFT JOIN microsites cp ON cp.id = ac.microsite_id AND cp.status != 'deleted'
@@ -106,7 +106,7 @@ SELECT * FROM access_codes WHERE owner_id = $1 ORDER BY created_at DESC;
 -- state: empty or 'all' = every code; 'active' / 'revoked' / 'expired' as CountAccessCodesByState
 -- defines them. q: case-insensitive substring of code or label. Both apply before the LIMIT
 -- (docs/design/paging.md).
-SELECT ac.*, COALESCE(cp.slug, '')::text AS microsite_slug,
+SELECT sqlc.embed(ac), COALESCE(cp.slug, '')::text AS microsite_slug,
   COALESCE(ro.name, '')::text AS role_name,
   access_code_follows_page(ac.microsite_id)::boolean AS follows_page
 FROM access_codes ac

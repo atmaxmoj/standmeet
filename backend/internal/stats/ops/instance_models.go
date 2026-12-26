@@ -1,6 +1,7 @@
 // instance_models.go —— instance.models: which provider and model each feature runs on, and why.
 // The resolution order is the session's (visitor_deps.go resolveSessionProviderID): byoai > code >
-// role > default. Plugins' host generation always runs on the default.
+// role > default; a 'chat' model pin replaces the provider's model (visitor_model.go). Plugins'
+// host generation always runs on the default.
 
 package ops
 
@@ -36,8 +37,9 @@ func modelsOp(usage *repo.InferenceUsageRepo) fp.Op {
 		ID: "instance.models",
 		Description: "Which provider and model each feature runs on, and why: the default " +
 			"provider; per role 'chat:<role>' (via role = it names a provider, via default = " +
-			"it falls to the default; codes = live codes on it); 'code:<code>' for a code that " +
-			"names its own provider (a code outranks its role); 'blocks' (plugins run on the " +
+			"it falls to the default, via pin = features.set_model 'chat' pins its model; " +
+			"codes = live codes on it); 'code:<code>' for a code that names its own provider " +
+			"or model (a code outranks its role); 'blocks' (plugins run on the " +
 			"default); 'byoai' (the visitor's own key).",
 		InputSchema: noArgs,
 		Kind:        fp.Read,
@@ -65,6 +67,9 @@ func features(m *entity.ModelMap) []featureModelOut {
 		codes := m.Roles[i].Codes
 		f := onProvider("chat:"+m.Roles[i].Name, "role", m.Roles[i].Provider, m.Default)
 		f.Codes = &codes
+		if pin := m.Roles[i].ChatPin; pin != "" {
+			f.Via, f.Model = "pin", pin
+		}
 		out = append(out, f)
 	}
 	for i := range m.Codes {

@@ -264,7 +264,8 @@ func newVisitorSessionDeps(d *deps.Runtime) conversation.VisitorSessionDeps {
 	return conversation.VisitorSessionDeps{
 		Codes: d.CodeRepo, Chats: d.ChatRepo,
 		Owners: d.OwnerRepo, Skills: d.SkillRepo,
-		Roles: d.RoleRepo, Prompts: d.PromptRepo,
+		FeatureModels: d.OwnerRepo,
+		Roles:         d.RoleRepo, Prompts: d.PromptRepo,
 		Sessions:    d.VisitorStore,
 		Wiki:        d.WikiRepo,
 		Writing:     d.WritingRepo,

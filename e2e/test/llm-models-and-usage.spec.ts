@@ -9,6 +9,9 @@
 // Contract:
 //   - instance.models: the default provider, and per feature the provider/model it resolves to and
 //     why (via: code > role > default; blocks → default; byoai → the visitor's own key).
+//   - features.set_model 'chat' pins the MODEL of visitor chat on the same key, for one role or for
+//     all (owner, 2026-12-25: a visitor with a code on sonnet, one without on haiku). The order:
+//     code.model > a code's own provider > role's chat pin > global chat pin > provider.model.
 //   - instance.inference_usage.by_feature: 7-day totals per feature × model. A visitor turn is
 //     `chat:<role>` and carries every call the turn made (the ghost policy call too); a plugin's
 //     host generation is `block:<plugin>`.
@@ -23,7 +26,7 @@ import { findSetupToken, resetInstance } from '@/fixtures/instance';
 import { callTool, initMCP } from '@/fixtures/mcp';
 import { scriptMockGhost, scriptMockReplyText } from '@/fixtures/mock-llm-script';
 import { createProvider, listProviders, type ProviderView } from '@/fixtures/providers';
-import { createRole } from '@/fixtures/roles';
+import { createRole, getRoleByName } from '@/fixtures/roles';
 import { issueSession, type VisitorSession } from '@/fixtures/visitor';
 
 const BACKEND = process.env['BACKEND_URL'] ?? 'http://localhost:8000';
@@ -47,7 +50,7 @@ let sid = '';
 let dflt: ProviderView;
 let second: ProviderView;
 
-const tool = <T>(name: string): Promise<T> => callTool<T>(request, token, sid, name, {});
+const tool = <T>(name: string, args = {}): Promise<T> => callTool<T>(request, token, sid, name, args);
 const feature = (m: Models, name: string): Feature | undefined => m.features.find((f) => f.feature === name);
 const spent = async (name: string): Promise<FeatureUsage | undefined> =>
   (await tool<{ by_feature?: FeatureUsage[] }>('instance.inference_usage')).by_feature
@@ -136,4 +139,45 @@ test('by_feature: a plugin\'s host generation is billed to the plugin', async ()
   const block = rows.find((f) => f.feature.startsWith('block:'));
   expect(block, `a block row (${JSON.stringify(rows)})`).toBeTruthy();
   expect(block!.model, 'on the default provider').toBe(dflt.model);
+});
+
+// chatModel —— the model a fresh visitor's turn is billed to, among those `feature` had no row for.
+async function chatModel(name: string, code?: string): Promise<string[]> {
+  const models = async (): Promise<Map<string, number>> => new Map(
+    ((await tool<{ by_feature?: FeatureUsage[] }>('instance.inference_usage')).by_feature ?? [])
+      .filter((f) => f.feature === name).map((f) => [f.model, f.calls]));
+  const before = await models();
+  const sess = await issueSession(request, {
+    handle: OWNER.handle, visitor_name: 'M', ...(code === undefined ? { mode: 'public' } : { code }),
+  });
+  await turn(sess, `hello${await scriptMockReplyText(request, 'Hi.')}`);
+  return [...await models()].filter(([m, n]) => n > (before.get(m) ?? 0)).map(([m]) => m);
+}
+
+test('a chat pin on the public role: no code → the pinned model, a code → the provider\'s own', async () => {
+  const pub = await getRoleByName(request, 'public');
+  await tool('features.set_model', { feature: 'chat', role_id: pub.id, model: 'mock-model-small' });
+  expect(await chatModel('chat:public'), 'no code').toEqual(['mock-model-small']);
+  expect(await chatModel('chat:steer-role', 'MOD-STEER'), 'with a code').toEqual([dflt.model]);
+  const m = await tool<Models>('instance.models');
+  expect(feature(m, 'chat:public'), 'the report says so').toMatchObject(
+    { via: 'pin', provider_label: dflt.label, model: 'mock-model-small' });
+  expect(feature(m, 'chat:steer-role')).toMatchObject({ via: 'default', model: dflt.model });
+});
+
+test('a global chat pin: the role\'s own pin, a code\'s provider and a code\'s model outrank it', async () => {
+  await tool('features.set_model', { feature: 'chat', model: 'mock-model-all' });
+  expect(await chatModel('chat:steer-role', 'MOD-STEER'), 'no nearer choice').toEqual(['mock-model-all']);
+  expect(await chatModel('chat:public'), 'the role\'s own pin').toEqual(['mock-model-small']);
+  expect(await chatModel('chat:steer-role', 'MOD-OWN'), 'the code\'s own provider').toEqual(['mock-model-second']);
+
+  const id = (await tool<{ items: { id: string; code: string }[] }>('codes.list')).items
+    .find((c) => c.code === 'MOD-STEER')!.id;
+  await tool('codes.set_model', { code_id: id, model: 'mock-model-code' });
+  expect(await chatModel('chat:steer-role', 'MOD-STEER'), 'the code\'s own model').toEqual(['mock-model-code']);
+  expect(feature(await tool<Models>('instance.models'), 'code:MOD-STEER'), 'reported').toMatchObject(
+    { via: 'code', provider_label: dflt.label, model: 'mock-model-code' });
+
+  await tool('features.clear_model', { feature: 'chat' });
+  expect(await chatModel('chat:plain-role', 'MOD-PLAIN'), 'cleared').toEqual(['mock-model-second']);
 });

@@ -54,6 +54,8 @@ type VisitorSessionDeps struct {
 	// one (see providerDefaulter). Nil = doesn't resolve (an older facade hasn't wired
 	// it), falls back to today's behavior: provider_id stays empty.
 	ProviderDefault providerDefaulter
+	// FeatureModels —— the owner's model pins (visitor_model.go). Nil = none: the provider's model.
+	FeatureModels featureModels
 	// CorpusRefs —— asks "does this evidence_ref resolve to a real note" when freezing
 	// waypoints (F-A-26). Nil = no feasibility filtering (see feasibleWaypoints).
 	CorpusRefs CorpusRefResolver
@@ -127,7 +129,8 @@ func resolveCodeSessionData(
 		return nil, perr
 	}
 	sd.ProviderID = providerID
-	return sd, nil
+	sd.Model, perr = codeChatModel(ctx, deps, code, snapshot.RoleID())
+	return sd, perr
 }
 
 // RoleBlockConfigReader —— reads each block's own config, keyed by role: **block

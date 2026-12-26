@@ -281,6 +281,7 @@ func resolveAgentTurnCred(
 		// which entry in the book this turn uses — decided and frozen in at session-issue
 		// time by "code > role > default".
 		ProviderID: auth.Data.ProviderID,
+		Model:      auth.Data.Model,
 	})
 }
 
