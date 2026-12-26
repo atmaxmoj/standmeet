@@ -17,6 +17,7 @@ import { publishEntry, seedPublicWiki } from '@/fixtures/corpus';
 import { resetInstance, findSetupToken } from '@/fixtures/instance';
 import { initMCP, callTool } from '@/fixtures/mcp';
 import { openReader } from '@/fixtures/navigate';
+import { openInteractiveVisitor } from '@/fixtures/visitor-browser';
 
 const OWNER = {
   email: 'shell@example.com', password: 'correct-horse-battery-staple',
@@ -56,7 +57,35 @@ test.describe('reading surfaces share the wiki shell', () => {
       await page.context().close();
     });
   }
+
+  // Owner, 2026-12-25: selecting text on a wide screen sent the essay down half a screen a move. The
+  // scroller's bottom padding counted the rail's whole height as a bar that covers the text.
+  for (const viewport of [WIDE, { width: 1280, height: 900 }]) {
+    test(`selecting text leaves the essay where it is (${viewport.width}px)`, async ({ playwright }) => {
+      const visitor = await openInteractiveVisitor(playwright);
+      const page = await visitor.visit(`/writings/${ESSAY}`);
+      await page.setViewportSize(viewport);
+      await expect(page.getByTestId('consent-banner'), 'not answered yet').toBeVisible();
+      await expectSelectionStaysPut(page);
+      await visitor.dispose();
+    });
+  }
 });
+
+// expectSelectionStaysPut —— drag over two paragraphs in the middle of the screen, as a hand does.
+async function expectSelectionStaysPut(page: Page): Promise<void> {
+  const scroller = page.getByTestId('wiki-scroll');
+  const from = page.getByText('Paragraph 20 of the essay', { exact: false });
+  await from.evaluate((p) => { p.scrollIntoView({ block: 'center' }); });
+  const before = await scroller.evaluate((el) => el.scrollTop);
+  const box = (await from.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 60, { steps: 10 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => String(getSelection())), 'text is selected').toContain('of the essay');
+  expect(await scroller.evaluate((el) => el.scrollTop), 'the essay did not move').toBe(before);
+}
 
 // expectRightRail —— one chat box, standing in the right margin from near the top of the reading area
 // to the bottom of the window (the wiki's rail), not a bar under the body.
@@ -84,7 +113,8 @@ async function seed(playwright: Playwright): Promise<string> {
   await publishEntry(request, token, sid, { genre: 'wiki', id: wikiID, excerpt: 'shell.' });
   await callTool(request, token, sid, 'writing_create', {
     slug: ESSAY, title: 'One Shell Essay', excerpt: 'An essay in the shared shell.',
-    body_md: 'This essay is read in the same shell as a note.', tags: ['shell'], publish: true,
+    body_md: Array.from({ length: 60 }, (_, i) => `Paragraph ${i + 1} of the essay, read in the same shell as a note.`).join('\n\n'),
+    tags: ['shell'], publish: true,
   });
   await seedOutput(request, token, sid);
   const path = await wikiRootPath(request, wikiID);

@@ -40,9 +40,12 @@ html:has(.sm-consent-docked) { scroll-padding-bottom: calc(var(--sm-consent-h, 0
 html:has(.smc-composer):has(.sm-consent-docked) {
   scroll-padding-bottom: calc(160px + var(--sm-consent-h, 0px));
 }
-/* /wiki scrolls its own <main>, not the page, so the scroller needs the same padding. */
-html:has(.sm-consent-docked) .sm-wiki-scroll {
-  scroll-padding-bottom: calc(var(--sm-consent-h, 0px) + var(--sm-dock-h, 0px));
+/* A reading page scrolls its own <main>, not the page. What covers it is the chat bar, below 1700px;
+   the consent sheet takes its own room under it. From 1700px the chat is a rail beside the text and
+   covers nothing: padding by the rail's height told the browser the whole screen was covered, so
+   every move of a text selection scrolled the essay (owner, 2026-12-25). */
+@media (max-width: 1699px) {
+  .sm-wiki-scroll { scroll-padding-bottom: var(--sm-dock-h, 0px); }
 }
 
 .sm-visitor-name-form { flex-wrap: wrap; row-gap: 12px; }
