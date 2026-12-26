@@ -26,6 +26,7 @@ import type { DocContext } from '@standmeet/agent-core';
 import { useChatT, useT, WidgetLang } from '../i18n.js';
 import { gateHref } from '../widgets/client.js';
 import { ByokPanel } from '../widgets/ByokPanel.js';
+import { AskSelection } from './AskSelection.js';
 import { ChatTranscript, ChatProgress, KEY_LOST_CODES } from './ChatTranscript.js';
 import { Composer } from './Composer.js';
 import { DockPanel } from './FloatingChatDock.js';
@@ -58,6 +59,11 @@ export interface AgentProps {
   // compact —— the host pins this inline agent in a small fixed box (the app reader's bottom bar):
   // the own-key panel starts closed there, as in the dock and the rail, so it never covers the page.
   readonly compact?: boolean;
+  // quoteFrom —— the selector of the text beside this chat that a reader can select and ask about
+  // (docs/design/ask-selection.md). Absent = no such button. The inline layout only.
+  readonly quoteFrom?: string;
+  // ownerName —— the name on that button ("Ask Nora").
+  readonly ownerName?: string;
 }
 
 // TIER_SPENT_CODES —— the owner's tier couldn't serve this turn, so offer the visitor their own
@@ -190,7 +196,7 @@ function Examples({ examples, onAsk }: { examples?: readonly string[]; onAsk: (q
 
 // Conversation —— everyone who can ask. The tier the turns run on: the code's (coded), or for a
 // codeless visitor the owner's public tier until they bring their own key.
-function Conversation({ thread, layout = 'inline', placeholder, examples, compact = false }: AgentProps & { thread: PageThread }) {
+function Conversation({ thread, layout = 'inline', placeholder, examples, compact = false, quoteFrom, ownerName }: AgentProps & { thread: PageThread }) {
   const { asker, docContext, persistKey } = thread;
   const coded = asker === 'coded' || asker === 'coded-byoai';
   const [ownKey, setOwnKey] = useState(false);
@@ -212,6 +218,9 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
   // hook moves only what overflows, so both run and the other one has nothing to do.
   const transcriptRef = usePinToBottom<HTMLDivElement>(ci.chat.dialogs);
   const inlineRef = useFollowOnPage<HTMLElement>(ci.chat.dialogs);
+  // The quote is about the page it was taken from: another page starts without one.
+  const [quote, setQuote] = useState('');
+  useEffect(() => { setQuote(''); }, [persistKey]);
   const body = (
     <>
       <OwnKeyControls keys={keys} startOpen={layout === 'inline' && !compact} />
@@ -236,6 +245,7 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
       ghost={ci.ghost} onAcceptGhost={ci.onAcceptGhost}
       handle="" placeholder={placeholder}
       showStarters={ci.chat.dialogs.length === 0} starters={examples ?? []}
+      quote={quote} setQuote={setQuote}
       transcribe={ci.chat.transcribe} corner={<OwnKeyOfferButton keys={keys} />}
     />
   );
@@ -250,7 +260,18 @@ function Conversation({ thread, layout = 'inline', placeholder, examples, compac
     );
   }
   if (layout === 'rail') return <Rail surface={surface} body={body} composer={composer} dialogs={ci.chat.dialogs} headId={railHeadId} />;
-  return <section ref={inlineRef} {...surface} data-testid="agent-widget" className="smc-agent is-inline">{body}{composer}</section>;
+  // Offered only where a question can be sent.
+  const askable = quoteFrom !== undefined && composer !== null && !ci.exhausted;
+  const takeQuote = (text: string): void => {
+    setQuote(text);
+    inlineRef.current?.querySelector<HTMLElement>('.smc-composer-input')?.focus({ preventScroll: true });
+  };
+  return (
+    <section ref={inlineRef} {...surface} data-testid="agent-widget" className="smc-agent is-inline">
+      {body}{composer}
+      {askable && <AskSelection from={quoteFrom} ownerName={ownerName} chat={inlineRef} onQuote={takeQuote} />}
+    </section>
+  );
 }
 
 // Rail —— fixed beside the page. Rendered into <body> so no transformed ancestor of the author's

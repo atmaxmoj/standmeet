@@ -47,6 +47,21 @@ function AttachmentChip({ a, onRemove }: { a: Attachment; onRemove: (id: string)
   );
 }
 
+// QuoteChip —— the words of the page the next question is about, above the input until it is sent.
+export function QuoteChip({ quote, onRemove }: { quote: string; onRemove: () => void }) {
+  const t = useChatT('attachments');
+  return quote === '' ? null : (
+    <div className="smc-quote-chip" data-testid="composer-quote">
+      <blockquote className="smc-quote">{quote}</blockquote>
+      <button
+        type="button" onClick={(e) => { focusAfterRemove(e.currentTarget); onRemove(); }}
+        aria-label={t('removeQuote')} className="smc-attachment-remove smc-g-close"
+      >
+      </button>
+    </div>
+  );
+}
+
 // focusAfterRemove —— before the chip leaves, focus moves to the next chip's ✕ (else the previous
 // one's), else to the composer field, so it never drops to <body>. Both survive the re-render.
 function focusAfterRemove(button: HTMLElement): void {
@@ -61,9 +76,10 @@ function focusAfterRemove(button: HTMLElement): void {
 // "question + collapsible pasted block", symmetric with the composer's
 // chip, to avoid a wall of text.
 export function VisitorQuestion({ q }: { q: string }) {
-  const { text, pastes } = splitComposedMessage(q);
+  const { quote, text, pastes } = splitComposedMessage(q);
   return (
     <div className="smc-question" data-testid="visitor-question">
+      {quote !== '' && <blockquote className="smc-quote">{quote}</blockquote>}
       {text !== '' && (
         <p className="smc-question-text">
           {text}

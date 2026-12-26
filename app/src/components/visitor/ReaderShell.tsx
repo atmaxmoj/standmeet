@@ -22,6 +22,7 @@ import { ConsentBanner } from '@/components/monitor/ConsentBanner';
 import { SiteTopBar, type Section } from '@/components/page/SiteTopBar';
 import { ReaderChat } from '@/components/visitor/ReaderChat';
 import { ReaderScrollKeeper } from '@/components/visitor/ReaderScrollKeeper';
+import { ownerFirstName } from '@/components/visitor/owner-name';
 import { SessionStrip } from '@/components/visitor/SessionStrip';
 import { fetchInstance } from '@/lib/api/instance';
 
@@ -59,7 +60,7 @@ export async function ReaderShell({ section, tree, children }: {
         {/* Right rail "ask the AI," symmetric with the tree on the left (ReaderChat: wide → this rail;
             narrow → a bar pinned to the bottom). Mounted here so the conversation survives moving
             between articles. */}
-        <ReaderChat />
+        <ReaderChat ownerName={ownerFirstName(instance.name, instance.handle)} />
       </div>
       {/* Consent last: window-wide at the bottom, stacked above the narrow chat bar. */}
       <ConsentBanner />

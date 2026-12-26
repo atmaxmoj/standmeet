@@ -47,14 +47,18 @@ import styles from '@/components/visitor/ReaderChat.module.css';
 
 type DocCtx = { title: string; path: string; genre: string };
 
-export function ReaderChat() {
+// QUOTABLE —— every article body's one wrapper (CorpusContent): the text a reader can select and ask about.
+const QUOTABLE = '.corpus-content';
+
+// ownerName —— the owner's first name, for the "Ask Nora" button over a selection.
+export function ReaderChat({ ownerName }: { ownerName: string }) {
   const docContext = useReaderDocContext();
   // Its height, for the consent sheet that stacks above the narrow bar.
   const dock = useDockHeight();
   return (
     <aside ref={dock} className={styles['chat']} data-testid="reader-chat">
       <ResizeHandle />
-      <AgentWidget layout="inline" compact docContext={docContext} />
+      <AgentWidget layout="inline" compact docContext={docContext} quoteFrom={QUOTABLE} ownerName={ownerName} />
     </aside>
   );
 }

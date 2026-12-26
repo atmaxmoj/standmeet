@@ -17,9 +17,14 @@ function proseOf(para: string): string {
   return /^(```|~~~)/.test(para) ? para : stripVaultLinks(para);
 }
 
+// asked —— a question that starts with a quote starts on its own line, so it still reads as a quote.
+function asked(q: string): string {
+  return q.startsWith('>') ? `\n${q}` : ` ${q}`;
+}
+
 export function transcriptText(dialogs: readonly Dialog[], who: Speakers): string {
   return dialogs
     .filter(hasAnswer)
-    .map((d) => `${who.you}: ${d.q}\n\n${who.ai}: ${d.answer.paras.map(proseOf).join('\n\n')}`)
+    .map((d) => `${who.you}:${asked(d.q)}\n\n${who.ai}: ${d.answer.paras.map(proseOf).join('\n\n')}`)
     .join('\n\n');
 }

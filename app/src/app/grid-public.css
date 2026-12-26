@@ -46,6 +46,8 @@ html:has(.smc-composer):has(.sm-consent-docked) {
    every move of a text selection scrolled the essay (owner, 2026-12-25). */
 @media (max-width: 1699px) {
   .sm-wiki-scroll { scroll-padding-bottom: var(--sm-dock-h, 0px); }
+  /* The "Ask <owner>" button over a selection (SDK chat.css) stands above the same bars on a phone. */
+  html:has(.sm-wiki-scroll) { --smc-pinned-h: calc(var(--sm-dock-h, 0px) + var(--sm-consent-h, 0px)); }
 }
 
 .sm-visitor-name-form { flex-wrap: wrap; row-gap: 12px; }

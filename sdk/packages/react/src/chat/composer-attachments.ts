@@ -36,9 +36,14 @@ export function attachmentLabel(content: string): string {
 // each attachment's raw content into the final message. The question comes
 // first, the pasted blocks after (with a separator marker), reading as
 // "question + material I pasted" — both the LLM and the transcript get the
-// full content.
-export function composeMessage(typed: string, attachments: readonly Attachment[]): string {
-  const t = typed.trim();
+// full content. A quote (words selected on the page, ask-selection.md) goes before the question, as
+// a Markdown quote.
+export function composeMessage(typed: string, attachments: readonly Attachment[], quote = ''): string {
+  const question = withPastes(typed.trim(), attachments);
+  return quote === '' ? question : `${quote.replace(/^/gm, '> ')}\n\n${question}`.trim();
+}
+
+function withPastes(t: string, attachments: readonly Attachment[]): string {
   if (attachments.length === 0) return t;
   const blocks = attachments
     .map((a, i) => `--- pasted text ${i + 1} ---\n${a.content}`)
@@ -47,6 +52,8 @@ export function composeMessage(typed: string, attachments: readonly Attachment[]
 }
 
 export interface SplitMessage {
+  // quote —— the words of the page the question is about; empty when there are none.
+  readonly quote: string;
   // text —— the question itself (paste blocks stripped out); may be empty
   // (only material was pasted, nothing typed).
   readonly text: string;
@@ -65,9 +72,13 @@ const PASTE_SPLIT = /(?:\n\n|^)--- pasted text \d+ ---\n/;
 // collapsed paste blocks instead of a wall of text. A message with no
 // attachments → pastes is empty.
 export function splitComposedMessage(q: string): SplitMessage {
-  const [text = '', ...pastes] = q.split(PASTE_SPLIT);
-  return { text: text.trim(), pastes };
+  const quoted = QUOTE.exec(q)?.[0] ?? '';
+  const [text = '', ...pastes] = q.slice(quoted.length).split(PASTE_SPLIT);
+  return { quote: quoted.replace(/^> ?/gm, '').trim(), text: text.trim(), pastes };
 }
+
+// QUOTE —— the message's first lines, as long as they start with ">".
+const QUOTE = /^(?:>.*(?:\n|$))+/;
 
 interface ComposerAttachments {
   attachments: readonly Attachment[];

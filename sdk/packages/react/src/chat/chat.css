@@ -112,6 +112,39 @@
   background: none; border: 0; cursor: pointer; transition: color var(--smc-ease);
 }
 .smc-attachment-remove:hover { color: var(--color-accent); }
+/* Words of the page a question is about: above the input until sent, then above the question. */
+.smc-quote {
+  margin: 0; padding: 2px 0 2px 12px; border-inline-start: 2px solid var(--color-accent, #B5391C);
+  font-family: var(--smc-serif); font-size: 1rem; line-height: 1.5rem; color: var(--color-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.smc-question > .smc-quote { margin-bottom: .75rem; }
+.smc-quote-chip { display: flex; align-items: flex-start; gap: .75rem; margin-bottom: .625rem; }
+.smc-quote-chip > .smc-quote { flex: 1; min-width: 0; -webkit-line-clamp: 2; line-clamp: 2; }
+/* The button over a selection (AskSelection). For a mouse it stands at the end of the text, kept
+   inside the window. --ask-x / --ask-y come from the selection. */
+.smc-ask-selection {
+  position: fixed; top: 0; left: 0; z-index: var(--z-float, 40);
+  translate: clamp(8px, calc(var(--ask-x) - 50%), calc(100vw - 100% - 24px)) var(--ask-y);
+  box-sizing: border-box; height: 36px; padding: 0 14px; border: 0; cursor: pointer; white-space: nowrap;
+  background: var(--color-ink, #1B1814); color: var(--color-paper, #F3EFE6);
+  font-family: var(--smc-mono); font-size: .875rem; line-height: 1;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.smc-ask-selection::before { content: "↪\00a0"; content: "↪\00a0" / ""; }
+.smc-ask-selection:focus-visible { outline: 2px solid var(--color-accent, #B5391C); outline-offset: 2px; }
+/* The text scrolled out of sight. */
+.smc-ask-selection.is-away { visibility: hidden; }
+/* For a finger it stands above whatever is pinned to the bottom: the phone's copy menu and the
+   selection's handles are at the text. The host says how much is pinned there. */
+@media (pointer: coarse) {
+  .smc-ask-selection, .smc-ask-selection.is-away {
+    visibility: visible; top: auto; left: 50%; translate: -50%;
+    bottom: calc(var(--smc-pinned-h, env(safe-area-inset-bottom, 0px)) + 12px);
+    height: 44px; padding: 0 18px; font-size: 1rem;
+  }
+}
 .smc-pasted { margin-top: .75rem; border: 1px solid var(--color-rule); }
 .smc-pasted > summary {
   font-family: var(--smc-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase;

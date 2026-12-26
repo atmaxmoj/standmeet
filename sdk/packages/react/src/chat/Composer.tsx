@@ -13,7 +13,7 @@ import { useBlockStore } from './block-store.js';
 import { useDockButtonsStore } from './dock-buttons-store.js';
 import { dispatchComposerKey, useAutoGrowTextarea } from './composer-keys.js';
 import { composeMessage, useComposerAttachments } from './composer-attachments.js';
-import { AttachmentChips } from './ComposerAttachments.js';
+import { AttachmentChips, QuoteChip } from './ComposerAttachments.js';
 import { CopyChat } from './CopyChat.js';
 import type { Dialog } from './dialog-stream.js';
 import { GhostAccept, GhostText } from './GhostText.js';
@@ -46,6 +46,8 @@ export type ComposerProps = {
   labelledBy?: string;
   // transcribe —— the conversation's own (ChatState): the mic's recording → its text.
   transcribe: Transcribe;
+  // quote —— words of the page the next question is about ('' = none). It goes with the question.
+  quote?: string; setQuote?: (q: string) => void;
   // corner —— one small control at the right end of the status line (the own-key offer).
   corner?: ReactNode;
 };
@@ -103,18 +105,21 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
   const att = useComposerAttachments();
   const taRef = useRef<HTMLTextAreaElement>(null);
   useAutoGrowTextarea(taRef, p.input);
+  const { quote = '', setQuote = noQuote } = p;
+  const compose = (text: string): string => composeMessage(text, att.attachments, quote);
   // sendComposed —— send it off + clear attachments (clearing the input
   // happens inside onAsk).
   const sendComposed = (msg: string): void => {
     p.onSubmit(msg);
     att.clear();
+    setQuote('');
   };
   // voice —— a spoken question is sent the moment it is transcribed (owner 2026-10-02: "自动识别
   // 断句自行发送"), joined to anything already typed. A locked session keeps it in the box.
   const voice = useVoiceInput(p.transcribe, (spoken) => {
     const text = appendSpoken(p.input, spoken);
     return isComposerReady(text, p.exhausted)
-      ? sendComposed(composeMessage(text, att.attachments))
+      ? sendComposed(compose(text))
       : p.setInput(text);
   });
   // submit —— assemble the final message from the input text + any attached
@@ -125,7 +130,7 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
   const empty = useEmptyAsk(taRef, p.input);
   // Out of questions, a press does nothing: the limit line already says why and holds focus.
   const sendOrNudge = (msg: string): void => (msg.trim() === '' ? empty.nudge() : sendComposed(msg));
-  const submit = (): void => (p.exhausted ? undefined : sendOrNudge(composeMessage(p.input, att.attachments)));
+  const submit = (): void => (p.exhausted ? undefined : sendOrNudge(compose(p.input)));
   const fieldId = useId();
   const voiceText = useVoiceText(voice);
   const status = useStatusLine(empty, voiceText);
@@ -133,6 +138,7 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
     // data-exhausted —— out of questions, the dead box goes (chat.css): the way forward is all that is left.
     <form onSubmit={(e) => { e.preventDefault(); submit(); }} data-testid="chat-input" data-exhausted={p.exhausted}>
       {p.labelledBy === undefined ? <label htmlFor={fieldId} className="smc-composer-label">{t('label')}</label> : null}
+      <QuoteChip quote={quote} onRemove={() => { setQuote(''); }} />
       <AttachmentChips attachments={att.attachments} onRemove={att.remove} />
       {/* Each end stays in its own place (UX-85): `›` marks "writing starts
           here" and belongs to the **first line**; `ASK` means "press this
@@ -194,6 +200,9 @@ function ComposerForm(p: ComposerProps & { showStarters: boolean; starters: read
     </form>
   );
 }
+
+// noQuote —— a composer whose page offers nothing to quote.
+function noQuote(): void { /* nothing to clear */ }
 
 // acceptAndFocus —— take the ghost, then put the caret in the field: the pressed button unmounts
 // once the field holds text, and focus must not drop to <body>.
