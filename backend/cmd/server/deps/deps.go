@@ -108,9 +108,12 @@ type Runtime struct {
 	InferenceUsageRepo *stats.InferenceUsageRepo
 	BannedIPRepo       *security.BannedIPRepo
 	MonitorRepo        *monitor.Repo
-	APIKeyRepo         *access.APIKeyRepo
-	AppStateRepo       *conversation.AppStateRepo
-	NoteRefRepo        *corpus.NoteRefRepo
+	// Geo / ASNs — the bundled geoip and ASN databases, opened once. Nil when the file is absent.
+	Geo          monitor.LocationResolver
+	ASNs         monitor.ASResolver
+	APIKeyRepo   *access.APIKeyRepo
+	AppStateRepo *conversation.AppStateRepo
+	NoteRefRepo  *corpus.NoteRefRepo
 	// BlockDispatch — seam name → the owner's supplier, then verb + JSON.
 	//
 	// This used to be a registry object plus a per-seam typed accessor. Both are gone —

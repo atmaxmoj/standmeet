@@ -40,6 +40,9 @@ type ConversationsDeps struct {
 	Ghosts usecase.GhostDeps
 	Corpus corpus.Deps
 	Log    *slog.Logger
+	// Where — the country an address is in and the organisation that runs its network. Nil is
+	// valid (no database): the list then carries the address only.
+	Where func(ip string) (country, asOrg string)
 }
 
 // Conversations — list / get / ghost_telemetry (read-only) + the public-conversation policy.
@@ -49,11 +52,12 @@ func Conversations(d *ConversationsDeps) []fp.Op {
 			ID: "conversations.list",
 			Description: "List the owner's visitor conversations, most recent activity first, " +
 				"one page at a time ({items, next_cursor, total}): who, which access code, how " +
-				"many turns, and the derived sentiment. Filter by code string.",
+				"many turns, the derived sentiment, and where they came from (client_ip, " +
+				"country, as_org: the organisation that runs the network). Filter by code string.",
 			InputSchema: paging.Schema(convListFilters),
 			Kind:        fp.Read,
 			Reach:       fp.OwnerRead(),
-			Invoke:      listConversations(d.Chats),
+			Invoke:      listConversations(d),
 		},
 		{
 			ID: "conversations.get",
@@ -97,17 +101,17 @@ type convListArgs struct {
 	Code string `json:"code"`
 }
 
-func listConversations(deps usecase.ConversationsDeps) fp.Invoke {
+func listConversations(d *ConversationsDeps) fp.Invoke {
 	return func(ctx context.Context, ownerID string, raw json.RawMessage) (json.RawMessage, error) {
 		in, perr := paging.ParseArgs[convListArgs](raw)
 		if perr != nil {
 			return nil, fp.BadInput("invalid arguments: " + perr.Error())
 		}
-		page, err := usecase.ListConversations(ctx, deps, ownerID, in.Filter.Code, in.Req)
+		page, err := usecase.ListConversations(ctx, d.Chats, ownerID, in.Filter.Code, in.Req)
 		if err != nil {
 			return nil, convErr(err)
 		}
-		return json.Marshal(paging.Each(page, toConversationOut))
+		return json.Marshal(paging.Each(page, withOrigin(d.Where)))
 	}
 }
 

@@ -33,6 +33,8 @@ type conversationOut struct {
 	VisitorName string  `json:"visitor_name"`
 	Sentiment   string  `json:"sentiment"`
 	ClientIP    string  `json:"client_ip"`
+	Country     string  `json:"country"`
+	ASOrg       string  `json:"as_org"`
 	Turns       int32   `json:"turns"`
 	PrivateHits int32   `json:"private_hits"`
 }
@@ -199,6 +201,18 @@ func toConversationOut(s *repo.ChatSummary) conversationOut {
 		CodeID:    s.CodeID, CodeLabel: s.CodeLabel, CodeValue: s.CodeValue,
 		StartedAt: s.StartedAt.Format(time.RFC3339),
 		LastAt:    s.LastAt.Format(time.RFC3339),
+	}
+}
+
+// withOrigin — a list row with the country and network owner of its address filled in. An
+// address alone does not tell a person at home from a data centre; the organisation does.
+func withOrigin(where func(ip string) (string, string)) func(*repo.ChatSummary) conversationOut {
+	return func(s *repo.ChatSummary) conversationOut {
+		out := toConversationOut(s)
+		if where != nil && s.ClientIP != "" {
+			out.Country, out.ASOrg = where(s.ClientIP)
+		}
+		return out
 	}
 }
 

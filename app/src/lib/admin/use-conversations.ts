@@ -32,6 +32,7 @@ export interface ConvView {
   code_label: string;
   sentiment: string;
   client_ip: string;
+  from: string;
   turns: number;
   private_hits: number;
   transcript?: ConvTurn[];
@@ -338,6 +339,9 @@ function toView(s: ConversationSummary): ConvView {
     code_label: s.code_label ?? (s.mode === 'byoai' ? 'BYOAI' : s.mode),
     sentiment: s.sentiment ?? '',
     client_ip: s.client_ip || '—',
+    // from —— where they came from, said once: address · country · who runs the network. '' when
+    // the address is unknown (nothing to say), so the row shows no line.
+    from: s.client_ip ? [s.client_ip, s.country, s.as_org].filter(Boolean).join(' · ') : '',
     turns: s.turns,
     private_hits: s.private_hits ?? (s.hit_private ? 1 : 0),
   };

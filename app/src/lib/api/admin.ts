@@ -198,6 +198,8 @@ export const ConversationSummarySchema = z.object({
   code_id: z.string().nullable().optional(), code_label: z.string().nullable().optional(),
   code_value: z.string().nullable().optional(),
   client_ip: z.string().optional().default(''),
+  country: z.string().optional().default(''),
+  as_org: z.string().optional().default(''),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 

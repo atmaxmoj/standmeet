@@ -28,7 +28,6 @@ import (
 	"github.com/atmaxmoj/standmeet/cmd/server/deps"
 	"github.com/atmaxmoj/standmeet/cmd/server/port"
 	access "github.com/atmaxmoj/standmeet/internal/access/facade"
-	conversation "github.com/atmaxmoj/standmeet/internal/conversation/facade"
 	corpus "github.com/atmaxmoj/standmeet/internal/corpus/facade"
 	"github.com/atmaxmoj/standmeet/internal/corpus/integration"
 	fp "github.com/atmaxmoj/standmeet/internal/infra/facadeparity"
@@ -249,21 +248,6 @@ func apiKeyDepsOf(d *deps.Runtime) access.OpsAPIKeys {
 		Extras:        blockwire.KeyFieldSurface(d),
 		APICandidates: blockwire.APICandidateBlocks,
 		Events:        d.Recorder(),
-	}
-}
-
-// conversationDepsOf — the transcript needs to read back the body of cited entries, so the
-// corpus repo is passed along with it.
-func conversationDepsOf(d *deps.Runtime) conversation.OpsConversations {
-	return conversation.OpsConversations{
-		Chats: conversation.ConversationsDeps{
-			Chats: d.ChatRepo, Wiki: d.WikiRepo, Writing: d.WritingRepo,
-			Output:       d.OutputRepo,
-			Subjectivity: corpus.NewSubjectivityCiteResolver(d.SubjectivityRepo),
-		},
-		Ghosts: conversation.GhostDeps{Repo: d.GhostRepo, Events: d.Recorder()},
-		Corpus: corpusDepsOf(d),
-		Log:    d.Log,
 	}
 }
 

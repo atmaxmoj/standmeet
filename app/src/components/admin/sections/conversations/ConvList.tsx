@@ -67,6 +67,9 @@ function ConvRow({ conv, onOpen }: { conv: ConvView; onOpen: () => void }) {
       <div className="col-span-full lg:col-span-3 flex flex-col gap-1 min-w-0">
         <span className="font-serif text-body text-(--color-ink) truncate">{visitor}</span>
         <span className="mono text-meta text-(--color-muted)">{viaWord(w, conv)}</span>
+        {conv.from === '' ? null : (
+          <span className="mono text-meta text-(--color-muted) break-words" data-testid="conv-from">{conv.from}</span>
+        )}
       </div>
       <div className="col-span-full lg:col-span-3 flex flex-col gap-1">
         <span className="font-serif text-small text-(--color-ink)">{howItWent(w, conv)}</span>

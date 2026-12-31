@@ -30,8 +30,8 @@ func buildMonitor(d *deps.Runtime) mw.Config {
 			OwnerID:        soleOwnerID(seo),
 			Enabled:        collectionEnabled(d),
 			IsOwnerRequest: ownerBrowserPresent(),
-			Geo:            loadGeoResolver(d.Log),
-			AS:             loadASResolver(d.Log),
+			Geo:            d.Geo,
+			AS:             d.ASNs,
 		},
 		Resolver: &monitorResolver{seo: seo, codes: d.CodeRepo},
 	}
