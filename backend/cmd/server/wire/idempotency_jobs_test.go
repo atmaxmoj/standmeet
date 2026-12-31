@@ -63,6 +63,22 @@ func driveWithdrawRevokes(t *testing.T, h *idem) []idemCase {
 	}}}
 }
 
+// driveCodeGone —— a page whose only code the owner revoked: the page goes to the trash, once.
+func driveCodeGone(t *testing.T, h *idem) []idemCase {
+	t.Helper()
+	a := h.application(t, "GONE-1")
+	page := h.built(t, "gone-page", "cover v1")
+	if _, err := h.d.DB.Exec(context.Background(), `UPDATE access_codes
+		SET microsite_id = $2, status = 'revoked' WHERE id = $1`, a.code, page.id); err != nil {
+		t.Fatalf("bind and revoke: %v", err)
+	}
+	ev := h.record(t, "code.revoked", "code/"+a.code, "code_id",
+		map[string]string{"code_id": a.code})
+	return []idemCase{{label: "last code revoked", eventID: ev, observe: func() string {
+		return h.scalar(t, `SELECT status FROM microsites WHERE id = $1`, page.id)
+	}}}
+}
+
 // seenOnBundle —— an assessed job and the bundle whose clock it is on.
 type seenOnBundle struct{ seen, bundle string }
 

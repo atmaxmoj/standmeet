@@ -51,6 +51,7 @@ var drivers = map[string]driver{
 	entity.NotifyFanout:                  driveNotifyFanout,
 	subscriber.HomepagePublishSubscriber: driveHomepagePublish,
 	subscriber.AssetRefsSubscriber:       driveAssetRefs,
+	subscriber.CodeGoneSubscriber:        driveCodeGone,
 	"jobs.application_engaged":           driveApplicationEngaged,
 	"jobs.withdraw_revokes":              driveWithdrawRevokes,
 	"jobs.retention_clears":              driveRetentionClears,
