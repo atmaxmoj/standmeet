@@ -1215,6 +1215,36 @@ func (q *Queries) SoftDeleteMicrosite(ctx context.Context, id pgtype.UUID) error
 	return err
 }
 
+const trashMicrositeGoneWithCode = `-- name: TrashMicrositeGoneWithCode :execrows
+UPDATE microsites m
+SET status = 'deleted', updated_at = now()
+FROM access_codes ac
+WHERE ac.id = $1 AND ac.owner_id = $2
+  AND ac.status = 'revoked' AND ac.revoked_reason = '' AND ac.page_on_code_gone = 'trash'
+  AND m.id = ac.microsite_id AND m.status != 'deleted' AND m.slug != 'home'
+  AND NOT microsite_opens_without_code(m.id)
+  AND NOT EXISTS (
+      SELECT 1 FROM access_codes other
+      WHERE other.microsite_id = m.id AND other.status = 'active')
+`
+
+type TrashMicrositeGoneWithCodeParams struct {
+	CodeID  pgtype.UUID
+	OwnerID pgtype.UUID
+}
+
+// The page goes to the trash with its last code (access_codes.page_on_code_gone = 'trash'). Acts
+// only when all of these hold: the owner revoked the code (an expired bundle is retention's, and
+// comes back with a restore); no other active code is bound; the owner did not open the page to
+// everyone; the page is not the reserved home. 0 rows = nothing to do; a rerun is a no-op.
+func (q *Queries) TrashMicrositeGoneWithCode(ctx context.Context, arg TrashMicrositeGoneWithCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, trashMicrositeGoneWithCode, arg.CodeID, arg.OwnerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const upsertMicrositeStorePolicy = `-- name: UpsertMicrositeStorePolicy :exec
 INSERT INTO microsite_store_policy (page_id, max_docs, review, updated_at)
 VALUES ($1, $2, $3, now())

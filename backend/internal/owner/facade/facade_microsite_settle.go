@@ -15,6 +15,7 @@ type (
 	BuildWaitDeps     = usecase.BuildWaitDeps
 	BuildSettledDeps  = subscriber.BuildSettledDeps
 	AssetRefRebuilder = subscriber.AssetRefRebuilder
+	CodeGoneDeps      = subscriber.CodeGoneDeps
 )
 
 // Declarations.
@@ -23,6 +24,7 @@ var (
 	AwaitBuildSettled         = usecase.AwaitBuildSettled
 	MicrositeEventTypes       = usecase.MicrositeEventTypes
 	BuildSettledSubscriptions = subscriber.BuildSettledSubscriptions
+	CodeGoneSubscriptions     = subscriber.CodeGoneSubscriptions
 	ErrBadBuildStatus         = usecase.ErrBadBuildStatus
 )
 

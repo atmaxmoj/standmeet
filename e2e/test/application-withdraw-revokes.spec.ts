@@ -53,6 +53,12 @@ test('withdraw cuts off the open session and the code, and names what the code f
   const status = await issueSessionStatus(o.request, { handle: o.handle, code: app.code, visitor_name: 'Again' });
   expect(status, 'a fresh scan of the QR gets no session').toBeGreaterThanOrEqual(400);
 
+  // Owner report 2026-12-30: the cover page of a withdrawn application turned public, because its
+  // only code was no longer active. The page goes to the trash with its code (the default of the
+  // binding), so nobody is served it.
+  await expect.poll(async () => (await o.request.get(`/p/${SLUG}`)).status(),
+    { timeout: 30_000, message: 'the cover page of a withdrawn application is not served' }).toBe(404);
+
   const pub = await issueSession(o.request, { handle: o.handle, mode: 'public', visitor_name: 'Stranger' });
   expect((await sendMessage(o.request, pub, 'hi')).status(), 'the public tier still answers').toBe(200);
 });

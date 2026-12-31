@@ -70,17 +70,7 @@ func codeCoreOps(d *CodesDeps) []fp.Op {
 			Invoke:      revokeCode(d.Codes),
 		},
 		rotateOp(d),
-		{
-			ID: "codes.set_microsite", Danger: fp.DangerAuthority,
-			Description: "Point this code at a microsite, or clear it. Presenting the code " +
-				"then opens that page instead of the default visitor chat — the page is a " +
-				"rendering of the code, so the grant, quotas, identity prompt and transcript " +
-				"are unchanged. An empty slug clears the binding. A code opens at most one page.",
-			InputSchema: codePageSchema,
-			Kind:        fp.Action,
-			Reach:       fp.OwnerAction(),
-			Invoke:      setCodeMicrosite(d.Codes),
-		},
+		setMicrositeOp(d),
 		setBundleOp(d),
 		{
 			ID: "codes.update_quotas", Danger: fp.DangerAuthority,
@@ -178,7 +168,9 @@ var (
 		"properties":{
 			"code_id":{"type":"string","description":"Access code id."},
 			"slug":{"type":"string",
-				"description":"Microsite slug; empty clears the binding."}
+				"description":"Microsite slug; empty clears the binding."},
+			"on_code_gone":{"type":"string","enum":["","trash","keep"],
+				"description":"Page when its last code is revoked: trash (default) or keep."}
 		},
 		"required":["code_id"]
 	}`)
@@ -337,6 +329,9 @@ var codeErrClasses = []struct {
 	}},
 	{entity.ErrDenialKindUnknown, func() error {
 		return fp.BadInput("kind must be block, skill or corpus")
+	}},
+	{entity.ErrBadPageOnCodeGone, func() error {
+		return fp.BadInput(entity.ErrBadPageOnCodeGone.Error())
 	}},
 	{paging.ErrBadCursor, func() error { return fp.BadInput("bad cursor") }},
 }

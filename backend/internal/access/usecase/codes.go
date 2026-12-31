@@ -223,6 +223,15 @@ func rotationCodeValid(s string) bool {
 	return s != "" && !strings.ContainsAny(s, " \t\n/?#&")
 }
 
+// CodePageBinding — one bind request. OnCodeGone is the choice made with the binding: what happens
+// to the page when its last code is revoked. "" = the default, entity.PageGoesToTrash.
+type CodePageBinding struct {
+	OwnerID    string
+	CodeID     string
+	Slug       string
+	OnCodeGone string
+}
+
 // SetCodeMicrosite — which page this code opens. Empty slug = unbind, fall back to
 // the default visitor chat.
 //
@@ -230,9 +239,13 @@ func rotationCodeValid(s string) bool {
 // revoking authorization, and someone mid-conversation shouldn't get kicked out. The
 // new destination only applies the next time this code is brought in.
 func SetCodeMicrosite(
-	ctx context.Context, d CodesDeps, ownerID, codeID, slug string,
+	ctx context.Context, d CodesDeps, b *CodePageBinding,
 ) (entity.Code, error) {
-	code, err := d.Codes.SetMicrosite(ctx, ownerID, codeID, slug)
+	choice, verr := entity.PageOnCodeGone(b.OnCodeGone)
+	if verr != nil {
+		return entity.Code{}, verr
+	}
+	code, err := d.Codes.SetMicrosite(ctx, b.OwnerID, b.CodeID, b.Slug, choice)
 	if err != nil {
 		return entity.Code{}, fmt.Errorf("set code microsite: %w", err)
 	}

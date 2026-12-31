@@ -208,10 +208,32 @@ func rotateCode(deps usecase.CodesDeps, extras CodeExtras) fp.Invoke {
 	}
 }
 
+// setMicrositeOp — codes.set_microsite. Lives here (not codeCoreOps) to keep that function under
+// its length budget.
+func setMicrositeOp(d *CodesDeps) fp.Op {
+	return fp.Op{
+		ID: "codes.set_microsite", Danger: fp.DangerAuthority,
+		Description: "Point this code at a microsite, or clear it. Presenting the code " +
+			"then opens that page instead of the default visitor chat — the page is a " +
+			"rendering of the code, so the grant, quotas, identity prompt and transcript " +
+			"are unchanged. An empty slug clears the binding. A code opens at most one page. " +
+			"A page with a code bound is closed to visitors without the code, and stays " +
+			"closed after the code is revoked. on_code_gone chooses what happens to the " +
+			"page when the owner revokes its last code: trash (default; the page goes to " +
+			"the trash, restorable) or keep (the page stays, closed). A page the owner " +
+			"opened to everyone is never trashed.",
+		InputSchema: codePageSchema,
+		Kind:        fp.Action,
+		Reach:       fp.OwnerAction(),
+		Invoke:      setCodeMicrosite(d.Codes),
+	}
+}
+
 // codePageArgs — input for codes.set_microsite. slug empty string = unbind.
 type codePageArgs struct {
-	CodeID string `json:"code_id"`
-	Slug   string `json:"slug"`
+	CodeID     string `json:"code_id"`
+	Slug       string `json:"slug"`
+	OnCodeGone string `json:"on_code_gone"`
 }
 
 // setCodeMicrosite — points this code at a page, or clears it.
@@ -228,11 +250,15 @@ func setCodeMicrosite(deps usecase.CodesDeps) fp.Invoke {
 		if perr := fp.RequireArgs([2]string{"code_id", in.CodeID}); perr != nil {
 			return nil, perr
 		}
-		code, err := usecase.SetCodeMicrosite(ctx, deps, ownerID, in.CodeID, in.Slug)
+		code, err := usecase.SetCodeMicrosite(ctx, deps, &usecase.CodePageBinding{
+			OwnerID: ownerID, CodeID: in.CodeID, Slug: in.Slug, OnCodeGone: in.OnCodeGone,
+		})
 		if err != nil {
 			return nil, codeErr(err)
 		}
-		return json.Marshal(codePageOut{CodeID: code.ID, MicrositeSlug: code.MicrositeSlug})
+		return json.Marshal(codePageOut{
+			CodeID: code.ID, MicrositeSlug: code.MicrositeSlug, OnCodeGone: code.PageOnCodeGone,
+		})
 	}
 }
 
@@ -242,6 +268,7 @@ func setCodeMicrosite(deps usecase.CodesDeps) fp.Invoke {
 type codePageOut struct {
 	CodeID        string `json:"code_id"`
 	MicrositeSlug string `json:"microsite_slug"`
+	OnCodeGone    string `json:"on_code_gone"`
 }
 
 type codeQuotaArgs struct {

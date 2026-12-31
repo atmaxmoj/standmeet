@@ -27,6 +27,7 @@ import {
 import { gotoAdminSection } from '@/fixtures/navigate';
 
 const MIGRATION = '2026-09-28-microsite-access.sql';
+const LATER_MIGRATION = '2026-12-30-page-when-code-gone.sql';
 const TABLE = 'microsite_access';
 const FUNC = 'microsite_opens_without_code';
 const BOUND = 'cover-letter';
@@ -68,6 +69,9 @@ test.describe('upgrade · deploying the new version adds "open without an access
     execSQL(`DROP FUNCTION IF EXISTS ${FUNC}(uuid)`);
     execSQL(`DROP TABLE IF EXISTS ${TABLE}`);
     execSQL(`DELETE FROM schema_migrations WHERE name = '${MIGRATION}'`);
+    // A later migration redefines the same function. Forget it too, so the restart applies both in
+    // order and the database does not keep this migration's older definition.
+    execSQL(`DELETE FROM schema_migrations WHERE name = '${LATER_MIGRATION}'`);
     expect(count(`SELECT count(*) FROM information_schema.tables WHERE table_name='${TABLE}'`),
       'pre-state not built: the table is still there').toBe(0);
     expect(count(`SELECT count(*) FROM pg_proc WHERE proname='${FUNC}'`),

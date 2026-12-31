@@ -493,6 +493,11 @@ CREATE TABLE access_codes (
     -- 两个面板都读它，谁也不存第二份。SET NULL —— 页删了码退回默认落地，而不是跟着消失。
     -- 外键在 microsites 建完之后补（这张表在它前面，内联写就是前向引用，新卷上直接失败）。
     microsite_id            uuid,
+    -- page_on_code_gone —— chosen when the code is bound to a page: what happens to the page when
+    -- its last code is revoked by the owner. 'trash' = the page goes to the trash with it;
+    -- 'keep' = the page stays, closed (migrations/2026-12-30-page-when-code-gone.sql).
+    page_on_code_gone       text          NOT NULL DEFAULT 'trash'
+                                            CHECK (page_on_code_gone IN ('trash', 'keep')),
     -- bundle_id —— 这张码带的是哪一捆 block。NULL = 照旧走 role ACL + per-code denials，
     -- 所以从没组过 bundle 的实例行为一字不变。装配时**实时读**这一捆的成员：码不拿快照，
     -- owner 从捆里拿掉一块，正在跑的会话立刻就调不到了（block-model.md：不排空、不超时）。
@@ -964,7 +969,8 @@ CREATE TABLE microsites (
 CREATE INDEX microsites_bundle_idx ON microsites (bundle_id) WHERE bundle_id IS NOT NULL;
 
 -- microsite_access —— "open without an access code", per page (owner decision 2026-09-28). No row =
--- the default: open iff no active code is bound to the page (a bound page starts closed); a row =
+-- the default: open iff no code was ever bound to the page (a bound page starts closed, and stays
+-- closed when its code is revoked); a row =
 -- the owner's explicit choice. A closed page is served only to a visitor whose code session is
 -- bound to it, or to the signed-in owner — every file under /p/<slug>, since the built JS carries
 -- the page's text too.
@@ -977,13 +983,14 @@ CREATE TABLE microsite_access (
 );
 
 -- microsite_opens_without_code —— the ONE definition of "may this page be opened without a code":
--- the owner's explicit choice, else open iff no active code is bound. Every reader (the admin list,
--- the serve check) calls this, so the default rule cannot drift between them.
+-- the owner's explicit choice, else open iff no code was ever bound (any status: a revoked code must
+-- not turn its page public). Every reader (the admin list, the serve check) calls this, so the
+-- default rule cannot drift between them.
 CREATE FUNCTION microsite_opens_without_code(page uuid) RETURNS boolean
 LANGUAGE sql STABLE AS $$
     SELECT COALESCE(
         (SELECT ma.open_without_code FROM microsite_access ma WHERE ma.page_id = page),
-        NOT EXISTS (SELECT 1 FROM access_codes ac WHERE ac.microsite_id = page AND ac.status = 'active')
+        NOT EXISTS (SELECT 1 FROM access_codes ac WHERE ac.microsite_id = page)
     )
 $$;
 

@@ -45,8 +45,13 @@ func parseCodeAndOwner(ownerID, codeID string) (codeOwnerIDs, error) {
 // steps, a page deleted in the gap between them would get a dangling id written.
 // RETURNING reads back the slug **after the bind completes** — echoing the input
 // only proves "I received it"; reading it back proves "this is what it is now".
+//
+// The binding carries the choice of what happens to the page when its last code is revoked
+// (page_on_code_gone: trash | keep). Each bind writes it, so the choice is always the one made at
+// the bind that stands.
 const setCodePageSQL = `
-	UPDATE access_codes SET microsite_id = CASE WHEN $3 = '' THEN NULL ELSE (
+	UPDATE access_codes SET page_on_code_gone = $4,
+	microsite_id = CASE WHEN $3 = '' THEN NULL ELSE (
 		SELECT id FROM microsites
 		WHERE owner_id = $2 AND slug = $3 AND status != 'deleted'
 	) END
@@ -61,14 +66,15 @@ const setCodePageSQL = `
 // No rows = this code doesn't belong to this owner → ErrCodeInvalid, not a
 // silent success.
 func (r *CodeRepo) SetMicrosite(
-	ctx context.Context, ownerID, codeID, slug string,
+	ctx context.Context, ownerID, codeID, slug, onCodeGone string,
 ) (entity.Code, error) {
 	ids, perr := parseCodeAndOwner(ownerID, codeID)
 	if perr != nil {
 		return entity.Code{}, perr
 	}
 	var boundSlug string
-	err := r.pool.QueryRow(ctx, setCodePageSQL, ids.code, ids.owner, slug).Scan(&boundSlug)
+	err := r.pool.QueryRow(ctx, setCodePageSQL, ids.code, ids.owner, slug, onCodeGone).
+		Scan(&boundSlug)
 	if err != nil {
 		return entity.Code{}, setCodePageErr(err)
 	}
@@ -78,7 +84,7 @@ func (r *CodeRepo) SetMicrosite(
 	if slug != "" && boundSlug == "" {
 		return entity.Code{}, entity.ErrCodeInvalid
 	}
-	return entity.Code{ID: codeID, MicrositeSlug: boundSlug}, nil
+	return entity.Code{ID: codeID, MicrositeSlug: boundSlug, PageOnCodeGone: onCodeGone}, nil
 }
 
 func setCodePageErr(err error) error {

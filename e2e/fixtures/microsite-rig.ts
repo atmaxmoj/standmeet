@@ -234,12 +234,15 @@ export async function setPageOpenWithoutCode(
   expect(res.status, 'set page open-without-code').toBe(200);
 }
 
-// bindCodeToPage —— point a code at a page; an empty slug = unbind.
+// bindCodeToPage —— point a code at a page; an empty slug = unbind. onCodeGone is the choice the
+// binding carries (what happens to the page when its last code is revoked); omitted = the default.
 export async function bindCodeToPage(
   request: APIRequestContext, csrf: string, codeID: string, slug: string,
+  onCodeGone?: 'trash' | 'keep',
 ): Promise<void> {
   const res = await request.patch(`${BACKEND}/api/admin/codes/${codeID}/microsite`, {
-    headers: { 'X-Csrftoken': csrf }, data: { slug },
+    headers: { 'X-Csrftoken': csrf },
+    data: onCodeGone === undefined ? { slug } : { slug, on_code_gone: onCodeGone },
   });
   expect(res.status(), 'bind code to page').toBe(200);
   expect((await res.json() as { microsite_slug: string }).microsite_slug,

@@ -128,6 +128,22 @@ SET open_without_code = EXCLUDED.open_without_code, updated_at = now();
 -- name: MicrositeOpensWithoutCode :one
 SELECT microsite_opens_without_code(sqlc.arg('page_id'))::boolean AS open_without_code;
 
+-- name: TrashMicrositeGoneWithCode :execrows
+-- The page goes to the trash with its last code (access_codes.page_on_code_gone = 'trash'). Acts
+-- only when all of these hold: the owner revoked the code (an expired bundle is retention's, and
+-- comes back with a restore); no other active code is bound; the owner did not open the page to
+-- everyone; the page is not the reserved home. 0 rows = nothing to do; a rerun is a no-op.
+UPDATE microsites m
+SET status = 'deleted', updated_at = now()
+FROM access_codes ac
+WHERE ac.id = sqlc.arg('code_id') AND ac.owner_id = sqlc.arg('owner_id')
+  AND ac.status = 'revoked' AND ac.revoked_reason = '' AND ac.page_on_code_gone = 'trash'
+  AND m.id = ac.microsite_id AND m.status != 'deleted' AND m.slug != 'home'
+  AND NOT microsite_opens_without_code(m.id)
+  AND NOT EXISTS (
+      SELECT 1 FROM access_codes other
+      WHERE other.microsite_id = m.id AND other.status = 'active');
+
 -- name: CodeOpensMicrosite :one
 -- Does this code (a visitor session's code) open this page: an active code bound to it.
 SELECT EXISTS (

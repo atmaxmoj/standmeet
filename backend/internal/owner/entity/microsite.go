@@ -46,7 +46,7 @@ type MicrositeAccess struct {
 	// Code→page is at most one, but page→code has no such limit, so this is an array.
 	BoundCodes []string
 	// OpenWithoutCode —— may the page be opened without an access code (owner decision
-	// 2026-09-28): the owner's choice, else open iff no code is bound
+	// 2026-09-28): the owner's choice, else open iff no code was ever bound
 	// (microsite_opens_without_code).
 	OpenWithoutCode bool
 }

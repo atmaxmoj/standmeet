@@ -30,8 +30,30 @@ func (r *MicrositeRepo) SetOpenWithoutCode(
 	return nil
 }
 
+// TrashGoneWithCode —— the page bound to this revoked code goes to the trash, when the binding
+// says so and nothing else holds the page (the conditions are the query's). False = nothing to do.
+func (r *MicrositeRepo) TrashGoneWithCode(
+	ctx context.Context, ownerID, codeID string,
+) (bool, error) {
+	owner, oerr := pgstore.ParseUUID(ownerID)
+	if oerr != nil {
+		return false, fmt.Errorf(errParseOwnerID, oerr)
+	}
+	code, cerr := pgstore.ParseUUID(codeID)
+	if cerr != nil {
+		return false, fmt.Errorf("parse code id: %w", cerr)
+	}
+	n, err := db.New(r.pool).TrashMicrositeGoneWithCode(ctx, db.TrashMicrositeGoneWithCodeParams{
+		CodeID: code, OwnerID: owner,
+	})
+	if err != nil {
+		return false, fmt.Errorf("trash page gone with code: %w", err)
+	}
+	return n > 0, nil
+}
+
 // OpensWithoutCode —— may this page be opened without a code (the database's one definition:
-// the owner's choice, else open iff no active code is bound).
+// the owner's choice, else open iff no code was ever bound).
 func (r *MicrositeRepo) OpensWithoutCode(ctx context.Context, pageID string) (bool, error) {
 	pg, perr := pgstore.ParseUUID(pageID)
 	if perr != nil {

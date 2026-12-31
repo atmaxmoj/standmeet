@@ -43,6 +43,9 @@ type Code struct {
 	AssumedRoleID string
 	InlinePrompt  string
 	MicrositeSlug string
+	// PageOnCodeGone —— the choice made with the page binding (page_binding.go). Filled by the
+	// bind receipt only.
+	PageOnCodeGone string
 	// RoleName —— the assumed role's name, filled by the list read (a joined column). The list
 	// pages, so a reader can no longer look the name up in "every role" it fetched on its own.
 	RoleName string

@@ -24,6 +24,7 @@ type AccessCode struct {
 	ProviderID           pgtype.UUID
 	Model                string
 	MicrositeID          pgtype.UUID
+	PageOnCodeGone       string
 	BundleID             pgtype.UUID
 	LimitPerPeriod       []byte
 	Slug                 string
