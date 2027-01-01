@@ -45,8 +45,8 @@ func micrositeSettingOps(deps usecase.MicrositeDeps) []fp.Op {
 			Description: "Whether this page opens for a visitor without an access code. " +
 				"Off: only a visitor whose code is bound to the page (or you, signed in) " +
 				"can open it; anyone else is sent to enter a code. A page with a code " +
-				"bound starts off and stays off after the code is revoked; one that never " +
-				"had a code, on.",
+				"bound starts off and stays off after the code is revoked, unbound or bound " +
+				"to another page; one that never had a code, on.",
 			InputSchema: micrositeOpenWithoutCodeSchema,
 			Kind:        fp.Action,
 			Reach:       fp.OwnerAction(),

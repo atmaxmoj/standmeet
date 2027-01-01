@@ -994,6 +994,26 @@ LANGUAGE sql STABLE AS $$
     )
 $$;
 
+-- microsite_closed_when_code_leaves —— "ever bound" above is read from the codes that point at the
+-- page now. A code that is bound to another page, unbound or deleted leaves none, so the page it
+-- left is recorded as closed here. An existing row is the owner's choice and is not touched. See
+-- migrations/2026-12-31-page-when-code-moved.sql.
+CREATE FUNCTION microsite_closed_when_code_leaves() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO microsite_access (page_id, owner_id, open_without_code)
+    SELECT m.id, m.owner_id, false FROM microsites m WHERE m.id = OLD.microsite_id
+    ON CONFLICT (page_id) DO NOTHING;
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER access_codes_page_left_upd AFTER UPDATE OF microsite_id ON access_codes
+    FOR EACH ROW WHEN (OLD.microsite_id IS NOT NULL AND OLD.microsite_id IS DISTINCT FROM NEW.microsite_id)
+    EXECUTE FUNCTION microsite_closed_when_code_leaves();
+CREATE TRIGGER access_codes_page_left_del AFTER DELETE ON access_codes
+    FOR EACH ROW WHEN (OLD.microsite_id IS NOT NULL)
+    EXECUTE FUNCTION microsite_closed_when_code_leaves();
+
 -- access_code_follows_page —— a code bound to an ephemeral page lives on the page's clock
 -- (docs/design/job-loop-retention.md), not its own expires_at. See
 -- migrations/2026-10-15-access-code-expiry.sql.
