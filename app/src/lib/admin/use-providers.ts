@@ -17,6 +17,12 @@ import { adminAPI } from '@/lib/api/admin';
 import { createResourceStore, useResource } from '@/lib/state/create-resource-store';
 import type { ResourceStatus } from '@/lib/state/status';
 
+const ProviderHealthSchema = z.object({
+  state: z.string(),
+  detail: z.string(),
+  checked_at: z.string().nullable(),
+});
+
 export const ProviderViewSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -33,8 +39,25 @@ export const ProviderViewSchema = z.object({
   // '' = manual pool (never auto-refills). The backend omitempty-free default is '', but tolerate
   // absence for forward-compat.
   gas_refill_cron: z.string().default(''),
+  // health —— whether this provider answers, as last seen by a visitor's turn or by a check.
+  // state: 'ok', 'failing' (it refused for credit or for the key), '' (never settled).
+  // detail: the provider's own answer. checked_at: null = never checked.
+  health: ProviderHealthSchema.default({ state: '', detail: '', checked_at: null }),
 });
 export type ProviderView = z.infer<typeof ProviderViewSchema>;
+
+// healthLine —— which sentence says a provider's health: it refused, it was never checked, it
+// answered, or the last check could not tell.
+export type HealthLine = 'healthFailing' | 'healthNever' | 'healthOk' | 'healthUnsettled';
+
+const LINE_BY_STATE: Record<string, HealthLine> = { failing: 'healthFailing', ok: 'healthOk' };
+
+const neverChecked = (h: ProviderView['health']): boolean =>
+  h.state !== 'failing' && h.checked_at === null;
+
+export function healthLine(h: ProviderView['health']): HealthLine {
+  return neverChecked(h) ? 'healthNever' : (LINE_BY_STATE[h.state] ?? 'healthUnsettled');
+}
 
 export interface CreateProviderInput {
   label: string;
@@ -55,6 +78,7 @@ export interface ProvidersHook {
   deleteProvider: (id: string) => Promise<void>;
   setGas: (id: string, tokens: number | null) => Promise<void>;
   setRefillCron: (id: string, cron: string) => Promise<void>;
+  probe: (id: string) => Promise<void>;
 }
 
 export const providersStore = createResourceStore<ProviderView[]>({
@@ -76,7 +100,18 @@ export function useProviders(): ProvidersHook {
     deleteProvider,
     setGas,
     setRefillCron,
+    probe,
   };
+}
+
+// probe —— check one provider now: the instance sends it one one-token request and returns the
+// health it recorded.
+async function probe(id: string): Promise<void> {
+  const out = await adminAPI.post(
+    `/providers/${id}/probe`, {}, z.object({ health: ProviderHealthSchema }),
+  );
+  providersStore.getState().mutate((prev) =>
+    (prev ?? []).map((p) => p.id === id ? { ...p, health: out.health } : p));
 }
 
 // The mutation throws: the caller finishes up with useAction (success toast / failure report).

@@ -45,8 +45,11 @@ type Handlers struct {
 	PDFRenderer  ReportPDFRenderer
 	AppState     AppStateStore
 	Resolver     inference.Resolver
-	CodeGuard    CodeGuard
-	Sessions     *access.VisitorSessionStore
+	// ProviderRefused —— the owner's provider refused a turn for credit or for the key: the
+	// owner domain records it (and tells the owner once per outage). nil = not recorded.
+	ProviderRefused func(ctx context.Context, ownerID, providerID, detail string)
+	CodeGuard       CodeGuard
+	Sessions        *access.VisitorSessionStore
 	// Embeds —— embed-origin allowlist: issuing a session for a code exposed via an embed
 	// only passes if Origin is allowlisted (embed HTML is public; pinning the origin is
 	// the only stop against a leaked code being abused).

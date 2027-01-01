@@ -128,10 +128,41 @@ var upstreamSentinels = map[int]error{
 // normalizeUpstream —— err, joined with the sentinel its provider status means (if any), so every
 // errors.Is check below sees the provider's answer.
 func normalizeUpstream(err error) error {
+	if unpaid(err) {
+		return errors.Join(err, ErrPaymentRequired)
+	}
 	if s, ok := upstreamSentinels[upstreamStatus(err)]; ok {
 		return errors.Join(err, s)
 	}
 	return err
+}
+
+// unpaid —— the provider refused because the account has no credit. No provider has one status
+// for it, so the status is read with the provider's own words: 402 (DeepSeek "Insufficient
+// Balance"); Anthropic's 400 "Your credit balance is too low…"; OpenAI's 429 "insufficient_quota"
+// (a 429 that waiting does not cure).
+func unpaid(err error) bool {
+	status := upstreamStatus(err)
+	if status == http.StatusPaymentRequired {
+		return true
+	}
+	text := strings.ToLower(err.Error())
+	return (status == http.StatusBadRequest && strings.Contains(text, "credit balance")) ||
+		(status == http.StatusTooManyRequests && strings.Contains(text, "insufficient_quota"))
+}
+
+// ProviderRefusal —— did the provider refuse this call for a reason only the owner can cure: no
+// credit, or a key it does not accept? The string is the provider's own answer, for the owner.
+// A rate limit, an overload, a timeout and a network failure are not refusals: they pass.
+func ProviderRefusal(err error) (string, bool) {
+	if err == nil {
+		return "", false
+	}
+	n := normalizeUpstream(err)
+	if !errors.Is(n, ErrPaymentRequired) && !errors.Is(n, ErrInvalidAPIKey) {
+		return "", false
+	}
+	return err.Error(), true
 }
 
 // IsRateLimited —— the provider said "not this fast": its own 429 after our retries, or a
@@ -147,6 +178,8 @@ func classifyKeyStatus(err error) (StreamErrClass, bool) {
 	switch {
 	case errors.Is(err, ErrBYOAIKeyRequired):
 		return StreamErrClass{Code: "byoai_key_required", Status: http.StatusUnauthorized}, true
+	case errors.Is(err, ErrPaymentRequired):
+		return StreamErrClass{Code: "provider_unpaid", Status: http.StatusServiceUnavailable}, true
 	case errors.Is(err, ErrInvalidAPIKey):
 		return StreamErrClass{Code: "invalid_api_key", Status: http.StatusUnauthorized}, true
 	}
@@ -176,8 +209,10 @@ var friendlyMessages = map[string]string{
 	"rate_limited": "The AI is busy right now — give it a minute and ask again.",
 	"too_large": "That question needs more than this chat can take at once — try a narrower " +
 		"question, or ask for an access code for a fuller conversation.",
-	"overloaded":           "The AI provider is overloaded — please try again shortly.",
-	"invalid_api_key":      "The AI provider key isn't working — the owner needs to fix it.",
+	"overloaded":      "The AI provider is overloaded — please try again shortly.",
+	"invalid_api_key": "The AI provider key isn't working — the owner needs to fix it.",
+	"provider_unpaid": "The AI provider isn't answering for this page right now — " +
+		"the owner needs to look at it.",
 	"byoai_key_required":   "Your AI key didn't come through — add it again to keep asking.",
 	"owner_unconfigured":   "This page doesn't have an AI provider set up yet.",
 	"unsupported_provider": "That AI provider isn't supported here.",

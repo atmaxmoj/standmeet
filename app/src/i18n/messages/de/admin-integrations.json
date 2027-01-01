@@ -375,7 +375,16 @@
     "fieldApiKey": "api-schlüssel",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "antwortet · geprüft {when}",
+    "healthFailing": "antwortet nicht — der Anbieter meldet: {detail}",
+    "healthUnsettled": "die letzte Prüfung ergab kein Ergebnis: {detail}",
+    "healthNever": "noch nicht geprüft",
+    "healthCheck": "jetzt prüfen",
+    "healthChecked": "Geprüft",
+    "alertsLabel": "tägliche Prüfung",
+    "alertsOn": "Einmal am Tag erhält jede KI mit Schlüssel eine winzige Anfrage (ein Token). Sie bekommen eine E-Mail, wenn eine nicht mehr antwortet, und eine, wenn sie wieder antwortet.",
+    "alertsOff": "Aus: keine Prüfanfrage und keine E-Mail. Eine KI, die einen Besucher abweist, wird unten weiterhin markiert."
   },
   "apiKeys": {
     "badge": "smk_…",

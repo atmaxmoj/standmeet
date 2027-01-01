@@ -28,9 +28,12 @@ import (
 // oaiChatReq —— only the fields the mock needs. Messages stay as raw maps so the strict
 // content-presence check can see which keys the client actually sent.
 type oaiChatReq struct {
-	Model    string                       `json:"model"`
-	Stream   bool                         `json:"stream"`
-	Messages []map[string]json.RawMessage `json:"messages"`
+	Model  string `json:"model"`
+	Stream bool   `json:"stream"`
+	// MaxTokens / MaxCompletionTokens —— the output cap, under either name a client sends it.
+	MaxTokens           int                          `json:"max_tokens"`
+	MaxCompletionTokens int                          `json:"max_completion_tokens"`
+	Messages            []map[string]json.RawMessage `json:"messages"`
 }
 
 func (s *server) serveChatCompletions(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +66,11 @@ func (s *server) serveChatCompletions(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rec.record(RequestRecord{
 		Path: r.URL.Path, Model: req.Model, AuthPrefix: authPrefix(r), Stream: req.Stream,
+		MaxTokens: max(req.MaxTokens, req.MaxCompletionTokens),
 	}, recText)
+	if s.refuseNoCreditOpenAI(w, r) {
+		return
+	}
 	if s.queue.shouldFailFor(marker) {
 		oaiError(s.log, w, http.StatusInternalServerError, "mock injected failure", "server_error")
 		return

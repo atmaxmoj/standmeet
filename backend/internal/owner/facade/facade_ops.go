@@ -49,6 +49,8 @@ var (
 	SEOOps           = ops.SEO
 	SettingsOps      = ops.Settings
 	ProviderOps      = ops.Providers
-	KeypairOps       = ops.Keypairs
-	OAuthOps         = ops.OAuth
+	// ProviderHealthOps —— providers.probe, provider_alerts.get / set.
+	ProviderHealthOps = ops.ProviderHealth
+	KeypairOps        = ops.Keypairs
+	OAuthOps          = ops.OAuth
 )

@@ -373,7 +373,16 @@
     "fieldApiKey": "api कुंजी",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "जवाब दे रहा है · {when} जाँचा गया",
+    "healthFailing": "जवाब नहीं दे रहा — प्रदाता ने कहा: {detail}",
+    "healthUnsettled": "पिछली जाँच तय नहीं कर सकी: {detail}",
+    "healthNever": "अभी तक जाँचा नहीं गया",
+    "healthCheck": "अभी जाँचें",
+    "healthChecked": "जाँच हो गई",
+    "alertsLabel": "दैनिक जाँच",
+    "alertsOn": "दिन में एक बार, कुंजी वाले हर AI को एक बहुत छोटा अनुरोध (एक टोकन) भेजा जाता है। जब कोई जवाब देना बंद करता है तो आपको एक ईमेल मिलता है, और जब वह फिर जवाब देता है तो एक और।",
+    "alertsOff": "बंद: कोई जाँच अनुरोध और कोई ईमेल नहीं भेजा जाता। जो AI किसी आगंतुक को मना करता है वह नीचे फिर भी चिह्नित रहता है।"
   },
   "apiKeys": {
     "badge": "smk_…",

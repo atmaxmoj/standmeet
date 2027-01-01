@@ -43,6 +43,7 @@ type RequestRecord struct {
 	Path       string `json:"path"`        // which path it hit (different providers can configure different base paths)
 	Model      string `json:"model"`       // the model in the request — the most direct signal of "which config took effect"
 	AuthPrefix string `json:"auth_prefix"` // the credential's first 8 characters
+	MaxTokens  int    `json:"max_tokens"`  // the output cap the request asked for (0 = none sent)
 	Stream     bool   `json:"stream"`
 	Found      bool   `json:"found"` // false when nothing was found, so the caller can tell "nothing was recorded" apart from "recorded, but the field is empty"
 	// Contains —— when `?contains=` is given: whether it appears anywhere in
@@ -136,6 +137,7 @@ func recordFrom(r *http.Request, req *MessagesReq) RequestRecord {
 		Path:       r.URL.Path,
 		Model:      req.Model,
 		AuthPrefix: authPrefix(r),
+		MaxTokens:  req.MaxTokens,
 		Stream:     req.Stream,
 	}
 }

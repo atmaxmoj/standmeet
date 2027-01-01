@@ -373,7 +373,16 @@
     "fieldApiKey": "clave de api",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "responde · comprobado {when}",
+    "healthFailing": "no responde — el proveedor dijo: {detail}",
+    "healthUnsettled": "la última comprobación no pudo determinarlo: {detail}",
+    "healthNever": "aún sin comprobar",
+    "healthCheck": "comprobar ahora",
+    "healthChecked": "Comprobado",
+    "alertsLabel": "comprobación diaria",
+    "alertsOn": "Una vez al día cada IA con clave recibe una petición mínima (un token). Recibes un correo cuando una deja de responder y otro cuando vuelve a responder.",
+    "alertsOff": "Desactivado: no se envía ninguna petición de comprobación ni ningún correo. Una IA que rechaza a un visitante sigue marcada abajo."
   },
   "apiKeys": {
     "badge": "smk_…",

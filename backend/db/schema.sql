@@ -78,6 +78,10 @@ CREATE TABLE owners (
     -- always-on default every instance shipped with; false stops the recorder at the gate
     -- (cmd/server monitor_wireup collectionEnabled → monitor shouldRecord), collecting nothing.
     monitoring_enabled   boolean       NOT NULL DEFAULT true,
+    -- provider_alerts_enabled —— the owner is told when an inference provider stops working: a
+    -- daily one-token probe of each provider with a key, and a mail when one starts failing or
+    -- works again. false = no probe request and no mail.
+    provider_alerts_enabled boolean    NOT NULL DEFAULT true,
     -- owner 自己的 AI provider 搬去了 owner_providers（一份 → 一本，见那张表）。
     -- byoai_* 那条"访客自带 key"的路跟它完全独立，留在这儿。
     -- password_reset_hash —— 紧急 reset 兜底：CLI 颁发的一次性 token 的
@@ -161,6 +165,17 @@ CREATE TABLE owner_providers (
     -- gas_exhausted_at —— when the gate last found this tank dry. gas.exhausted fires once per
     -- fill: only when this is unset or older than gas_filled_at.
     gas_exhausted_at timestamptz,
+    -- health_* —— what is known about whether this provider answers (provider.failing /
+    -- provider.recovered fire when health_state moves between 'ok' and 'failing').
+    --   health_state       '' never checked | 'ok' | 'failing' (refused for credit or for the key)
+    --   health_detail      the provider's own answer at the last check that had one
+    --   health_checked_at  when a real turn or a probe last settled the state
+    --   health_probed_at   when the daily probe last took this row: the probe claims a row by
+    --                      moving this mark, so a provider is asked at most once a day.
+    health_state      text        NOT NULL DEFAULT '' CHECK (health_state IN ('', 'ok', 'failing')),
+    health_detail     text        NOT NULL DEFAULT '',
+    health_checked_at timestamptz,
+    health_probed_at  timestamptz,
     UNIQUE (owner_id, label)
 );
 CREATE INDEX owner_providers_owner_idx ON owner_providers(owner_id);

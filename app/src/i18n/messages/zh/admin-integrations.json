@@ -373,7 +373,16 @@
     "fieldApiKey": "api 密钥",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "正常应答 · {when}检查过",
+    "healthFailing": "没有应答 — 供应商的原话：{detail}",
+    "healthUnsettled": "上次检查没能判断：{detail}",
+    "healthNever": "还没检查过",
+    "healthCheck": "现在检查",
+    "healthChecked": "已检查",
+    "alertsLabel": "每日检查",
+    "alertsOn": "每天给每个配了密钥的 AI 发一个极小的请求（1 个 token）。有一个不应答了会给你发一封邮件，恢复时再发一封。",
+    "alertsOff": "已关闭：不发检查请求，也不发邮件。拒绝了访客的 AI 仍会在下面标出来。"
   },
   "apiKeys": {
     "badge": "smk_…",

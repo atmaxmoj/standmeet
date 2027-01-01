@@ -207,6 +207,31 @@ export async function gatewayRequestExists(
   return ((await res.json()) as GatewayRequest).found;
 }
 
+/** The account behind one key (its first 8 characters) has no credit, or has it again. While it
+ *  has none the gateway refuses every request of that key the way the provider does: Anthropic
+ *  400 "Your credit balance is too low…", an openai-compatible provider 402. */
+export async function setGatewayCredit(
+  request: APIRequestContext, authPrefix: string, exhausted: boolean,
+): Promise<void> {
+  const res = await request.post(`${GATEWAY}/__mock/inference/credit`, {
+    data: { auth_prefix: authPrefix, exhausted },
+  });
+  if (res.status() !== 200) throw new Error(`credit: ${res.status()}`);
+}
+
+export interface GatewayRequestOfKey { model: string; max_tokens: number; stream: boolean }
+
+/** Every request one key (its first 8 characters) sent since the ring was last emptied. */
+export async function gatewayRequestsFrom(
+  request: APIRequestContext, authPrefix: string,
+): Promise<GatewayRequestOfKey[]> {
+  const res = await request.get(
+    `${GATEWAY}/__mock/inference/requests_from?auth_prefix=${encodeURIComponent(authPrefix)}`,
+  );
+  if (res.status() !== 200) throw new Error(`requests_from: ${res.status()}`);
+  return (await res.json() as { requests: GatewayRequestOfKey[] }).requests;
+}
+
 export async function lastGatewayRequest(
   request: APIRequestContext, tag: string, contains = '',
 ): Promise<GatewayRequest> {

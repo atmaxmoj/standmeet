@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 
 import { ConfirmDelete } from '@/components/admin/atoms/ConfirmDelete';
 import { ProviderGasControl } from '@/components/admin/sections/api/ProviderGasControl';
+import { ProviderHealth } from '@/components/admin/sections/api/ProviderHealth';
 import { formatTokens } from '@/lib/admin/format-tokens';
 import { presetLabel } from '@/lib/inference/preset-label';
 import type { ProviderView } from '@/lib/admin/use-providers';
@@ -27,6 +28,7 @@ interface Props {
 interface RowProps extends Props {
   setGas: (id: string, tokens: number | null) => Promise<void>;
   setRefillCron: (id: string, cron: string) => Promise<void>;
+  probe: (id: string) => Promise<void>;
 }
 
 // GasGauge — the reading on this fuel tank. Unmetered is shown as
@@ -46,7 +48,7 @@ function GasGauge({ row }: { row: ProviderView }) {
   );
 }
 
-export function ProviderBookRow({ row, setDefault, remove, setGas, setRefillCron }: RowProps) {
+export function ProviderBookRow({ row, setDefault, remove, setGas, setRefillCron, probe }: RowProps) {
   // One ruled block per provider, so every control below plainly belongs to THIS one: its identity,
   // key state, tank reading and actions on one line of tracks, its tank controls on the next. The
   // default entry's rule is vermillion — the "which is default" answer at a glance, not just a badge.
@@ -59,6 +61,7 @@ export function ProviderBookRow({ row, setDefault, remove, setGas, setRefillCron
       <KeyState configured={row.key_configured} />
       <GasGauge row={row} />
       <Actions row={row} setDefault={setDefault} remove={remove} />
+      <ProviderHealth row={row} probe={probe} />
       <ProviderGasControl row={row} setGas={setGas} setRefillCron={setRefillCron} />
     </li>
   );

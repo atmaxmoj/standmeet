@@ -195,6 +195,7 @@ func collectPeriodicJobs(d *deps.Runtime) []periodic.Job {
 	out := d.JobsModule.PeriodicJobs()
 	out = append(out, stats.UsagePeriodicJobs(d.InferenceUsageRepo)...)
 	out = append(out, owner.GasRefillPeriodicJobs(d.OwnerRepo, d.Recorder())...)
+	out = append(out, owner.ProviderProbePeriodicJobs(port.ProviderHealth(d))...)
 	out = append(out, conversation.PrunePeriodicJobs(d.ChatRepo, d.Log, d.Recorder())...)
 	out = append(out, monitor.PeriodicJobs(d.MonitorRepo)...)
 	out = append(out, corpus.TrashPeriodicJobs(corpus.NewTrashRepo(d.DB), d.Posts.Purge)...)

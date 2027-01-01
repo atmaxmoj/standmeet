@@ -69,7 +69,20 @@ func dispatchTurn(
 		ShowToolResult:   visitorToolResult,
 		Epilogue:         buildGhostForTurn(h, auth, cred, req.ConversationID),
 		TurnEnded:        slot.release,
+		ProviderRefused:  providerRefusedFor(r, h, auth),
 	})
+}
+
+// providerRefusedFor —— who hears that this turn's provider refused it. A byoai turn runs on the
+// visitor's own key: that refusal is the visitor's, not the owner's.
+func providerRefusedFor(r *http.Request, h *Handlers, auth authedVisitor) func(string) {
+	if h.ProviderRefused == nil || auth.Data.Mode == "byoai" {
+		return nil
+	}
+	ctx := context.WithoutCancel(r.Context())
+	return func(detail string) {
+		h.ProviderRefused(ctx, auth.Data.OwnerID, auth.Data.ProviderID, detail)
+	}
 }
 
 // turnSlot —— the concurrency slot this turn holds: who acquired it (auth), and how to

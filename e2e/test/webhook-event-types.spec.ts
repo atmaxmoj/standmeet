@@ -28,6 +28,7 @@ import { execSQL, querySQL } from '@/fixtures/instance';
 import { jobsFetchNew, jobsRegisterSource } from '@/fixtures/jobs';
 import { configureMailSupplier } from '@/fixtures/mail';
 import { callTool } from '@/fixtures/mcp';
+import { setGatewayCredit } from '@/fixtures/mock-llm-script';
 import { publishPage } from '@/fixtures/microsite-rig';
 import { createProvider, setProviderGas } from '@/fixtures/providers';
 import { applicationsCommit, resumeDraft, sampleResumeContent } from '@/fixtures/resume';
@@ -59,7 +60,10 @@ let csrf = '';
 // What earlier rows made and later rows act on.
 const S = {
   requestID: '', codeID: '', code: '', keyID: '', writingID: '', providerID: '', ownerID: '', appID: '', appCode: '',
+  dryProviderID: '',
 };
+// DRY_KEY —— the first 8 characters of the key whose account the gateway leaves without credit.
+const DRY_KEY = 'sk-evtdr';
 let sess: VisitorSession;
 
 async function mcp<T>(tool: string, args: Record<string, unknown>): Promise<T> {
@@ -195,6 +199,18 @@ const ROWS: Row[] = [
     await setProviderGas(O.request, csrf, S.providerID, 100_000);
   } },
   { type: 'gas.exhausted', subject: () => `provider/${S.providerID}`, act: runDry },
+  // An account with no credit refuses the owner's check; topped up, it answers the next one.
+  { type: 'provider.failing', subject: () => `provider/${S.dryProviderID}`, act: async () => {
+    S.dryProviderID = (await createProvider(O.request, csrf, {
+      label: 'evt-dry', provider: 'anthropic', endpoint: GATEWAY, model: 'mock-model-dry', key: `${DRY_KEY}-00000000000`,
+    })).id;
+    await setGatewayCredit(O.request, DRY_KEY, true);
+    await mcp('providers.probe', { id: S.dryProviderID });
+  } },
+  { type: 'provider.recovered', subject: () => `provider/${S.dryProviderID}`, act: async () => {
+    await setGatewayCredit(O.request, DRY_KEY, false);
+    await mcp('providers.probe', { id: S.dryProviderID });
+  } },
   { type: 'owner.recovery_requested', subject: ownerSubject, act: async () => { await requestRecovery(O.request, csrf); } },
   { type: 'block.installed', subject: () => `block/${BROKEN_ID}`,
     act: async () => { await mcp('blocks.install', { manifest: BROKEN_MANIFEST }); } },

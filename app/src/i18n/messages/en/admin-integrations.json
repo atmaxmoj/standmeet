@@ -375,7 +375,16 @@
     "fieldProvider": "provider",
     "fieldEndpoint": "endpoint",
     "fieldModel": "model",
-    "fieldApiKey": "api key"
+    "fieldApiKey": "api key",
+    "healthOk": "answering · checked {when}",
+    "healthFailing": "not answering — the provider said: {detail}",
+    "healthUnsettled": "the last check could not tell: {detail}",
+    "healthNever": "not checked yet",
+    "healthCheck": "check now",
+    "healthChecked": "Checked",
+    "alertsLabel": "daily check",
+    "alertsOn": "Once a day each AI with a key gets one tiny request (one token). You get a mail when one stops answering, and one when it answers again.",
+    "alertsOff": "Off: no check request is sent and no mail. An AI that refuses a visitor is still marked below."
   },
   "apiKeys": {
     "labelRequired": "Write who this key is for first.",

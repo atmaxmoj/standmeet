@@ -57,10 +57,11 @@ func envOr(name, def string) string {
 }
 
 type server struct {
-	log   *slog.Logger
-	queue *scriptQueue
-	rec   *recorder // one entry per request; e2e looks up by tag which provider this turn used
-	reply string    // INFERENCE_MOCK_REPLY fallback
+	log    *slog.Logger
+	queue  *scriptQueue
+	rec    *recorder  // one entry per request; e2e looks up by tag which provider this turn used
+	reply  string     // INFERENCE_MOCK_REPLY fallback
+	credit creditBook // keys whose account has no credit (credit.go)
 }
 
 func newServer(log *slog.Logger) *server {
@@ -97,6 +98,8 @@ func (s *server) run(port string) error {
 	mux.HandleFunc("GET /__mock/inference/last_request", s.serveLastRequest)
 	mux.HandleFunc("GET /__mock/inference/any_request", s.serveAnyRequest)
 	mux.HandleFunc("POST /__mock/inference/reset_requests", s.serveResetRequests)
+	mux.HandleFunc("POST /__mock/inference/credit", s.serveSetCredit)
+	mux.HandleFunc("GET /__mock/inference/requests_from", s.serveRequestsFrom)
 	srv := &http.Server{
 		Addr:              ":" + port,
 		Handler:           mux,

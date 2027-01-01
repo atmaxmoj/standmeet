@@ -30,4 +30,21 @@ var (
 	TouchPage             = usecase.TouchPage
 	SlugExpired           = usecase.SlugExpired
 	NoteGasExhausted      = usecase.NoteGasExhausted
+	// Provider health (usecase/provider_health.go): a refused turn, and the daily probe.
+	NoteProviderRefused       = usecase.NoteProviderRefused
+	ProviderProbePeriodicJobs = usecase.ProviderProbePeriodicJobs
+)
+
+// ProbeResult —— what one probe request showed; ProviderProber sends it (the composition root's).
+type (
+	ProbeResult        = usecase.ProbeResult
+	ProviderProber     = usecase.ProviderProber
+	ProviderHealthDeps = usecase.ProviderHealthDeps
+)
+
+// Probe outcomes.
+const (
+	ProbeUnsettled = usecase.ProbeUnsettled
+	ProbeAnswered  = usecase.ProbeAnswered
+	ProbeRefused   = usecase.ProbeRefused
 )

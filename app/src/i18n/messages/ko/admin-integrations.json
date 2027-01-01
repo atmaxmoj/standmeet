@@ -373,7 +373,16 @@
     "fieldApiKey": "api 키",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "응답 중 · {when} 확인",
+    "healthFailing": "응답 없음 — 제공자의 답변: {detail}",
+    "healthUnsettled": "마지막 확인으로는 판단할 수 없었습니다: {detail}",
+    "healthNever": "아직 확인하지 않음",
+    "healthCheck": "지금 확인",
+    "healthChecked": "확인했습니다",
+    "alertsLabel": "매일 확인",
+    "alertsOn": "키가 있는 AI마다 하루에 한 번 아주 작은 요청(토큰 1개)을 보냅니다. 응답이 멈추면 메일을 보내고, 다시 응답하면 한 번 더 보냅니다.",
+    "alertsOff": "꺼짐: 확인 요청도 메일도 보내지 않습니다. 방문자를 거절한 AI는 아래에 계속 표시됩니다."
   },
   "apiKeys": {
     "badge": "smk_…",

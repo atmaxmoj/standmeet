@@ -13,6 +13,7 @@ import { AdminSectionHead } from '@/components/admin/AdminSectionHead';
 import { ProviderAddForm } from '@/components/admin/sections/api/ProviderAddForm';
 import { ProviderBookRow } from '@/components/admin/sections/api/ProviderBookRow';
 import { ProviderGasControl } from '@/components/admin/sections/api/ProviderGasControl';
+import { ProviderAlertsSwitch } from '@/components/admin/sections/api/ProviderHealth';
 import { InlineSkeleton } from '@/components/skeletons/InlineSkeleton';
 import { formatTokens } from '@/lib/admin/format-tokens';
 import { useProviders, type ProvidersHook, type ProviderView } from '@/lib/admin/use-providers';
@@ -134,6 +135,7 @@ function Body({ hook }: { hook: ProvidersHook }) {
   return ready
     ? (
       <>
+        <ProviderAlertsSwitch />
         <List hook={hook} />
         <ProviderAddForm presets={presets} create={hook.createProvider} />
       </>
@@ -155,7 +157,7 @@ function List({ hook }: { hook: ProvidersHook }) {
           <ProviderBookRow
             key={p.id} row={p}
             setDefault={hook.setDefaultProvider} remove={hook.deleteProvider}
-            setGas={hook.setGas} setRefillCron={hook.setRefillCron}
+            setGas={hook.setGas} setRefillCron={hook.setRefillCron} probe={hook.probe}
           />
         ))}
       </ul>

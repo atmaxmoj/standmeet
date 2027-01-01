@@ -44,6 +44,11 @@ func OwnerEventTypes() []events.Type {
 			"A metered provider's tank ran dry; its visitors are refused (data.provider_id).",
 			gas),
 		t(GasRefilled, "A metered provider's tank was refilled (data.provider_id).", gas),
+		t(ProviderFailing,
+			"A provider refused a request for credit or for its key; conversations on it get "+
+				"no answer (data.provider_id, data.label, data.detail).", gas),
+		t(ProviderRecovered,
+			"A provider that was failing answered again (data.provider_id, data.label).", gas),
 		t(PagePromotedLive,
 			"A microsite build went live (data.microsite_id, data.build_id).", page),
 		t(PageRolledBack,

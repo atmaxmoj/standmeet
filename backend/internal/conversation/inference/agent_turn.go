@@ -99,7 +99,10 @@ type AgentTurnInput struct {
 	// slot here can't let the next turn read half-written history. nil = don't release (no
 	// queue at this call site). The call must be idempotent — route keeps a defer as backstop.
 	TurnEnded func()
-	Mode      string
+	// ProviderRefused —— called when the turn ends because the provider refused for credit or
+	// for the key (ProviderRefusal), with the provider's answer. nil = nobody to tell.
+	ProviderRefused func(detail string)
+	Mode            string
 	// CrossConvContext —— "cross-talk": a digest of this member's other conversations.
 	// instructionWithCrossConv appends it to keep the AI coherent across conversations; the
 	// route handler fills it in (reads the DB), inference never touches the DB. Empty = not
@@ -156,7 +159,10 @@ func RunAgentTurn(
 	log.Info("agent turn start", "model", credModel(in.Cred), "mode", in.Mode,
 		"tools", len(in.Tools), "timeout_s", int(timeout.Seconds()))
 
-	sink := &sseSink{log: log, w: w, flusher: pickFlusher(w), show: in.ShowToolResult}
+	sink := &sseSink{
+		log: log, w: w, flusher: pickFlusher(w),
+		show: in.ShowToolResult, refused: in.ProviderRefused,
+	}
 	// The retry notifier rides the ctx down to the transport (http_retry.go): before each
 	// backoff it calls sink.Retrying, emitting a `retrying` frame. Wired in before
 	// BuildAgentIterator, so the model call's ctx already carries the callback.
@@ -259,6 +265,7 @@ type sseSink struct {
 	w       http.ResponseWriter
 	flusher http.Flusher
 	show    func(name, result string) string
+	refused func(detail string) // AgentTurnInput.ProviderRefused
 	mu      sync.Mutex
 }
 
@@ -324,6 +331,9 @@ func (s *sseSink) Error(err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	emitError(s.log, s.w, s.flusher, err)
+	if detail, ok := ProviderRefusal(err); ok && s.refused != nil {
+		s.refused(detail)
+	}
 }
 
 func (s *sseSink) Done(stop string) {

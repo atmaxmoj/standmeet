@@ -63,6 +63,7 @@ type Deps struct {
 	APIKeys        access.OpsAPIKeys
 	Conversations  conversation.OpsConversations
 	Providers      owner.OpsProviders
+	ProviderHealth owner.ProviderHealthDeps
 	Keypairs       owner.KeypairDeps
 	OAuth          owner.OAuthDeps
 	Prompts        owner.PromptsDeps
@@ -94,7 +95,8 @@ func Collect(d *Deps) []Resource {
 		{Name: "appearance", Ops: owner.AppearanceOps(d.OwnerCSS, d.OwnerFavicon)},
 		{Name: "prompts", Ops: owner.PromptOps(d.Prompts)},
 		{Name: "settings", Ops: owner.SettingsOps(&d.Settings)},
-		{Name: "providers", Ops: owner.ProviderOps(d.Providers)},
+		{Name: "providers", Ops: append(
+			owner.ProviderOps(d.Providers), owner.ProviderHealthOps(d.ProviderHealth)...)},
 		{Name: "account", Ops: owner.AccountOps(&d.Account)},
 		{Name: "keypairs", Ops: owner.KeypairOps(d.Keypairs)},
 		{Name: "oauth", Ops: owner.OAuthOps(d.OAuth)},

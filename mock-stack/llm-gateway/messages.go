@@ -52,6 +52,9 @@ func (s *server) serveMessages(w http.ResponseWriter, r *http.Request) {
 	// how a provider outage falls back to a default, what's asserted is exactly where that
 	// failed request went).
 	s.rec.record(recordFrom(r, &req), req.markerText())
+	if s.refuseNoCreditAnthropic(w, r) {
+		return
+	}
 	// e2e fail-injection: once next_error is turned on for a keyword, any inference call whose
 	// message contains that keyword returns 500, simulating an LLM fault (tests that "a failed/
 	// retried turn doesn't consume quota").

@@ -71,13 +71,19 @@ func MailBackoff(attempt int) time.Duration {
 // MailSubscriptions —— owner.notify on access_request.created and booking.created.
 func MailSubscriptions(d *MailDeps) []events.Subscription {
 	return []events.Subscription{{
-		Name:  entity.OwnerNotify,
-		Types: []string{access.AccessRequestCreated, usecase.BookingCreated},
+		Name: entity.OwnerNotify,
+		Types: []string{
+			access.AccessRequestCreated, usecase.BookingCreated,
+			usecase.ProviderFailing, usecase.ProviderRecovered,
+		},
 		Queue: jobs.QueueNotify, MaxAttempts: mailAttempts, Timeout: mailTimeout,
 		Backoff: MailBackoff,
 		Handle: func(ctx context.Context, ev events.Event) error {
-			if ev.Type == usecase.BookingCreated {
+			switch ev.Type {
+			case usecase.BookingCreated:
 				return notifyBooking(ctx, d, &ev)
+			case usecase.ProviderFailing, usecase.ProviderRecovered:
+				return notifyProviderHealth(ctx, d, &ev)
 			}
 			return notifyOwner(ctx, d, &ev)
 		},

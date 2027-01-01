@@ -150,6 +150,9 @@ const GOLDEN_TOOLSET: readonly string[] = [
   // root, and this surface only ever receives model names.
   'providers.list', 'providers.update', 'providers.set_default', 'providers.delete',
   'providers.list_models',
+  // provider health -- "check this one now" (one one-token request) and the switch for the daily
+  // check and its mail. Neither touches the key's plaintext.
+  'providers.probe', 'provider_alerts.get', 'provider_alerts.set',
   'role_create', 'role_list', 'role_delete', 'role_update', 'roles.get',
   'roles.set_dock_buttons',
   // writing rules -- what the instance checks on each write, the dry run, the log of what the

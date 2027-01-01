@@ -45,6 +45,11 @@ func (h *Handlers) MountProviders(r chi.Router) {
 		r.Post("/{id}/models",
 			h.dispatchOp(face, "providers.list_models", urlParamArgs("id"), jsonOK))
 		r.Post("/models", h.dispatchOp(face, "providers.list_models", emptyArgs, jsonOK))
+		// health — "check this one now" (one one-token request), and the switch for the daily
+		// check and its mail.
+		r.Post("/{id}/probe", h.dispatchOp(face, "providers.probe", urlParamArgs("id"), jsonOK))
+		r.Get("/alerts", h.dispatchOp(face, "provider_alerts.get", emptyArgs, jsonOK))
+		r.Put("/alerts", h.dispatchOp(face, "provider_alerts.set", bodyArgs, jsonOK))
 		// feature→model pins: a feature (e.g. the interview cue 'screen_assistant') runs on its
 		// own model, overriding the resolved provider's while reusing its key. Clear is a POST (its
 		// body carries feature + optional role_id), not a DELETE-with-body.

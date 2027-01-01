@@ -373,7 +373,16 @@
     "fieldApiKey": "api キー",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "応答あり · {when}に確認",
+    "healthFailing": "応答なし — プロバイダーの返答：{detail}",
+    "healthUnsettled": "前回の確認では判断できませんでした：{detail}",
+    "healthNever": "未確認",
+    "healthCheck": "今すぐ確認",
+    "healthChecked": "確認しました",
+    "alertsLabel": "毎日の確認",
+    "alertsOn": "キーのある AI ごとに 1 日 1 回、ごく小さなリクエスト（1 トークン）を送ります。応答しなくなったときと、復旧したときにメールが届きます。",
+    "alertsOff": "オフ：確認リクエストもメールも送りません。訪問者を拒否した AI は下に表示されます。"
   },
   "apiKeys": {
     "badge": "smk_…",

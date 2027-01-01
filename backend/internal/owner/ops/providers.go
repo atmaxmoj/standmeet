@@ -149,8 +149,10 @@ type providerOut struct {
 	Endpoint      string `json:"endpoint"`
 	Model         string `json:"model"`
 	GasRefillCron string `json:"gas_refill_cron"`
-	KeyConfigured bool   `json:"key_configured"`
-	IsDefault     bool   `json:"is_default"`
+	// Health —— whether the provider answers, as last seen (provider_health.go).
+	Health        healthOut `json:"health"`
+	KeyConfigured bool      `json:"key_configured"`
+	IsDefault     bool      `json:"is_default"`
 }
 
 func providerPayload(p *repo.ProviderRow, remaining *int64) providerOut {
@@ -167,9 +169,15 @@ func listProviders(d ProvidersDeps) fp.Invoke {
 		if err != nil {
 			return nil, providerErr("list providers", err)
 		}
+		healths, herr := d.Providers.Owners.ProviderHealths(ctx, ownerID)
+		if herr != nil {
+			return nil, providerErr("list providers", herr)
+		}
 		out := make([]providerOut, 0, len(rows))
 		for i := range rows {
-			out = append(out, providerPayload(&rows[i].Row, rows[i].Remaining))
+			p := providerPayload(&rows[i].Row, rows[i].Remaining)
+			p.Health = healthPayload(healths[rows[i].Row.ID])
+			out = append(out, p)
 		}
 		return json.Marshal(out)
 	}
@@ -211,7 +219,12 @@ func marshalProvider(
 	if err != nil {
 		return nil, providerErr("read provider gas", err)
 	}
+	healths, herr := d.Providers.Owners.ProviderHealths(ctx, row.OwnerID)
+	if herr != nil {
+		return nil, providerErr("read provider health", herr)
+	}
 	payload := providerPayload(row, left)
+	payload.Health = healthPayload(healths[row.ID])
 	return json.Marshal(payload)
 }
 

@@ -373,7 +373,16 @@
     "fieldApiKey": "api 密鑰",
     "gasLabel": "limit, in tokens",
     "gasFillWhyOff": "type how many tokens first, e.g. 100000",
-    "gasRefillLabel": "refills on (cron)"
+    "gasRefillLabel": "refills on (cron)",
+    "healthOk": "正常回應 · {when}檢查過",
+    "healthFailing": "沒有回應 — 供應商的原話：{detail}",
+    "healthUnsettled": "上次檢查未能判斷：{detail}",
+    "healthNever": "尚未檢查",
+    "healthCheck": "立即檢查",
+    "healthChecked": "已檢查",
+    "alertsLabel": "每日檢查",
+    "alertsOn": "每天向每個設有密鑰的 AI 發送一個極小的請求（1 個 token）。有一個不回應時會給你發一封電郵，恢復時再發一封。",
+    "alertsOff": "已關閉：不發送檢查請求，也不發電郵。拒絕了訪客的 AI 仍會在下面標示。"
   },
   "apiKeys": {
     "badge": "smk_…",
