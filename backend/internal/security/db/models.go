@@ -678,23 +678,24 @@ type OwnerKeypair struct {
 }
 
 type OwnerProvider struct {
-	ID              pgtype.UUID
-	OwnerID         pgtype.UUID
-	Label           string
-	Provider        string
-	KeyEnc          []byte
-	Endpoint        string
-	Model           string
-	IsDefault       bool
-	GasTokens       *int64
-	GasFilledAt     pgtype.Timestamptz
-	GasRefillCron   string
-	CreatedAt       pgtype.Timestamptz
-	GasExhaustedAt  pgtype.Timestamptz
-	HealthState     string
-	HealthDetail    string
-	HealthCheckedAt pgtype.Timestamptz
-	HealthProbedAt  pgtype.Timestamptz
+	ID                pgtype.UUID
+	OwnerID           pgtype.UUID
+	Label             string
+	Provider          string
+	KeyEnc            []byte
+	Endpoint          string
+	Model             string
+	IsDefault         bool
+	GasTokens         *int64
+	GasFilledAt       pgtype.Timestamptz
+	GasRefillCron     string
+	CreatedAt         pgtype.Timestamptz
+	GasExhaustedAt    pgtype.Timestamptz
+	HealthState       string
+	HealthDetail      string
+	HealthCheckedAt   pgtype.Timestamptz
+	HealthProbedAt    pgtype.Timestamptz
+	HealthMailedEvent string
 }
 
 type PageContent struct {

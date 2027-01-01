@@ -17,8 +17,12 @@ import {
 } from '@/fixtures/instance';
 import { createProvider } from '@/fixtures/providers';
 
-const MIGRATION = '2026-12-31-provider-health.sql';
-const PROVIDER_COLUMNS = ['health_state', 'health_detail', 'health_checked_at', 'health_probed_at'];
+// Both migrations of provider health: the second (the "mailed" mark) alters the same table, so an
+// instance without the first has neither.
+const MIGRATIONS = ['2026-12-31-provider-health.sql', '2027-01-01-provider-alert-mailed.sql'];
+const PROVIDER_COLUMNS = [
+  'health_state', 'health_detail', 'health_checked_at', 'health_probed_at', 'health_mailed_event',
+];
 const OWNER_COLUMN = 'provider_alerts_enabled';
 const LABEL = 'carried-over';
 
@@ -36,7 +40,7 @@ const columns = (): number => count(
   + `OR (table_name='owners' AND column_name='${OWNER_COLUMN}')`,
 );
 const ledgerRows = (): number =>
-  count(`SELECT count(*) FROM schema_migrations WHERE name = '${MIGRATION}'`);
+  count(`SELECT count(*) FROM schema_migrations WHERE name IN ('${MIGRATIONS.join("','")}')`);
 
 test.describe('upgrade · deploying the new version adds provider health to a live instance', () => {
   test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -61,7 +65,7 @@ test.describe('upgrade · deploying the new version adds provider health to a li
     // permanently-green upgrade test.
     for (const c of PROVIDER_COLUMNS) execSQL(`ALTER TABLE owner_providers DROP COLUMN IF EXISTS ${c}`);
     execSQL(`ALTER TABLE owners DROP COLUMN IF EXISTS ${OWNER_COLUMN}`);
-    execSQL(`DELETE FROM schema_migrations WHERE name = '${MIGRATION}'`);
+    execSQL(`DELETE FROM schema_migrations WHERE name IN ('${MIGRATIONS.join("','")}')`);
     expect(columns(), 'pre-state not built: a column is still there').toBe(0);
     expect(ledgerRows(), 'pre-state not built: the ledger still has the row').toBe(0);
 
@@ -69,7 +73,7 @@ test.describe('upgrade · deploying the new version adds provider health to a li
     restartBackend();
 
     expect(columns()).toBe(PROVIDER_COLUMNS.length + 1);
-    expect(ledgerRows()).toBe(1);
+    expect(ledgerRows()).toBe(MIGRATIONS.length);
   });
 
   test('…and the existing rows come out as decided: the provider not failing, the alerts on', () => {

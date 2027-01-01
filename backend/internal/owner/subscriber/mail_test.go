@@ -304,6 +304,8 @@ func sampleFor(t *testing.T, f *mailFixture, typ string) events.Event {
 		return f.notifyEvent(f.request(t, "twice@example.com"))
 	case usecase.BookingCreated:
 		return f.notifiedBooking(t, "bk-twice")
+	case usecase.ProviderFailing, usecase.ProviderRecovered:
+		return f.providerEvent(t, typ)
 	default:
 		t.Fatalf("a mail subscription listens to %s: add a sample event for it", typ)
 		return events.Event{}

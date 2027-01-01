@@ -176,6 +176,9 @@ CREATE TABLE owner_providers (
     health_detail     text        NOT NULL DEFAULT '',
     health_checked_at timestamptz,
     health_probed_at  timestamptz,
+    -- health_mailed_event —— the id of the last provider.failing / provider.recovered event whose
+    -- mail went out: a second run of that event's mail job sends nothing.
+    health_mailed_event text      NOT NULL DEFAULT '',
     UNIQUE (owner_id, label)
 );
 CREATE INDEX owner_providers_owner_idx ON owner_providers(owner_id);

@@ -147,6 +147,34 @@ func (r *Repo) ClaimProbeDue(ctx context.Context) ([]ProbeTarget, error) {
 	return out, nil
 }
 
+// ProviderAlertMailed —— did the mail of this event already go out for this provider.
+func (r *Repo) ProviderAlertMailed(
+	ctx context.Context, ownerID, providerID, eventID string,
+) (bool, error) {
+	var done bool
+	err := r.conn().QueryRow(ctx, `SELECT health_mailed_event = $3 FROM owner_providers
+		WHERE id::text = $1 AND owner_id::text = $2`, providerID, ownerID, eventID).Scan(&done)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("provider alert mailed: %w", err)
+	}
+	return done, nil
+}
+
+// MarkProviderAlertMailed —— the mail of this event went out.
+func (r *Repo) MarkProviderAlertMailed(
+	ctx context.Context, ownerID, providerID, eventID string,
+) error {
+	_, err := r.conn().Exec(ctx, `UPDATE owner_providers SET health_mailed_event = $3
+		WHERE id::text = $1 AND owner_id::text = $2`, providerID, ownerID, eventID)
+	if err != nil {
+		return fmt.Errorf("mark provider alert mailed: %w", err)
+	}
+	return nil
+}
+
 // ProviderAlertsEnabled —— the owner's switch for the probe and its mail.
 func (r *Repo) ProviderAlertsEnabled(ctx context.Context, ownerID string) (bool, error) {
 	var on bool
