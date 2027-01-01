@@ -82,6 +82,10 @@ CREATE TABLE owners (
     -- daily one-token probe of each provider with a key, and a mail when one starts failing or
     -- works again. false = no probe request and no mail.
     provider_alerts_enabled boolean    NOT NULL DEFAULT true,
+    -- fallback_policy —— what a turn does when its provider cannot answer
+    -- (docs/design/provider-fallback.md). '{}' = the next provider in the book that is not
+    -- failing, cautiously.
+    fallback_policy      jsonb         NOT NULL DEFAULT '{}'::jsonb,
     -- owner 自己的 AI provider 搬去了 owner_providers（一份 → 一本，见那张表）。
     -- byoai_* 那条"访客自带 key"的路跟它完全独立，留在这儿。
     -- password_reset_hash —— 紧急 reset 兜底：CLI 颁发的一次性 token 的
@@ -183,6 +187,16 @@ CREATE TABLE owner_providers (
 );
 CREATE INDEX owner_providers_owner_idx ON owner_providers(owner_id);
 CREATE UNIQUE INDEX owner_providers_one_default ON owner_providers(owner_id) WHERE is_default;
+
+-- sent_notices —— one row per owner notice that went out, by the event it was for. A notice job
+-- that runs twice for one event (a crash after the send, a redelivery) finds the row and sends
+-- nothing the second time.
+-- events: none (a delivery ledger)
+CREATE TABLE sent_notices (
+    event_id text        PRIMARY KEY,
+    owner_id uuid        NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    sent_at  timestamptz NOT NULL DEFAULT now()
+);
 
 -- owner_feature_models —— a MODEL pinned per FEATURE, with an optional ROLE scope, overriding the
 -- resolved provider's own model while reusing its key (one Anthropic key: haiku for visitor chat,
@@ -872,7 +886,10 @@ CREATE TABLE conversations (
     -- 当时所在 doc 的 path（如 'projects/lucerna'）。一个 member 可以有多段对话：
     -- 主聊天一段 + 每篇 doc 的浮窗各一段，transcript 彼此独立。turn 配额仍按 member
     -- 汇总（共享预算），「互通」靠 AI 读该 member 全部对话实现。
-    doc_key         text          NOT NULL DEFAULT ''
+    doc_key         text          NOT NULL DEFAULT '',
+    -- degraded —— '' | 'fallback' (a turn ran on another provider than meant) | 'held' (the visitor
+    -- was told the owner cannot answer now). docs/design/provider-fallback.md.
+    degraded        text          NOT NULL DEFAULT '' CHECK (degraded IN ('', 'fallback', 'held'))
 );
 
 -- 一个 member 每个 surface（doc_key）唯一一段对话，让 find-or-create 幂等。

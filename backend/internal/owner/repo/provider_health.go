@@ -30,6 +30,11 @@ const (
 // under a day, so a daily job that fires a few minutes early still finds the row due.
 const probeEveryHours = 23
 
+// failingProbeEveryMinutes —— a failing provider is asked this often instead, so a turn goes back
+// to it soon after it answers again (docs/design/provider-fallback.md). A refused request is not
+// billed; the one that succeeds is one token.
+const failingProbeEveryMinutes = 10
+
 // healthDetailMax —— a provider's error text is kept up to this many bytes.
 const healthDetailMax = 500
 
@@ -127,8 +132,10 @@ func (r *Repo) ClaimProbeDue(ctx context.Context) ([]ProbeTarget, error) {
 		FROM owners o
 		WHERE o.id = p.owner_id AND o.provider_alerts_enabled AND length(p.key_enc) > 0
 		  AND (p.health_probed_at IS NULL
-		       OR p.health_probed_at < now() - make_interval(hours => $1::int))
-		RETURNING p.owner_id::text, p.id::text`, probeEveryHours)
+		       OR p.health_probed_at < now() - make_interval(hours => $1::int)
+		       OR (p.health_state = 'failing'
+		           AND p.health_probed_at < now() - make_interval(mins => $2::int)))
+		RETURNING p.owner_id::text, p.id::text`, probeEveryHours, failingProbeEveryMinutes)
 	if err != nil {
 		return nil, fmt.Errorf("claim probe due: %w", err)
 	}

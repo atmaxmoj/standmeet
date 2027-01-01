@@ -51,6 +51,8 @@ var (
 	ProviderOps      = ops.Providers
 	// ProviderHealthOps —— providers.probe, provider_alerts.get / set.
 	ProviderHealthOps = ops.ProviderHealth
-	KeypairOps        = ops.Keypairs
-	OAuthOps          = ops.OAuth
+	// FallbackOps —— fallback.get / set / explain (docs/design/provider-fallback.md).
+	FallbackOps = ops.Fallback
+	KeypairOps  = ops.Keypairs
+	OAuthOps    = ops.OAuth
 )

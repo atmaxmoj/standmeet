@@ -27,6 +27,7 @@ type ChatSummary struct {
 	Mode        string
 	VisitorName string
 	ClientIP    string // Visitor source IP (IP-aware); empty = unknown
+	Degraded    string // '' | fallback | held (docs/design/provider-fallback.md)
 	Turns       int32  // Derived from messages (counts visitor role), not a stored field
 	PrivateHits int32
 }
@@ -113,6 +114,7 @@ func toChatSummary(row *db.ListConversationsPageRow) ChatSummary {
 		LastAt:      row.LastAt.Time,
 		Turns:       row.TurnCount,
 		ClientIP:    row.ClientIp,
+		Degraded:    row.Degraded,
 		CodeLabel:   row.CodeLabel,
 		CodeValue:   row.CodeValue,
 	}

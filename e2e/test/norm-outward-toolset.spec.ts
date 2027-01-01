@@ -153,6 +153,8 @@ const GOLDEN_TOOLSET: readonly string[] = [
   // provider health -- "check this one now" (one one-token request) and the switch for the daily
   // check and its mail. Neither touches the key's plaintext.
   'providers.probe', 'provider_alerts.get', 'provider_alerts.set',
+  // provider fallback -- the owner's rules for a provider that cannot answer, and the dry run.
+  'fallback.get', 'fallback.set', 'fallback.explain',
   'role_create', 'role_list', 'role_delete', 'role_update', 'roles.get',
   'roles.set_dock_buttons',
   // writing rules -- what the instance checks on each write, the dry run, the log of what the

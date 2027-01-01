@@ -51,6 +51,36 @@ func mailProviderEventOnce(
 	return d.Owners.MarkProviderAlertMailed(ctx, ev.OwnerID, data.ProviderID, ev.ID)
 }
 
+// ConversationHeld —— the conversation domain's event type (conversation/usecase/degraded.go),
+// named here by its string: the conversation facade imports this package, so this one cannot
+// import it back. wire checks the two names are the same at boot.
+const ConversationHeld = "conversation.held"
+
+// notifyHeld —— owner.notify on conversation.held: a visitor's question was held by the fallback
+// policy. The event is recorded once per conversation; sent_notices keeps a second run of the
+// same event from mailing twice.
+func notifyHeld(ctx context.Context, d *MailDeps, ev *events.Event) error {
+	to, err := providerAlertAddress(ctx, d, ev.OwnerID)
+	if err != nil || to == "" {
+		return err
+	}
+	return mailHeldOnce(ctx, d, ev, to)
+}
+
+// mailHeldOnce —— send, then record the notice as sent: a crash between the two sends it twice,
+// never zero times.
+func mailHeldOnce(ctx context.Context, d *MailDeps, ev *events.Event, to string) error {
+	sent, err := d.Owners.NoticeSent(ctx, ev.ID)
+	if err != nil || sent {
+		return err
+	}
+	notice := usecase.HeldNotice(to)
+	if serr := d.Mail.Send(ctx, ev.OwnerID, message(&notice, messageID(ev.ID))); serr != nil {
+		return serr
+	}
+	return d.Owners.MarkNoticeSent(ctx, ev.OwnerID, ev.ID)
+}
+
 // providerAlertAddress —— where this owner's provider alert goes. Empty = send nothing: the
 // alerts are off, the owner has no address, or there is no mail supplier.
 func providerAlertAddress(ctx context.Context, d *MailDeps, ownerID string) (string, error) {

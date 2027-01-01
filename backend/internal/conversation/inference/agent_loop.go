@@ -84,10 +84,11 @@ type loopEmit struct {
 func BuildAgentIterator(
 	ctx context.Context, in *AgentTurnInput,
 ) (*adk.AsyncIterator[*adk.AgentEvent], error) {
-	cm, err := BuildChatModel(ctx, pickModelCred(in.Cred, in.Req.Model))
+	built, err := BuildChatModel(ctx, pickModelCred(in.Cred, in.Req.Model))
 	if err != nil {
 		return nil, fmt.Errorf("eino: build chat model: %w", err)
 	}
+	cm := withFallback(built, in.Fallback)
 	// The compaction config (**what to keep** + how many turns verbatim) lives in
 	// agent_compaction.go — the default config would compress 276 messages down to 2 and keep
 	// none of the opening facts (F-A-45).

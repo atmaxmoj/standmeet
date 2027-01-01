@@ -121,7 +121,7 @@ INSERT INTO conversations (
     owner_id, mode, code_id, member_id, visitor_name, client_ip, doc_key
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key
+RETURNING id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key, degraded
 `
 
 type CreateConversationParams struct {
@@ -156,6 +156,7 @@ func (q *Queries) CreateConversation(ctx context.Context, arg CreateConversation
 		&i.LastAt,
 		&i.ClientIp,
 		&i.DocKey,
+		&i.Degraded,
 	)
 	return i, err
 }
@@ -177,7 +178,7 @@ func (q *Queries) CreateDialog(ctx context.Context, conversationID pgtype.UUID) 
 }
 
 const getConversation = `-- name: GetConversation :one
-SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key FROM conversations WHERE id = $1 AND owner_id = $2
+SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key, degraded FROM conversations WHERE id = $1 AND owner_id = $2
 `
 
 type GetConversationParams struct {
@@ -199,12 +200,13 @@ func (q *Queries) GetConversation(ctx context.Context, arg GetConversationParams
 		&i.LastAt,
 		&i.ClientIp,
 		&i.DocKey,
+		&i.Degraded,
 	)
 	return i, err
 }
 
 const getOpenConversationByMember = `-- name: GetOpenConversationByMember :one
-SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key FROM conversations
+SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key, degraded FROM conversations
 WHERE member_id = $1 AND doc_key = ''
 ORDER BY last_at DESC
 LIMIT 1
@@ -226,12 +228,13 @@ func (q *Queries) GetOpenConversationByMember(ctx context.Context, memberID pgty
 		&i.LastAt,
 		&i.ClientIp,
 		&i.DocKey,
+		&i.Degraded,
 	)
 	return i, err
 }
 
 const getOpenConversationByMemberAndDoc = `-- name: GetOpenConversationByMemberAndDoc :one
-SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key FROM conversations
+SELECT id, owner_id, mode, code_id, member_id, visitor_name, started_at, last_at, client_ip, doc_key, degraded FROM conversations
 WHERE member_id = $1 AND doc_key = $2
 ORDER BY last_at DESC
 LIMIT 1
@@ -257,13 +260,14 @@ func (q *Queries) GetOpenConversationByMemberAndDoc(ctx context.Context, arg Get
 		&i.LastAt,
 		&i.ClientIp,
 		&i.DocKey,
+		&i.Degraded,
 	)
 	return i, err
 }
 
 const listConversationsPage = `-- name: ListConversationsPage :many
 SELECT c.id, c.mode, c.code_id, c.visitor_name, c.started_at,
-       c.last_at, c.client_ip,
+       c.last_at, c.client_ip, c.degraded,
        (SELECT COUNT(*) FROM messages m
         WHERE m.conversation_id = c.id AND m.role = 'visitor')::int AS turn_count,
        ac.label AS code_label, ac.code AS code_value,
@@ -297,6 +301,7 @@ type ListConversationsPageRow struct {
 	StartedAt   pgtype.Timestamptz
 	LastAt      pgtype.Timestamptz
 	ClientIp    string
+	Degraded    string
 	TurnCount   int32
 	CodeLabel   *string
 	CodeValue   *string
@@ -332,6 +337,7 @@ func (q *Queries) ListConversationsPage(ctx context.Context, arg ListConversatio
 			&i.StartedAt,
 			&i.LastAt,
 			&i.ClientIp,
+			&i.Degraded,
 			&i.TurnCount,
 			&i.CodeLabel,
 			&i.CodeValue,

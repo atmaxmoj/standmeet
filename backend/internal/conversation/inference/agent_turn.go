@@ -102,7 +102,10 @@ type AgentTurnInput struct {
 	// ProviderRefused —— called when the turn ends because the provider refused for credit or
 	// for the key (ProviderRefusal), with the provider's answer. nil = nobody to tell.
 	ProviderRefused func(detail string)
-	Mode            string
+	// Fallback —— where the turn goes if its provider fails during it (fallback_model.go). nil =
+	// nowhere: the turn fails as it always did.
+	Fallback *FallbackPlan
+	Mode     string
 	// CrossConvContext —— "cross-talk": a digest of this member's other conversations.
 	// instructionWithCrossConv appends it to keep the AI coherent across conversations; the
 	// route handler fills it in (reads the DB), inference never touches the DB. Empty = not

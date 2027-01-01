@@ -36,6 +36,12 @@ import (
 
 // BuildBackground — the bus and the job runtime, built (not started).
 func BuildBackground(d *deps.Runtime) error {
+	// The owner's held-question mail names the conversation domain's event by its string (an
+	// import would be a cycle); a rename on one side must not leave the mail listening to nothing.
+	if owner.MailHeldEventType != conversation.ConversationHeld {
+		return fmt.Errorf("held mail listens to %q, the event is %q",
+			owner.MailHeldEventType, conversation.ConversationHeld)
+	}
 	hooks := webhookDeliveryDeps(d)
 	types := collectEventTypes(d)
 	bus, err := events.New(d.DB, types, collectSubscriptions(d, hooks, types))

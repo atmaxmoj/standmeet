@@ -95,8 +95,8 @@ func Collect(d *Deps) []Resource {
 		{Name: "appearance", Ops: owner.AppearanceOps(d.OwnerCSS, d.OwnerFavicon)},
 		{Name: "prompts", Ops: owner.PromptOps(d.Prompts)},
 		{Name: "settings", Ops: owner.SettingsOps(&d.Settings)},
-		{Name: "providers", Ops: append(
-			owner.ProviderOps(d.Providers), owner.ProviderHealthOps(d.ProviderHealth)...)},
+		{Name: "providers", Ops: slices.Concat(owner.ProviderOps(d.Providers),
+			owner.ProviderHealthOps(d.ProviderHealth), owner.FallbackOps(d.Providers.Providers))},
 		{Name: "account", Ops: owner.AccountOps(&d.Account)},
 		{Name: "keypairs", Ops: owner.KeypairOps(d.Keypairs)},
 		{Name: "oauth", Ops: owner.OAuthOps(d.OAuth)},

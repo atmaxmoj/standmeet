@@ -50,6 +50,10 @@ func (h *Handlers) MountProviders(r chi.Router) {
 		r.Post("/{id}/probe", h.dispatchOp(face, "providers.probe", urlParamArgs("id"), jsonOK))
 		r.Get("/alerts", h.dispatchOp(face, "provider_alerts.get", emptyArgs, jsonOK))
 		r.Put("/alerts", h.dispatchOp(face, "provider_alerts.set", bodyArgs, jsonOK))
+		// fallback — what a turn does when its provider cannot answer; explain is the dry run.
+		r.Get("/fallback", h.dispatchOp(face, "fallback.get", emptyArgs, jsonOK))
+		r.Put("/fallback", h.dispatchOp(face, "fallback.set", bodyArgs, jsonOK))
+		r.Post("/fallback/explain", h.dispatchOp(face, "fallback.explain", bodyArgs, jsonOK))
 		// feature→model pins: a feature (e.g. the interview cue 'screen_assistant') runs on its
 		// own model, overriding the resolved provider's while reusing its key. Clear is a POST (its
 		// body carries feature + optional role_id), not a DELETE-with-body.

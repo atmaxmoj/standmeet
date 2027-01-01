@@ -78,7 +78,7 @@ WHERE id = $1;
 -- uncorrelated subquery (evaluated once), not COUNT(*) OVER (), which would also apply the
 -- cursor and count only what is left.
 SELECT c.id, c.mode, c.code_id, c.visitor_name, c.started_at,
-       c.last_at, c.client_ip,
+       c.last_at, c.client_ip, c.degraded,
        (SELECT COUNT(*) FROM messages m
         WHERE m.conversation_id = c.id AND m.role = 'visitor')::int AS turn_count,
        ac.label AS code_label, ac.code AS code_value,

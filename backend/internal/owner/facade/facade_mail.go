@@ -21,3 +21,7 @@ var (
 	MailJobKinds      = subscriber.MailKinds
 	BookingEventTypes = usecase.BookingEventTypes
 )
+
+// MailHeldEventType —— the conversation event the held-question mail listens to, by name (the
+// conversation domain declares it; wire checks the two agree).
+const MailHeldEventType = subscriber.ConversationHeld

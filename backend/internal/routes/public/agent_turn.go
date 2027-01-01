@@ -46,7 +46,8 @@ func runAgentTurn(
 	// defer is a **fallback**, not the normal path: normally the slot releases the moment
 	// `done` fires (TurnEnded). release is idempotent, calling from both paths is safe (F-A-42).
 	defer release()
-	dispatchTurn(h, w, r, turnSlot{auth: auth, release: release, waited: time.Since(queued)}, req)
+	slot := turnSlot{auth: auth, release: release, waited: time.Since(queued)}
+	dispatchRoutedTurn(h, w, r, &slot, req)
 }
 
 // ghostWire —— the `ghost` epilogue payload (SSE data). Owned by the route (the kernel is
@@ -272,16 +273,15 @@ type visitorToolset struct {
 	SessionNotes []string
 }
 
-func resolveAgentTurnCred(
-	r *http.Request, h *Handlers, auth authedVisitor,
+// resolveTurnCredFor —— the credential of one target: the session's provider (frozen at issue by
+// "code > role > default") or the one the fallback policy chose (turn_route.go).
+func resolveTurnCredFor(
+	r *http.Request, h *Handlers, auth authedVisitor, t *inference.RouteTarget,
 ) (*inference.Cred, error) {
 	byoai := pickAgentTurnBYOAICred(h, auth, r)
 	return h.Resolver.Resolve(r.Context(), &inference.ResolveInput{
 		OwnerID: auth.Data.OwnerID, Mode: auth.Data.Mode, Visitor: byoai,
-		// which entry in the book this turn uses — decided and frozen in at session-issue
-		// time by "code > role > default".
-		ProviderID: auth.Data.ProviderID,
-		Model:      auth.Data.Model,
+		ProviderID: t.ProviderID, Model: t.Model,
 	})
 }
 

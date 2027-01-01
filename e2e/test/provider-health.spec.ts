@@ -114,11 +114,11 @@ test.afterAll(async () => {
 });
 
 test.describe('providers · a refused turn tells the owner once', () => {
-  test('a turn refused for credit: the visitor reads why, the owner gets one mail', async ({ request }) => {
+  test('a turn refused for credit: the owner gets one mail, the paid-up provider answers', async ({ request }) => {
+    // The owner has a second provider, so the factory fallback rule answers on it
+    // (provider-fallback.spec); one provider alone is that spec's last test.
     const first = await askOnDryProvider(request, 'DRY-ONE', 'hello');
-    expect(first, 'the visitor is told it is the provider, not "something went wrong"')
-      .toContain('The AI provider');
-    expect(first).not.toContain('Something went wrong');
+    expect(first, 'the visitor gets an answer').not.toMatch(/AI provider|went wrong/i);
 
     const mail = await waitForMailToContaining(api, OWNER.email, DRY.label, 60_000);
     expect(`${mail.subject}\n${mail.text}`, 'the mail carries the provider\'s own words')

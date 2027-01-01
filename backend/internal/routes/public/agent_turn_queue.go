@@ -24,14 +24,15 @@ import (
 // token (the parameter gate happened to force this more accurate shape).
 func dispatchTurn(
 	h *Handlers, w http.ResponseWriter, r *http.Request,
-	slot turnSlot, req *inference.AgentTurnRequest,
+	slot *turnSlot, req *inference.AgentTurnRequest,
 ) {
+	route := slot.route
 	auth := slot.auth
 	// The owner picks the model (provider / role / code); a visitor's request does not. The
 	// field let any session run the owner's key on any model the provider offers (2026-10-07).
 	// BYOAI names its model in its own header.
 	req.Model = ""
-	cred, cerr := resolveAgentTurnCred(r, h, auth)
+	cred, cerr := resolveTurnCredFor(r, h, auth, route.Target())
 	if cerr != nil {
 		writeLLMPreStreamErr(h, w, cerr)
 		return
@@ -69,19 +70,22 @@ func dispatchTurn(
 		ShowToolResult:   visitorToolResult,
 		Epilogue:         buildGhostForTurn(h, auth, cred, req.ConversationID),
 		TurnEnded:        slot.release,
-		ProviderRefused:  providerRefusedFor(r, h, auth),
+		ProviderRefused:  providerRefusedFor(r, h, auth, route.ProviderID),
+		Fallback:         fallbackPlan(r, h, auth, req.ConversationID, &route),
 	})
 }
 
 // providerRefusedFor —— who hears that this turn's provider refused it. A byoai turn runs on the
 // visitor's own key: that refusal is the visitor's, not the owner's.
-func providerRefusedFor(r *http.Request, h *Handlers, auth authedVisitor) func(string) {
+func providerRefusedFor(
+	r *http.Request, h *Handlers, auth authedVisitor, providerID string,
+) func(string) {
 	if h.ProviderRefused == nil || auth.Data.Mode == "byoai" {
 		return nil
 	}
 	ctx := context.WithoutCancel(r.Context())
 	return func(detail string) {
-		h.ProviderRefused(ctx, auth.Data.OwnerID, auth.Data.ProviderID, detail)
+		h.ProviderRefused(ctx, auth.Data.OwnerID, providerID, detail)
 	}
 }
 
@@ -91,7 +95,8 @@ func providerRefusedFor(r *http.Request, h *Handlers, auth authedVisitor) func(s
 type turnSlot struct {
 	release func()
 	auth    authedVisitor
-	waited  time.Duration // how long acquiring the slot took (logged with the assembly time)
+	route   inference.TurnRoute // where the turn runs (turn_route.go)
+	waited  time.Duration       // how long acquiring the slot took (logged with the assembly time)
 }
 
 // turnQueueTimeout —— max wait for a global concurrency slot before returning "server busy".

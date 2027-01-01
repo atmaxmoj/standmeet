@@ -37,9 +37,9 @@ const (
 // ProviderProbeJob —— the periodic job's name, as tasks.periodic lists it.
 const ProviderProbeJob = "provider probe"
 
-// providerProbeEvery —— how often the job looks for a due provider. The day between two probes
-// of one provider is ClaimProbeDue's; this is only the lag after that day has passed.
-const providerProbeEvery = time.Hour
+// providerProbeEvery —— how often the job looks for a due provider. How long one provider waits
+// between two probes (a day; ten minutes while failing) is ClaimProbeDue's; this is only the lag.
+const providerProbeEvery = 5 * time.Minute
 
 // ProbeOutcome —— what one probe request showed.
 type ProbeOutcome int
@@ -212,6 +212,19 @@ func providerFailingNotice(to, label, detail string) OutboundNotice {
 			"Usual causes: the account has no credit left, or the API key was revoked.\n" +
 			"After you fix it, open Providers in your admin and check it, or wait for the\n" +
 			"daily check. You get one more mail when it works again.\n\n" +
+			"Sent via StandMeet.",
+	}
+}
+
+// HeldNotice —— a visitor's question waits for the owner: the fallback policy held the turn.
+func HeldNotice(to string) OutboundNotice {
+	return OutboundNotice{
+		To:    to,
+		Title: "A visitor asked a question your page could not answer",
+		Body: "Your StandMeet page could not answer a visitor just now: your fallback rules " +
+			"held the conversation instead of answering on another AI.\n" +
+			"The visitor was told you will see the question. It is in the conversation in your " +
+			"admin (marked \"held\"), with anything else they wrote there.\n\n" +
 			"Sent via StandMeet.",
 	}
 }

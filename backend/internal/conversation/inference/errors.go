@@ -151,6 +151,29 @@ func unpaid(err error) bool {
 		(status == http.StatusTooManyRequests && strings.Contains(text, "insufficient_quota"))
 }
 
+// Provider faults a turn can fall back on (docs/design/provider-fallback.md).
+const (
+	FaultDown       = "down"
+	FaultOverloaded = "overloaded"
+)
+
+// FaultOf —— which fallback fault this error is: down (refused for credit or for the key),
+// overloaded (rate limited, overloaded, a 5xx, a timeout or a network failure, after the
+// transport's own retries), or "" (not a provider fault: a bad request, a refusal of the content).
+func FaultOf(err error) string {
+	if _, down := ProviderRefusal(err); down {
+		return FaultDown
+	}
+	n := normalizeUpstream(err)
+	switch {
+	case upstreamStatus(err) >= http.StatusInternalServerError, IsRateLimited(err),
+		errors.Is(n, ErrOverloaded), errors.Is(n, ErrTimeout), errors.Is(n, ErrNetwork),
+		errors.Is(n, context.DeadlineExceeded):
+		return FaultOverloaded
+	}
+	return ""
+}
+
 // ProviderRefusal —— did the provider refuse this call for a reason only the owner can cure: no
 // credit, or a key it does not accept? The string is the provider's own answer, for the owner.
 // A rate limit, an overload, a timeout and a network failure are not refusals: they pass.
@@ -178,6 +201,8 @@ func classifyKeyStatus(err error) (StreamErrClass, bool) {
 	switch {
 	case errors.Is(err, ErrBYOAIKeyRequired):
 		return StreamErrClass{Code: "byoai_key_required", Status: http.StatusUnauthorized}, true
+	case errors.Is(err, ErrHeld):
+		return StreamErrClass{Code: "held", Status: http.StatusServiceUnavailable}, true
 	case errors.Is(err, ErrPaymentRequired):
 		return StreamErrClass{Code: "provider_unpaid", Status: http.StatusServiceUnavailable}, true
 	case errors.Is(err, ErrInvalidAPIKey):
@@ -213,6 +238,7 @@ var friendlyMessages = map[string]string{
 	"invalid_api_key": "The AI provider key isn't working — the owner needs to fix it.",
 	"provider_unpaid": "The AI provider isn't answering for this page right now — " +
 		"the owner needs to look at it.",
+	"held":                 HeldText,
 	"byoai_key_required":   "Your AI key didn't come through — add it again to keep asking.",
 	"owner_unconfigured":   "This page doesn't have an AI provider set up yet.",
 	"unsupported_provider": "That AI provider isn't supported here.",

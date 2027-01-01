@@ -44,6 +44,10 @@ func EventTypes() []events.Type {
 		t(GhostAccepted,
 			"A visitor took a suggested question (data.ghost_id, data.conversation_id).",
 			"ghost/<ghost id>"),
+		t(ConversationHeld,
+			"The owner's fallback policy held a visitor's turn: no model answered, the visitor "+
+				"was told the owner will see the question (data.conversation_id). Once per "+
+				"conversation.", conv),
 	}
 }
 

@@ -40,7 +40,14 @@ type (
 	ProbeResult        = usecase.ProbeResult
 	ProviderProber     = usecase.ProviderProber
 	ProviderHealthDeps = usecase.ProviderHealthDeps
+	// Provider fallback (usecase/fallback.go): where a turn runs.
+	FallbackInput    = usecase.FallbackInput
+	FallbackDecision = usecase.FallbackDecision
+	FallbackTarget   = usecase.FallbackTarget
 )
+
+// RouteTurn —— where a turn runs under the owner's fallback policy.
+var RouteTurn = usecase.RouteTurn
 
 // Probe outcomes.
 const (

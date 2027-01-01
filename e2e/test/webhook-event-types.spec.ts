@@ -12,7 +12,7 @@
 //
 // Already covered elsewhere, so not repeated: corpus.note.changed and webhook.test (webhooks.spec),
 // microsite.build.settled (events-build-settled.spec), booking.* (booking-owner-notify.spec),
-// jobs.fetched (jobs specs).
+// jobs.fetched (jobs specs), conversation.held (provider-fallback.spec).
 //
 // Job-loop roadmap rows 1.2.d / 3.1.a: application.followup_due winds next_followup_at back with SQL
 // and runs the `application followups` task by name.

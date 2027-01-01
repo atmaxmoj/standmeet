@@ -74,7 +74,7 @@ func MailSubscriptions(d *MailDeps) []events.Subscription {
 		Name: entity.OwnerNotify,
 		Types: []string{
 			access.AccessRequestCreated, usecase.BookingCreated,
-			usecase.ProviderFailing, usecase.ProviderRecovered,
+			usecase.ProviderFailing, usecase.ProviderRecovered, ConversationHeld,
 		},
 		Queue: jobs.QueueNotify, MaxAttempts: mailAttempts, Timeout: mailTimeout,
 		Backoff: MailBackoff,
@@ -84,6 +84,8 @@ func MailSubscriptions(d *MailDeps) []events.Subscription {
 				return notifyBooking(ctx, d, &ev)
 			case usecase.ProviderFailing, usecase.ProviderRecovered:
 				return notifyProviderHealth(ctx, d, &ev)
+			case ConversationHeld:
+				return notifyHeld(ctx, d, &ev)
 			}
 			return notifyOwner(ctx, d, &ev)
 		},

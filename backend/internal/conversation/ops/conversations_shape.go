@@ -35,8 +35,10 @@ type conversationOut struct {
 	ClientIP    string  `json:"client_ip"`
 	Country     string  `json:"country"`
 	ASOrg       string  `json:"as_org"`
-	Turns       int32   `json:"turns"`
-	PrivateHits int32   `json:"private_hits"`
+	// Degraded —— '' | fallback (a turn ran on a fallback provider) | held (a turn was held).
+	Degraded    string `json:"degraded"`
+	Turns       int32  `json:"turns"`
+	PrivateHits int32  `json:"private_hits"`
 }
 
 // messageOut — one message in the transcript, along with which entries it cited.
@@ -196,7 +198,7 @@ func countVisitorTurns(msgs []entity.Message) int32 {
 func toConversationOut(s *repo.ChatSummary) conversationOut {
 	return conversationOut{
 		ID: s.ID, Mode: s.Mode, VisitorName: s.VisitorName,
-		Turns: s.Turns, PrivateHits: s.PrivateHits, ClientIP: s.ClientIP,
+		Turns: s.Turns, PrivateHits: s.PrivateHits, ClientIP: s.ClientIP, Degraded: s.Degraded,
 		Sentiment: corpus.DeriveSentiment(s.Turns, s.PrivateHits, s.Mode),
 		CodeID:    s.CodeID, CodeLabel: s.CodeLabel, CodeValue: s.CodeValue,
 		StartedAt: s.StartedAt.Format(time.RFC3339),

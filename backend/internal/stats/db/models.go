@@ -286,6 +286,7 @@ type Conversation struct {
 	LastAt      pgtype.Timestamptz
 	ClientIp    string
 	DocKey      string
+	Degraded    string
 }
 
 type ConversationGhost struct {
@@ -640,6 +641,7 @@ type Owner struct {
 	ByoaiPublicBlurb       string
 	MonitoringEnabled      bool
 	ProviderAlertsEnabled  bool
+	FallbackPolicy         []byte
 	PasswordResetHash      []byte
 	PasswordResetAt        pgtype.Timestamptz
 	ProfileTimezone        string
@@ -811,6 +813,12 @@ type RoleWaypoint struct {
 	Weight       int32
 	EvidenceRefs []byte
 	IsTerminal   bool
+}
+
+type SentNotice struct {
+	EventID string
+	OwnerID pgtype.UUID
+	SentAt  pgtype.Timestamptz
 }
 
 type Skill struct {

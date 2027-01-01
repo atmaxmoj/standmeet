@@ -4,6 +4,8 @@ import "github.com/atmaxmoj/standmeet/internal/conversation/usecase"
 
 // Types (impl: usecase).
 type (
+	// DegradedDeps —— what marking a degraded conversation writes.
+	DegradedDeps       = usecase.DegradedDeps
 	APIKeyDenialReader = usecase.APIKeyDenialReader
 	// AgentOp / AgentToolSource -- the port this domain declares for "a supplier the owner opted
 	// in as an agent tool". Named here as well as in usecase because the block loader assembles
@@ -63,6 +65,9 @@ const (
 var (
 	// EventTypes — conversation.*, ghost.accepted.
 	EventTypes = usecase.EventTypes
+	// MarkDegraded —— a conversation whose turn ran on a fallback provider or was held.
+	MarkDegraded     = usecase.MarkDegraded
+	ConversationHeld = usecase.ConversationHeld
 	// PrunePeriodicJobs — the scheduled cleanup of idle codeless conversations.
 	PrunePeriodicJobs         = usecase.PrunePeriodicJobs
 	AcceptGhost               = usecase.AcceptGhost

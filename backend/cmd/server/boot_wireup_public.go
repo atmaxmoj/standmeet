@@ -31,6 +31,8 @@ func buildPublicDeps(d *deps.Runtime) publicroutes.Handlers {
 		Owners:          d.OwnerRepo,
 		Resolver:        d.ProviderResolver,
 		ProviderRefused: port.ProviderRefused(d),
+		Route:           port.RouteTurn(d),
+		MarkDegraded:    port.MarkDegraded(d),
 		Reports:         d.ChatReportRepo,
 		Sessions:        d.VisitorStore,
 		Embeds:          d.EmbedRepo,
